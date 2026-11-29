@@ -57,14 +57,17 @@ public sealed class AdministrativeAreaNamesController : CxControllerBase<Referen
     }
 
     [HttpPut("{languageId}")]
-    [ProducesResponseType(typeof(AdministrativeAreaNameResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(
         string countryId, string areaCode,
         string languageId,
         [FromBody] AdministrativeAreaNameUpdateRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await _administrativeAreaNameService.UpdateAsync(countryId, areaCode, languageId, request, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await _administrativeAreaNameService.UpdateAsync(countryId, areaCode, languageId, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpDelete("{languageId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

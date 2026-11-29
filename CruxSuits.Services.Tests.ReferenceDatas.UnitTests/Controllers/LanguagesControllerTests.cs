@@ -130,11 +130,11 @@ public sealed class LanguagesControllerTests
 
     #region Update
 
-    // Success case: verifies Update returns the updated language;
+    // Success case: verifies Update returns no content after the service completes;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.
     [Fact]
-    public async Task Update_ReturnsOkWithUpdatedLanguage()
+    public async Task Update_ReturnsNoContent()
     {
         const string languageId = "QX";
         using var cancellation = new CancellationTokenSource();
@@ -151,8 +151,7 @@ public sealed class LanguagesControllerTests
 
         var result = await controller.Update(languageId, request, cancellation.Token);
 
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(response, okResult.Value);
+        Assert.IsType<NoContentResult>(result);
         languageService.Verify(service => service.UpdateAsync(languageId, request, cancellation.Token), Times.Once);
     }
 
@@ -160,9 +159,9 @@ public sealed class LanguagesControllerTests
     // A pass confirms API metadata describes both outcomes;
     // Failure means a response is missing from the API contract.
     [Fact]
-    public void Update_DeclaresOkAndNotFoundResponses()
+    public void Update_DeclaresNoContentAndNotFoundResponses()
     {
-        AssertDeclaresResponse(nameof(LanguagesController.Update), StatusCodes.Status200OK, typeof(LanguageResponse));
+        AssertDeclaresResponse(nameof(LanguagesController.Update), StatusCodes.Status204NoContent);
         AssertDeclaresResponse(nameof(LanguagesController.Update), StatusCodes.Status404NotFound);
     }
 

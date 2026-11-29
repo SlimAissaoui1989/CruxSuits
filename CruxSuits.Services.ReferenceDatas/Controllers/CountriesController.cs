@@ -56,6 +56,12 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers
         public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken) =>
             Ok(await _countryService.GetByIdAsync(id, cancellationToken));
 
+        [HttpGet("{id}/exists")]
+        [Authorize(Policy = "ServiceToService")]
+        [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+        public async Task<IActionResult> Exists(string id, CancellationToken cancellationToken) =>
+            Ok(await _countryService.ExistsAsync(id, cancellationToken));
+
         [HttpPost]
         [ProducesResponseType(typeof(CountryResponse), StatusCodes.Status201Created)]
         public async Task<IActionResult> Create([FromBody] CountryRequest request, CancellationToken cancellationToken)
@@ -65,10 +71,13 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers
         }
 
         [HttpPut("{id}")]
-        [ProducesResponseType(typeof(CountryResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> Update(string id, [FromBody] UpdateCountryRequest request, CancellationToken cancellationToken) =>
-            Ok(await _countryService.UpdateAsync(id, request, cancellationToken));
+        public async Task<IActionResult> Update(string id, [FromBody] UpdateCountryRequest request, CancellationToken cancellationToken)
+        {
+            await _countryService.UpdateAsync(id, request, cancellationToken);
+            return NoContent();
+        }
 
         [HttpDelete("{id}")]
         [ProducesResponseType(StatusCodes.Status204NoContent)]

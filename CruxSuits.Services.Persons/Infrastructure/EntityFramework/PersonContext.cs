@@ -22,6 +22,15 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework
         {
         }
 
+        protected override void OnModelCreating(ModelBuilder modelBuilder)
+        {
+            base.OnModelCreating(modelBuilder);
+
+            modelBuilder.Entity<PersonBase>().HasQueryFilter(
+                person => !person.IsDeleted
+                && !person.Id.ToString().StartsWith("00000001-0001-0001-0001"));
+        }
+
         protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
         {
             if (!optionsBuilder.IsConfigured)

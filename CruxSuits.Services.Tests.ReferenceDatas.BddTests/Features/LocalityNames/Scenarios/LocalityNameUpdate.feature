@@ -12,8 +12,8 @@ Feature: Locality name update
     When the client updates the translation with:
       | Name                 |
       | Greater Le Bardo |
-    Then the response status is 200
-    And the updated locality name is returned
+    Then the response status is 204
+    And the updated locality name can be retrieved
     And the locality and language remain unchanged
 
   @locality_name_update

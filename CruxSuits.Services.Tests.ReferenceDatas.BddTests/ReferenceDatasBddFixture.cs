@@ -1,4 +1,3 @@
-using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Localization;
 using Microsoft.AspNetCore.Mvc.Testing;

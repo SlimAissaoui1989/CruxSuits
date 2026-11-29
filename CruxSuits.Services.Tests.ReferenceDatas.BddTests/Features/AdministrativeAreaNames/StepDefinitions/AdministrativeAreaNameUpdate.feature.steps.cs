@@ -52,19 +52,19 @@ public sealed partial class AdministrativeAreaNamesSteps
             ApiJsonOptions);
     }
 
-    [Then("the updated administrative area name is returned")]
-    public async Task ThenUpdatedAdministrativeAreaNameIsReturned()
+    [Then("the updated administrative area name can be retrieved")]
+    public async Task ThenUpdatedAdministrativeAreaNameCanBeRetrieved()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
+        Assert.Empty(await _response!.Content.ReadAsStringAsync());
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl(_updateAdministrativeAreaId)}/{_updateLanguageId}");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
     }
 
     [Then("the administrative area and language remain unchanged")]
     public async Task ThenAdministrativeAreaAndLanguageRemainUnchanged()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(_updateLanguageId, json.RootElement.GetProperty("LanguageId").GetString());
-
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         var updated = await context.AdministrativeAreaNames.SingleAsync(name =>

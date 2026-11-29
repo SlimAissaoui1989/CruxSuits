@@ -15,14 +15,13 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
 
         public DateOnly? BirthDate { get; set; }
 
-        public int? BirthCountryId { get; set; }
-
-        [MaxLength(100)]
-        public string? BirthCity { get; set; }
+        [MaxLength(11)]
+        public string? BirthLocalityId { get; set; }
 
         public string? GenderId { get; set; }
 
-        public int? NationalityId { get; set; }
+        [MaxLength(2)]
+        public string? NationalityId { get; set; }
 
 
         public Gender? Gender { get; set; }

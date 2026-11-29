@@ -3,11 +3,11 @@
 Feature: Currency update
   Currency details can be updated in the reference data catalog.
 
-  # Assumptions: numeric code, symbol, decimal separator, and minor unit are editable; ID is unchanged; success returns HTTP 200 and updated values.
+  # Assumptions: numeric code, symbol, decimal separator, and minor unit are editable; ID is unchanged; success returns HTTP 204 and the updated values can be retrieved.
   Scenario: Update a currency
     Given the test currency "QXZ" exists with numeric code "996", symbol "¤", decimal separator "." and minor unit 2
     When the client updates currency "QXZ" with numeric code "998", symbol "Q", decimal separator "," and minor unit 0
-    Then the currency API response status is 200
+    Then the currency API response status is 204
     And the updated currency details contain id "QXZ", numeric code "998", symbol "Q", decimal separator "," and minor unit 0
 
   # Assumption: updating an unknown currency ID returns HTTP 404.

@@ -52,19 +52,19 @@ public sealed partial class CurrencyNamesSteps
             ApiJsonOptions);
     }
 
-    [Then("the updated currency name is returned")]
-    public async Task ThenUpdatedCurrencyNameIsReturned()
+    [Then("the updated currency name can be retrieved")]
+    public async Task ThenUpdatedCurrencyNameCanBeRetrieved()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
+        Assert.Empty(await _response!.Content.ReadAsStringAsync());
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{_updateCurrencyId}/names/{_updateLanguageId}");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
     }
 
     [Then("the currency and language remain unchanged")]
     public async Task ThenCurrencyAndLanguageRemainUnchanged()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(_updateLanguageId, json.RootElement.GetProperty("LanguageId").GetString());
-
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         var updated = await context.CurrencyNames.SingleAsync(name =>

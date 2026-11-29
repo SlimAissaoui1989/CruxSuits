@@ -19,6 +19,37 @@ public sealed class LocalityServiceTests
     private readonly Mock<IMapper> _mapper = new();
     private readonly LocalityService _service;
 
+    #region ExistsAsync
+
+    // Contract check: verifies only a present, active record counts as existing.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public async Task ExistsAsync_ReturnsWhetherIdIsActive(bool? isDeleted, bool expected)
+    {
+        const string id = "TN-TU-BRD";
+        using var cancellation = new CancellationTokenSource();
+        var entity = isDeleted is { } deleted ? new Locality { Id = id, IsDeleted = deleted } : null;
+        _areas.Setup(repository => repository.AnyAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Locality, bool>>>(), cancellation.Token))
+            .ReturnsAsync((System.Linq.Expressions.Expression<Func<Locality, bool>> predicate, CancellationToken _) =>
+            {
+                // Simulate the reference-data query filter in the repository mock.
+                var filter = predicate.Compile();
+                var other = new Locality { Id = "OTHER" };
+                return filter(other) || (entity is { IsDeleted: false } && filter(entity));
+            });
+
+        var result = await _service.ExistsAsync(id, cancellation.Token);
+
+        Assert.Equal(expected, result);
+        _areas.Verify(repository => repository.AnyAsync(
+            It.IsAny<System.Linq.Expressions.Expression<Func<Locality, bool>>>(), cancellation.Token), Times.Once);
+    }
+
+    #endregion
+
     public LocalityServiceTests()
     {
         _work.SetupGet(work => work.Locality).Returns(_areas.Object);

@@ -41,6 +41,9 @@ namespace CruxSuits.Services.ReferenceDatas.Services
             return country;
         }
 
+        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default) =>
+            await _unitOfWork.Country.AnyAsync(country => country.Id == id, cancellationToken);
+
         public async Task<CountryResponse> CreateAsync(CountryRequest request, CancellationToken cancellationToken = default)
         {
             var country = _mapper.Map<Country>(request);

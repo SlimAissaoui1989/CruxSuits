@@ -12,8 +12,8 @@ Feature: Currency name update
     When the client updates the translation with:
       | Name                 |
       | United States dollar |
-    Then the response status is 200
-    And the updated currency name is returned
+    Then the response status is 204
+    And the updated currency name can be retrieved
     And the currency and language remain unchanged
 
   @currency_name_update

@@ -1,0 +1,68 @@
+using AutoMapper;
+using CruxSuits.Services.Persons.Tests.BddTests;
+using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Xunit;
+
+namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests;
+
+public sealed class PersonsBddFixture : IAsyncLifetime
+{
+    private readonly Dictionary<string, string?> _originalEnvironmentValues = new();
+    private bool _databaseCreated;
+    internal PersonBddApiFactory Factory { get; private set; } = null!;
+    public HttpClient Client { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        SetTestEnvironmentVariable("Jwt__Authority", "https://identity.test.local");
+        SetTestEnvironmentVariable("Jwt__Audience", "cruxsuits-person-bdd-tests");
+        Factory = new PersonBddApiFactory();
+        Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        await using var scope = Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<PersonContext>();
+        await context.Database.EnsureCreatedAsync();
+        _databaseCreated = true;
+    }
+
+    public async Task DisposeAsync()
+    {
+        Client?.Dispose();
+        try
+        {
+            if (Factory is not null)
+            {
+                try
+                {
+                    if (_databaseCreated)
+                    {
+                        await using var scope = Factory.Services.CreateAsyncScope();
+                        var context = scope.ServiceProvider.GetRequiredService<PersonContext>();
+                        await context.Database.EnsureDeletedAsync();
+                    }
+                }
+                finally
+                {
+                    await Factory.DisposeAsync();
+                }
+            }
+        }
+        finally
+        {
+            foreach (var (name, value) in _originalEnvironmentValues)
+                Environment.SetEnvironmentVariable(name, value);
+        }
+    }
+
+    private void SetTestEnvironmentVariable(string name, string value)
+    {
+        _originalEnvironmentValues[name] = Environment.GetEnvironmentVariable(name);
+        Environment.SetEnvironmentVariable(name, value);
+    }
+}

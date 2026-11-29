@@ -12,8 +12,8 @@ Feature: Country name update
     When the client updates the translation with:
       | Name                     | Nationality |
       | United States of America | American    |
-    Then the response status is 200
-    And the updated country name and nationality are returned
+    Then the response status is 204
+    And the updated country name and nationality can be retrieved
     And the country and language remain unchanged
 
   @country_name_update

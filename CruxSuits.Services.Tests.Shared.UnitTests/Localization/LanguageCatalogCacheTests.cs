@@ -8,7 +8,7 @@ using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
-namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Localization;
+namespace CruxSuits.Services.Shared.Tests.UnitTests.Localization;
 
 public sealed class LanguageCatalogCacheTests
 {

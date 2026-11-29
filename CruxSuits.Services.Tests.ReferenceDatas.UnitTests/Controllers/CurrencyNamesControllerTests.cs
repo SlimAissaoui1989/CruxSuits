@@ -238,11 +238,11 @@ public sealed class CurrencyNamesControllerTests
 
     #region Update
 
-    // Success case: verifies Update returns ok with updated currency name;
+    // Success case: verifies Update returns no content after the service completes;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.
     [Fact]
-    public async Task Update_ReturnsOkWithUpdatedCurrencyName()
+    public async Task Update_ReturnsNoContent()
     {
         const string currencyId = "USD";
         const string languageId = "en";
@@ -265,8 +265,7 @@ public sealed class CurrencyNamesControllerTests
 
         var result = await controller.Update(currencyId, languageId, request, cancellation.Token);
 
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(response, okResult.Value);
+        Assert.IsType<NoContentResult>(result);
         currencyNameService.Verify(service => service.UpdateAsync(currencyId, languageId, request, cancellation.Token), Times.Once);
     }
 

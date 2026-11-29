@@ -8,7 +8,7 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Administrati
 
 [Binding]
 [Scope(Tag = "administrative_areas")]
-public sealed class AdministrativeAreaSteps
+public sealed partial class AdministrativeAreaSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
@@ -50,6 +50,15 @@ public sealed class AdministrativeAreaSteps
     {
         var body = await _response!.Content.ReadAsStringAsync();
         Assert.True(status == (int)_response.StatusCode, body);
+    }
+
+    [Then("the administrative area existence result is (.*)")]
+    public async Task ThenResponseResultIs(bool expectedExists)
+    {
+        var body = await _response!.Content.ReadAsStringAsync();
+        Assert.True(bool.TryParse(body, out var actualExists),
+            $"Expected a boolean response, but received '{body}'.");
+        Assert.True(expectedExists == actualExists, body);
     }
 
     [Then("the administrative area response identifies \"([^\"]*)\" with code \"([^\"]*)\"")]

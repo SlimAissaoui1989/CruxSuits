@@ -21,6 +21,25 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Controllers;
 
 public sealed class CurrenciesControllerTests
 {
+    [Fact]
+    public async Task Update_ReturnsNoContent()
+    {
+        const string currencyId = "USD";
+        using var cancellation = new CancellationTokenSource();
+        var request = new UpdateCurrencyRequest { NumericCode = "840" };
+        var currencyService = new Mock<ICurrencyService>();
+        currencyService
+            .Setup(service => service.UpdateAsync(currencyId, request, cancellation.Token))
+            .ReturnsAsync(new CurrencyDetailsResponse { Id = currencyId });
+        var controller = CreateController(currencyService.Object, "en");
+
+        var result = await controller.Update(currencyId, request, cancellation.Token);
+
+        Assert.IsType<NoContentResult>(result);
+        currencyService.Verify(service => service.UpdateAsync(currencyId, request, cancellation.Token), Times.Once);
+    }
+
+
     #region GetAll
 
     // Success case: verifies GetAll uses the Accept-Language header to return localized currencies;

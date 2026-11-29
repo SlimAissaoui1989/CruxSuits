@@ -204,6 +204,28 @@ public sealed class CountriesControllerTests
 
     #endregion
 
+    #region Exists
+
+    // Contract check: verifies Exists returns the service result and forwards the ID and cancellation token.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Exists_ReturnsOkWithServiceResult(bool exists)
+    {
+        const string id = "TN";
+        using var cancellation = new CancellationTokenSource();
+        var service = new Mock<ICountryService>();
+        service.Setup(value => value.ExistsAsync(id, cancellation.Token)).ReturnsAsync(exists);
+        var controller = CreateController(service.Object);
+
+        var result = Assert.IsType<OkObjectResult>(await controller.Exists(id, cancellation.Token));
+
+        Assert.Equal(exists, Assert.IsType<bool>(result.Value));
+        service.Verify(value => value.ExistsAsync(id, cancellation.Token), Times.Once);
+    }
+
+    #endregion
+
     #region Create
 
     // Success case: verifies Create returns created at country details;
@@ -287,11 +309,11 @@ public sealed class CountriesControllerTests
 
     #region Update
 
-    // Success case: verifies Update returns ok with updated country;
+    // Success case: verifies Update returns no content after the service completes;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.
     [Fact]
-    public async Task Update_ReturnsOkWithUpdatedCountry()
+    public async Task Update_ReturnsNoContent()
     {
         const string countryId = "US";
         using var cancellation = new CancellationTokenSource();
@@ -312,16 +334,15 @@ public sealed class CountriesControllerTests
 
         var result = await controller.Update(countryId, request, cancellation.Token);
 
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(response, okResult.Value);
+        Assert.IsType<NoContentResult>(result);
         countryService.Verify(service => service.UpdateAsync(countryId, request, cancellation.Token), Times.Once);
     }
 
-    // Contract check: verifies Update declares ok and not found responses;
+    // Contract check: verifies Update declares no content and not found responses;
     // A pass confirms the declared contract;
     // Failure means the expected contract is missing.
     [Fact]
-    public void Update_DeclaresOkAndNotFoundResponses()
+    public void Update_DeclaresNoContentAndNotFoundResponses()
     {
         var method = typeof(CountriesController).GetMethod(nameof(CountriesController.Update));
 
@@ -329,8 +350,7 @@ public sealed class CountriesControllerTests
         var responseTypes = method.GetCustomAttributes(typeof(ProducesResponseTypeAttribute), inherit: true)
             .Cast<ProducesResponseTypeAttribute>()
             .ToArray();
-        Assert.Contains(responseTypes, attribute => attribute.StatusCode == StatusCodes.Status200OK
-            && attribute.Type == typeof(CountryResponse));
+        Assert.Contains(responseTypes, attribute => attribute.StatusCode == StatusCodes.Status204NoContent);
         Assert.Contains(responseTypes, attribute => attribute.StatusCode == StatusCodes.Status404NotFound);
     }
 

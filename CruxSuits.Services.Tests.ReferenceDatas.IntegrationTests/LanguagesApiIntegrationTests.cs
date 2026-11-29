@@ -129,7 +129,8 @@ public sealed class LanguagesApiIntegrationTests
             updateRequest,
             JsonOptions);
 
-        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+        Assert.Empty(await updateResponse.Content.ReadAsStringAsync());
         var afterUpdate = await cache.GetAsync();
         Assert.Contains(afterUpdate!, language => language.Id == languageId
             && language.EnglishName == "Updated catalog language"
@@ -163,7 +164,7 @@ public sealed class LanguagesApiIntegrationTests
     }
 
     [Fact]
-    public async Task Update_ReturnsOkAndPersistsLanguageChanges()
+    public async Task Update_ReturnsNoContentAndPersistsLanguageChanges()
     {
         await EnsureLanguageAsync("QY", "Test language", "Test", isRightToLeft: false);
         var request = new UpdateLanguageRequest
@@ -179,13 +180,9 @@ public sealed class LanguagesApiIntegrationTests
             JsonOptions);
 
         var responseBody = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == HttpStatusCode.OK,
-            $"Expected Update to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
-        using var json = JsonDocument.Parse(responseBody);
-        Assert.Equal("QY", json.RootElement.GetProperty("Id").GetString());
-        Assert.Equal("Updated language", json.RootElement.GetProperty("EnglishName").GetString());
-        Assert.Equal("Updated", json.RootElement.GetProperty("NativeName").GetString());
-        Assert.True(json.RootElement.GetProperty("IsRightToLeft").GetBoolean());
+        Assert.True(response.StatusCode == HttpStatusCode.NoContent,
+            $"Expected Update to return 204 No Content but received {(int)response.StatusCode}: {responseBody}");
+        Assert.Empty(responseBody);
 
         using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QY");
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);

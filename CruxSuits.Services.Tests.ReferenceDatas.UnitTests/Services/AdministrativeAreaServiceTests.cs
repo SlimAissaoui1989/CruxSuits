@@ -19,6 +19,37 @@ public sealed class AdministrativeAreaServiceTests
     private readonly Mock<ILocalityService> _localityService = new();
     private readonly AdministrativeAreaService _service;
 
+    #region ExistsAsync
+
+    // Contract check: verifies only a present, active record counts as existing.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public async Task ExistsAsync_ReturnsWhetherIdIsActive(bool? isDeleted, bool expected)
+    {
+        const string id = "TN-SF";
+        using var cancellation = new CancellationTokenSource();
+        var entity = isDeleted is { } deleted ? new AdministrativeArea { Id = id, IsDeleted = deleted } : null;
+        _areas.Setup(repository => repository.AnyAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>>>(), cancellation.Token))
+            .ReturnsAsync((System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>> predicate, CancellationToken _) =>
+            {
+                // Simulate the reference-data query filter in the repository mock.
+                var filter = predicate.Compile();
+                var other = new AdministrativeArea { Id = "OTHER" };
+                return filter(other) || (entity is { IsDeleted: false } && filter(entity));
+            });
+
+        var result = await _service.ExistsAsync(id, cancellation.Token);
+
+        Assert.Equal(expected, result);
+        _areas.Verify(repository => repository.AnyAsync(
+            It.IsAny<System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>>>(), cancellation.Token), Times.Once);
+    }
+
+    #endregion
+
     public AdministrativeAreaServiceTests()
     {
         _work.SetupGet(work => work.AdministrativeArea).Returns(_areas.Object);

@@ -18,7 +18,10 @@ public sealed partial class LanguagesControllerSteps
     [Then("the updated language details contain id \"(.*)\", English name \"(.*)\", native name \"(.*)\", and right-to-left set to (.*)")]
     public async Task ThenUpdatedLanguageDetailsContainFields(string languageId, string englishName, string nativeName, bool isRightToLeft)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
+        Assert.Empty(await _response!.Content.ReadAsStringAsync());
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Languages/{languageId}");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var language = json.RootElement;
         Assert.Equal(languageId, GetString(language, "Id"));
         Assert.Equal(englishName, GetString(language, "EnglishName"));

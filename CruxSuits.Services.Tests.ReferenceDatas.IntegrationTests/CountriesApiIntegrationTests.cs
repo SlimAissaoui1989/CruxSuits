@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
+using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -140,27 +141,42 @@ public sealed class CountriesApiIntegrationTests
     }
 
     [Fact]
-    public async Task Update_ReturnsOkAndPersistsCountryChanges()
+    public async Task Update_ReturnsNoContentAndPersistsCountryChanges()
     {
+        Country testCountry = new Country
+        {
+            Id = "QP",
+            Alpha3Code = "QPX",
+            NumericCode = "994",
+            PhoneCode = "+1998",
+            CurrencyId = "USD"
+        };
+
+        await using (var scope = _fixture.Factory.Services.CreateAsyncScope())
+        {
+            ReferenceDataContext context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+            await context.Countries.AddAsync(testCountry);
+            await context.SaveChangesAsync();
+        }
+
         var request = new
         {
-            Alpha3Code = "USA",
-            NumericCode = "840",
+            Alpha3Code = "QPX",
+            NumericCode = "994",
             PhoneCode = "+1999",
             CurrencyId = "USD"
         };
         using var response = await _fixture.Client.PutAsJsonAsync(
-            "/api/v1/Countries/US",
+            "/api/v1/Countries/QP",
             request,
             new JsonSerializerOptions { PropertyNamingPolicy = null });
 
         var responseBody = await response.Content.ReadAsStringAsync();
-        Assert.True(response.StatusCode == HttpStatusCode.OK,
-            $"Expected Update to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
-        using var json = JsonDocument.Parse(responseBody);
-        Assert.Equal("US", json.RootElement.GetProperty("Id").GetString());
+        Assert.True(response.StatusCode == HttpStatusCode.NoContent,
+            $"Expected Update to return 204 No Content but received {(int)response.StatusCode}: {responseBody}");
+        Assert.Empty(responseBody);
 
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Countries/US");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Countries/QP");
         using var countryJson = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync());
         Assert.Equal("+1999", countryJson.RootElement.GetProperty("PhoneCode").GetString());
     }
@@ -235,6 +251,21 @@ public sealed class CountriesApiIntegrationTests
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         var deletedCountry = await context.Countries.IgnoreQueryFilters().SingleAsync(country => country.Id == "QY");
         Assert.True(deletedCountry.IsDeleted);
+
+        using var existsResponse = await _fixture.Client.GetAsync("/api/v1/Countries/QY/exists");
+        Assert.Equal(HttpStatusCode.OK, existsResponse.StatusCode);
+        Assert.False(await existsResponse.Content.ReadFromJsonAsync<bool>());
+    }
+
+    [Theory]
+    [InlineData("US", true)]
+    [InlineData("ZZ", false)]
+    public async Task Exists_ReturnsWhetherIdExists(string id, bool expected)
+    {
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{id}/exists");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, await response.Content.ReadFromJsonAsync<bool>());
     }
 
     [Fact]

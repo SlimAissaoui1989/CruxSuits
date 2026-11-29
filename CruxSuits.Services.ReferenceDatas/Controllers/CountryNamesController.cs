@@ -57,14 +57,17 @@ public sealed class CountryNamesController : CxControllerBase<ReferenceDataConte
     }
 
     [HttpPut("{languageId}")]
-    [ProducesResponseType(typeof(CountryNameResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(
         string countryId,
         string languageId,
         [FromBody] CountryNameUpdateRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await _countryNameService.UpdateAsync(countryId, languageId, request, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await _countryNameService.UpdateAsync(countryId, languageId, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpDelete("{languageId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

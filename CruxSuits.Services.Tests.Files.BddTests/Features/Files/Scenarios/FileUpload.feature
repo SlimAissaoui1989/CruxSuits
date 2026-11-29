@@ -1,7 +1,7 @@
+@files
 Feature: File upload
   Authorized services can upload files with access and storage settings.
 
-  @files_upload_download
   Scenario: Upload a database-stored public image and download it
     Given the Files API is available
     And I have a JPEG image named "bdd-public-image.jpg"
@@ -12,7 +12,6 @@ Feature: File upload
     Then the download response status is 200
     And the downloaded bytes match the uploaded image
 
-  @files_upload
   Scenario: Reject an empty uploaded file
     Given the Files API is available
     When I upload an empty file

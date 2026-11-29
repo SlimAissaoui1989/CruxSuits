@@ -16,10 +16,13 @@ public sealed partial class CountriesControllerSteps
             CurrencyId = "USD"
         });
 
-    [Then("the updated country has phone code \"(.*)\"")]
-    public async Task ThenUpdatedCountryHasPhoneCode(string phoneCode)
+    [Then("the updated country \"(.*)\" has phone code \"(.*)\"")]
+    public async Task ThenUpdatedCountryHasPhoneCode(string countryId, string phoneCode)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
+        Assert.Empty(await _response!.Content.ReadAsStringAsync());
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         Assert.Equal(phoneCode, GetString(json.RootElement, "PhoneCode"));
     }
 }

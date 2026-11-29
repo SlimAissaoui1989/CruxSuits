@@ -244,11 +244,11 @@ public sealed class CountryNamesControllerTests
 
     #region Update
 
-    // Success case: verifies Update returns ok with updated country name;
+    // Success case: verifies Update returns no content after the service completes;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.
     [Fact]
-    public async Task Update_ReturnsOkWithUpdatedCountryName()
+    public async Task Update_ReturnsNoContent()
     {
         const string countryId = "US";
         const string languageId = "en";
@@ -273,8 +273,7 @@ public sealed class CountryNamesControllerTests
 
         var result = await controller.Update(countryId, languageId, request, cancellation.Token);
 
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(response, okResult.Value);
+        Assert.IsType<NoContentResult>(result);
         countryNameService.Verify(service => service.UpdateAsync(countryId, languageId, request, cancellation.Token), Times.Once);
     }
 

@@ -94,3 +94,38 @@ jobs:
           --no-restore
           --settings files.docker.runsettings
           --logger "trx;LogFileName=files-bdd-tests.trx"
+
+      - name: Run Shared unit tests
+        run: >-
+          dotnet test CruxSuits.Services.Tests.Shared.UnitTests/CruxSuits.Services.Tests.Shared.UnitTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=shared-unit-tests.trx"
+
+      - name: Run Persons unit tests
+        run: >-
+          dotnet test CruxSuits.Services.Tests.Persons.UnitTests/CruxSuits.Services.Tests.Persons.UnitTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=persons-unit-tests.trx"
+
+      - name: Run Persons integration tests
+        run: >-
+          dotnet test CruxSuits.Services.Tests.Persons.IntegrationTests/CruxSuits.Services.Tests.Persons.IntegrationTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --logger "trx;LogFileName=persons-integration-tests.trx"
+
+      - name: Run Persons BDD tests
+        env:
+          FILES_TEST_SQL_PASSWORD: ${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }}
+        run: >-
+          dotnet test CruxSuits.Services.Tests.Persons.BddTests/CruxSuits.Services.Tests.Persons.BddTests.csproj
+          --configuration Release
+          --no-build
+          --no-restore
+          --settings files.docker.runsettings
+          --logger "trx;LogFileName=persons-bdd-tests.trx"

@@ -18,7 +18,7 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
         [MaxLength(100)]
         public string City { get; set; } = null!;
 
-        public int CountryId { get; set; }
+        public string LocalityId { get; set; } = null!;
 
         public int PersonBaseId { get; set; }
 

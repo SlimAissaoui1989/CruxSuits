@@ -2,7 +2,6 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
-using CruxSuits.Services.Files.Tests.IntegrationTests;
 using Reqnroll;
 using Xunit;
 
@@ -26,16 +25,26 @@ public sealed partial class FilesControllerSteps
     private bool _isPublic;
     private bool _isSavedInDatabase = true;
     private string? _description;
+    private FilesBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
     private HttpResponseMessage? _uploadResponse;
 
-    private static HttpClient Client => FilesBddTestRunHooks.Fixture.Client;
+    private HttpClient Client => _fixture.Client;
 
-    [AfterScenario]
-    public void DisposeResponses()
+    [BeforeScenario("files")]
+    public async Task StartFilesService()
+    {
+        _fixture = new FilesBddFixture();
+        await _fixture.InitializeAsync();
+    }
+
+    [AfterScenario("files")]
+    public async Task StopFilesService()
     {
         _response?.Dispose();
         _uploadResponse?.Dispose();
+        if (_fixture is not null)
+            await _fixture.DisposeAsync();
     }
 
     private async Task CreateFileAsync(

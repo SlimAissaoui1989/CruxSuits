@@ -109,11 +109,8 @@ public sealed class CountryNamesApiIntegrationTests
             request,
             new JsonSerializerOptions { PropertyNamingPolicy = null });
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal("en", json.RootElement.GetProperty("LanguageId").GetString());
-        Assert.Equal("Testland Updated", json.RootElement.GetProperty("Name").GetString());
-        Assert.Equal("Testlander", json.RootElement.GetProperty("Nationality").GetString());
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
 
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();

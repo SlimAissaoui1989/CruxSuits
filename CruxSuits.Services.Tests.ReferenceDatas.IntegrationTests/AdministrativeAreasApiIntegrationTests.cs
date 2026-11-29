@@ -86,6 +86,21 @@ public sealed class AdministrativeAreasApiIntegrationTests
         using var names = await _fixture.Client.GetAsync($"{AreasUrl}/names/QB");
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, names.StatusCode);
+
+        using var existsResponse = await _fixture.Client.GetAsync("/api/v1/AdministrativeAreas/TN-QB/exists");
+        Assert.Equal(HttpStatusCode.OK, existsResponse.StatusCode);
+        Assert.False(await existsResponse.Content.ReadFromJsonAsync<bool>());
+    }
+
+    [Theory]
+    [InlineData("TN-SF", true)]
+    [InlineData("TN-ZZ", false)]
+    public async Task Exists_ReturnsWhetherIdExists(string id, bool expected)
+    {
+        using var response = await _fixture.Client.GetAsync($"/api/v1/AdministrativeAreas/{id}/exists");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, await response.Content.ReadFromJsonAsync<bool>());
     }
 
     [Fact]

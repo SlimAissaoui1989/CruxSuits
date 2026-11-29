@@ -16,38 +16,20 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositori
 
         public override Task<PersonEntity> AddAsync(PersonEntity entity, CancellationToken cancellationToken = default)
         {
-            ValidateAndPreparePerson(entity);
+            PreparePerson(entity);
             return base.AddAsync(entity, cancellationToken);
         }
 
         public override Task<PersonEntity> UpdateAsync(PersonEntity entity, CancellationToken cancellationToken = default)
         {
-            ValidateAndPreparePerson(entity);
+            PreparePerson(entity);
             return base.UpdateAsync(entity, cancellationToken);
         }
 
-        private static void ValidateAndPreparePerson(PersonEntity entity)
+        private static void PreparePerson(PersonEntity entity)
         {
-            if (entity.BirthDate is { } birthDate && birthDate >= DateOnly.FromDateTime(DateTime.UtcNow))
-            {
-                throw new ArgumentOutOfRangeException(
-                    nameof(entity.BirthDate),
-                    birthDate,
-                    "Birth date must be earlier than today.");
-            }
-
-            var firstName = entity.FirstName?.Trim();
-            var lastName = entity.LastName?.Trim();
-
-            if (string.IsNullOrWhiteSpace(firstName) || !ValidNamePattern.IsMatch(firstName))
-            {
-                throw new ArgumentException("First name is invalid.", nameof(entity.FirstName));
-            }
-
-            if (string.IsNullOrWhiteSpace(lastName) || !ValidNamePattern.IsMatch(lastName))
-            {
-                throw new ArgumentException("Last name is invalid.", nameof(entity.LastName));
-            }
+            var firstName = entity.FirstName.Trim();
+            var lastName = entity.LastName.Trim();
 
             entity.FirstName = firstName;
             entity.LastName = lastName;

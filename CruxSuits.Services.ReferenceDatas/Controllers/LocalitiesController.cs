@@ -54,6 +54,12 @@ public sealed class LocalitiesController : CxControllerBase<ReferenceDataContext
     public async Task<IActionResult> GetByCode(string countryId, string areaCode, string localityCode, CancellationToken cancellationToken) =>
         Ok(await _service.GetByCodeAsync(countryId, areaCode, localityCode, cancellationToken));
 
+    [HttpGet("/api/v1/Localities/{id}/exists")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Exists(string id, CancellationToken cancellationToken) =>
+        Ok(await _service.ExistsAsync(id, cancellationToken));
+
     [HttpPost]
     [ProducesResponseType(typeof(LocalityDetailsResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

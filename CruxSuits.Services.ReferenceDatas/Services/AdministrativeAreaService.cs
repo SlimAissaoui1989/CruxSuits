@@ -36,6 +36,9 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
             ?? throw new CxException(CxHttpStatusCode.NotFound);
     }
 
+    public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default) =>
+        await _unitOfWork.AdministrativeArea.AnyAsync(area => area.Id == id, cancellationToken);
+
     public async Task<AdministrativeAreaDetailsResponse> CreateAsync(
         string countryId, AdministrativeAreaRequest request, CancellationToken cancellationToken = default)
     {

@@ -12,8 +12,8 @@ Feature: AdministrativeArea name update
     When the client updates the translation with:
       | Name                 |
       | Greater Sfax |
-    Then the response status is 200
-    And the updated administrative area name is returned
+    Then the response status is 204
+    And the updated administrative area name can be retrieved
     And the administrative area and language remain unchanged
 
   @administrative_area_name_update

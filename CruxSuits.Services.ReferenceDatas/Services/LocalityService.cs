@@ -44,6 +44,9 @@ public sealed class LocalityService : ILocalityService
             ?? throw new CxException(CxHttpStatusCode.NotFound);
     }
 
+    public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default) =>
+        await _unitOfWork.Locality.AnyAsync(Locality => Locality.Id == id, cancellationToken);
+
     public async Task<LocalityDetailsResponse> CreateAsync(
         string countryId, string areaCode, LocalityRequest request, CancellationToken cancellationToken = default)
     {

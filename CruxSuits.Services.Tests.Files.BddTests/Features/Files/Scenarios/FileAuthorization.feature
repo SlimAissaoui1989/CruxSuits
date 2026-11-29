@@ -1,7 +1,7 @@
+@files
 Feature: File service authorization
   File mutation and internal file routes require service credentials.
 
-  @files_authorization
   Scenario Outline: Require service credentials for protected operations
     Given a file exists
     When a client with "<credential>" credentials performs the protected operation "<operation>"

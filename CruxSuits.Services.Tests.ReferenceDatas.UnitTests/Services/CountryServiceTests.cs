@@ -68,6 +68,37 @@ public sealed class CountryServiceTests
         _unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
+    #region ExistsAsync
+
+    // Contract check: verifies only a present, active record counts as existing.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(null, false)]
+    public async Task ExistsAsync_ReturnsWhetherIdIsActive(bool? isDeleted, bool expected)
+    {
+        const string id = "US";
+        using var cancellation = new CancellationTokenSource();
+        var entity = isDeleted is { } deleted ? new Country { Id = id, IsDeleted = deleted } : null;
+        _countryRepository.Setup(repository => repository.AnyAsync(
+                It.IsAny<System.Linq.Expressions.Expression<Func<Country, bool>>>(), cancellation.Token))
+            .ReturnsAsync((System.Linq.Expressions.Expression<Func<Country, bool>> predicate, CancellationToken _) =>
+            {
+                // Simulate the reference-data query filter in the repository mock.
+                var filter = predicate.Compile();
+                var other = new Country { Id = "OTHER" };
+                return filter(other) || (entity is { IsDeleted: false } && filter(entity));
+            });
+
+        var result = await _service.ExistsAsync(id, cancellation.Token);
+
+        Assert.Equal(expected, result);
+        _countryRepository.Verify(repository => repository.AnyAsync(
+            It.IsAny<System.Linq.Expressions.Expression<Func<Country, bool>>>(), cancellation.Token), Times.Once);
+    }
+
+    #endregion
+
     #region GetAllAsync
 
     // Success case: verifies GetAllAsync returns countries for requested language;

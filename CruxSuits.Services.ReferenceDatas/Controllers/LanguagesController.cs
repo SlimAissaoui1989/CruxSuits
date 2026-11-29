@@ -48,10 +48,13 @@ public sealed class LanguagesController : CxControllerBase<ReferenceDataContext,
     }
 
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(LanguageResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(string id, [FromBody] UpdateLanguageRequest request, CancellationToken cancellationToken) =>
-        Ok(await _languageService.UpdateAsync(id, request, cancellationToken));
+    public async Task<IActionResult> Update(string id, [FromBody] UpdateLanguageRequest request, CancellationToken cancellationToken)
+    {
+        await _languageService.UpdateAsync(id, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

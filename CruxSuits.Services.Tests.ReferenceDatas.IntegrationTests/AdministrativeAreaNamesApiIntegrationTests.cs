@@ -58,7 +58,8 @@ public sealed class AdministrativeAreaNamesApiIntegrationTests
         using var updateResponse = await _fixture.Client.PutAsJsonAsync(
             createResponse.Headers.Location,
             new AdministrativeAreaNameUpdateRequest { Name = "Nouvelle zone" }, ApiJsonOptions);
-        Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
+        Assert.Empty(await updateResponse.Content.ReadAsStringAsync());
 
         using var detailResponse = await _fixture.Client.GetAsync(createResponse.Headers.Location);
         Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);

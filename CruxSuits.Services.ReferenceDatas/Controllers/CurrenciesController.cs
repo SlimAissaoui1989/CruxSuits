@@ -56,14 +56,17 @@ public sealed class CurrenciesController : CxControllerBase<ReferenceDataContext
     }
 
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(CurrencyDetailsResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> Update(
         string id,
         [FromBody] UpdateCurrencyRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await _currencyService.UpdateAsync(id, request, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await _currencyService.UpdateAsync(id, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

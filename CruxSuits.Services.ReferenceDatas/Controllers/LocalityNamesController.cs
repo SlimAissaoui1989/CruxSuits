@@ -57,14 +57,17 @@ public sealed class LocalityNamesController : CxControllerBase<ReferenceDataCont
     }
 
     [HttpPut("{languageId}")]
-    [ProducesResponseType(typeof(LocalityNameResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Update(
         string countryId, string areaCode, string localityCode,
         string languageId,
         [FromBody] LocalityNameUpdateRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(await _localityNameService.UpdateAsync(countryId, areaCode, localityCode, languageId, request, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        await _localityNameService.UpdateAsync(countryId, areaCode, localityCode, languageId, request, cancellationToken);
+        return NoContent();
+    }
 
     [HttpDelete("{languageId}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

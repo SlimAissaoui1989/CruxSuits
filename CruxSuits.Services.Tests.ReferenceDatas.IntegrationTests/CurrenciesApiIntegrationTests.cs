@@ -115,8 +115,12 @@ public sealed class CurrenciesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             $"/api/v1/Currencies/{currencyId}", updateRequest, RequestJsonOptions);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var updated = await response.Content.ReadFromJsonAsync<CurrencyDetailsResponse>();
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+        Assert.Empty(await response.Content.ReadAsStringAsync());
+
+        using var detailResponse = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}");
+        Assert.Equal(HttpStatusCode.OK, detailResponse.StatusCode);
+        var updated = await detailResponse.Content.ReadFromJsonAsync<CurrencyDetailsResponse>();
         Assert.NotNull(updated);
         Assert.Equal(currencyId, updated.Id);
         Assert.Equal(updatedNumericCode, updated.NumericCode);

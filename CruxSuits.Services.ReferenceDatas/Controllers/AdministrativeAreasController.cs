@@ -39,6 +39,12 @@ public sealed class AdministrativeAreasController : CxControllerBase<ReferenceDa
     public async Task<IActionResult> GetByCode(string countryId, string areaCode, CancellationToken cancellationToken) =>
         Ok(await _service.GetByCodeAsync(countryId, areaCode, cancellationToken));
 
+    [HttpGet("/api/v1/AdministrativeAreas/{id}/exists")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(bool), StatusCodes.Status200OK)]
+    public async Task<IActionResult> Exists(string id, CancellationToken cancellationToken) =>
+        Ok(await _service.ExistsAsync(id, cancellationToken));
+
     [HttpPost]
     [ProducesResponseType(typeof(AdministrativeAreaDetailsResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

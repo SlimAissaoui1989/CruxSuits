@@ -3,7 +3,7 @@ using CruxSuits.Shared.Constants;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 
-namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Localization;
+namespace CruxSuits.Services.Shared.Tests.UnitTests.Localization;
 
 public sealed class AcceptLanguageResolverTests
 {

@@ -19,6 +19,22 @@ public sealed class LocalitiesControllerTests
 {
     private readonly Mock<ILocalityService> _service = new();
 
+    // Contract check: verifies Exists returns the service result and forwards the ID and cancellation token.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Exists_ReturnsOkWithServiceResult(bool exists)
+    {
+        const string id = "TN-TU-BRD";
+        using var cancellation = new CancellationTokenSource();
+        _service.Setup(service => service.ExistsAsync(id, cancellation.Token)).ReturnsAsync(exists);
+
+        var result = Assert.IsType<OkObjectResult>(await CreateController().Exists(id, cancellation.Token));
+
+        Assert.Equal(exists, Assert.IsType<bool>(result.Value));
+        _service.Verify(service => service.ExistsAsync(id, cancellation.Token), Times.Once);
+    }
+
     private LocalitiesController CreateController() => new(
         new ConfigurationBuilder().Build(),
         NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,

@@ -19,7 +19,10 @@ public sealed partial class CurrenciesControllerSteps
     [Then("the updated currency details contain id \"(.*)\", numeric code \"(.*)\", symbol \"(.*)\", decimal separator \"(.)\" and minor unit (.*)")]
     public async Task ThenUpdatedCurrencyDetailsContainFields(string currencyId, string numericCode, string symbol, char decimalSeparator, byte minorUnit)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
+        Assert.Empty(await _response!.Content.ReadAsStringAsync());
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}");
+        response.EnsureSuccessStatusCode();
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
         var currency = json.RootElement;
         Assert.Equal(currencyId, GetString(currency, "Id"));
         Assert.Equal(numericCode, GetString(currency, "NumericCode"));

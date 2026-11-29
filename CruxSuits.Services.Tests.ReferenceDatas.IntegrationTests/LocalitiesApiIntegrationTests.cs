@@ -63,6 +63,10 @@ public sealed class LocalitiesApiIntegrationTests
         var locality = await response.Content.ReadFromJsonAsync<LocalityDetailsResponse>();
         Assert.NotNull(locality);
         Assert.Equal("TN-QXB-ABCD", locality.Id);
+
+        using var existsResponse = await _fixture.Client.GetAsync("/api/v1/Localities/TN-QXB-ABCD/exists");
+        Assert.Equal(HttpStatusCode.OK, existsResponse.StatusCode);
+        Assert.True(await existsResponse.Content.ReadFromJsonAsync<bool>());
     }
 
     [Theory]
@@ -104,6 +108,21 @@ public sealed class LocalitiesApiIntegrationTests
         using var names = await _fixture.Client.GetAsync($"{LocalitiesUrl}/names/ZQB");
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, names.StatusCode);
+
+        using var existsResponse = await _fixture.Client.GetAsync("/api/v1/Localities/TN-TU-ZQB/exists");
+        Assert.Equal(HttpStatusCode.OK, existsResponse.StatusCode);
+        Assert.False(await existsResponse.Content.ReadFromJsonAsync<bool>());
+    }
+
+    [Theory]
+    [InlineData("TN-TU-BRD", true)]
+    [InlineData("TN-TU-ZZZZ", false)]
+    public async Task Exists_ReturnsWhetherIdExists(string id, bool expected)
+    {
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Localities/{id}/exists");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(expected, await response.Content.ReadFromJsonAsync<bool>());
     }
 
     [Fact]

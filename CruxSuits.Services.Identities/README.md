@@ -21,6 +21,19 @@ Register each calling service in Identity configuration using environment variab
 | `ServiceClients__0__ClientSecret` | A long randomly generated secret stored outside source control |
 | `ServiceClients__0__Scopes__0` | `persons.api` |
 
+To let the Persons service check country and locality IDs, register a separate client with the `reference-data.api` scope, and configure the Persons service with the matching credentials:
+
+| Environment variable | Example value |
+|---|---|
+| Identity `ServiceClients__1__ClientId` | `persons-service` |
+| Identity `ServiceClients__1__ClientSecret` | A long randomly generated secret stored outside source control |
+| Identity `ServiceClients__1__Scopes__0` | `reference-data.api` |
+| Persons `Identity__TokenEndpoint` | `https://api.example.com/identity/connect/token` |
+| Persons `ServiceClient__ClientId` | `persons-service` |
+| Persons `ServiceClient__ClientSecret` | The same secret configured in Identity |
+
+Persons requests a short-lived service token for `reference-data.api` and sends it to ReferenceData's country and locality existence endpoints.
+
 The calling service requests the `persons.api` scope. The Person API's `ServiceToService` policy requires both `token_use=service` and this scope. Use a separate client ID and secret for every service, and grant each client only the scopes required for its calls. Keep the Identity endpoint and all API endpoints on HTTPS in production.
 
 The API policy is opt-in: add `[Authorize(Policy = "ServiceToService")]` only to endpoints intended for service callers. Existing user endpoints continue to use their normal `[Authorize]` rules. A policy does not itself block direct network access; production firewall or hosting rules must expose only the Gateway publicly and keep service ports private.

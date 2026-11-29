@@ -256,11 +256,11 @@ public sealed class LocalityNamesControllerTests
 
     #region Update
 
-    // Success case: verifies Update returns ok with updated locality name;
+    // Success case: verifies Update returns no content after the service completes;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.
     [Fact]
-    public async Task Update_ReturnsOkWithUpdatedLocalityName()
+    public async Task Update_ReturnsNoContent()
     {
         const string countryId = "TN";
         const string areaCode = "TU";
@@ -285,8 +285,7 @@ public sealed class LocalityNamesControllerTests
 
         var result = await controller.Update(countryId, areaCode, localityCode, languageId, request, cancellation.Token);
 
-        var okResult = Assert.IsType<OkObjectResult>(result);
-        Assert.Same(response, okResult.Value);
+        Assert.IsType<NoContentResult>(result);
         localityNameService.Verify(service => service.UpdateAsync(countryId, areaCode, localityCode, languageId, request, cancellation.Token), Times.Once);
     }
 
