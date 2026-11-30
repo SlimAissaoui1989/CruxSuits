@@ -121,6 +121,7 @@ jobs:
 
       - name: Run Persons BDD tests
         env:
+          Localization__DefaultLanguageId: en
           FILES_TEST_SQL_PASSWORD: ${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }}
         run: >-
           dotnet test CruxSuits.Services.Tests.Persons.BddTests/CruxSuits.Services.Tests.Persons.BddTests.csproj
