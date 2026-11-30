@@ -121,6 +121,8 @@ jobs:
 
       - name: Run Persons BDD tests
         env:
+          Jwt__Authority: https://identity.test.local
+          Jwt__Audience: cruxsuits-person-bdd-tests
           Localization__DefaultLanguageId: en
           FILES_TEST_SQL_PASSWORD: ${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }}
         run: >-
