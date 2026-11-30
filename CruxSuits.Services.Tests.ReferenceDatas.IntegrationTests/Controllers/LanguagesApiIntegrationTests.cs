@@ -7,6 +7,7 @@ using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
@@ -99,7 +100,22 @@ public sealed class LanguagesApiIntegrationTests
     public async Task CreateUpdateAndRemove_RefreshSharedLanguageCatalogSnapshot()
     {
         const string languageId = "QW";
-        var cache = _fixture.Factory.Services.GetRequiredService<ILanguageCatalogCache>();
+        using var factory = _fixture.Factory.WithWebHostBuilder(builder =>
+        {
+            builder.ConfigureServices(services =>
+            {
+                services.RemoveAll<ILanguageCatalogCache>();
+                services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
+            });
+        });
+
+        using var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+
+        var cache = factory.Services.GetRequiredService<ILanguageCatalogCache>();
+
         var createRequest = new LanguageRequest
         {
             Id = languageId,
@@ -108,7 +124,7 @@ public sealed class LanguagesApiIntegrationTests
             IsRightToLeft = false
         };
 
-        using var createResponse = await _fixture.Client.PostAsJsonAsync(
+        using var createResponse = await client.PostAsJsonAsync(
             "/api/v1/Languages",
             createRequest,
             JsonOptions);
@@ -124,7 +140,7 @@ public sealed class LanguagesApiIntegrationTests
             NativeName = "Updated catalog",
             IsRightToLeft = true
         };
-        using var updateResponse = await _fixture.Client.PutAsJsonAsync(
+        using var updateResponse = await client.PutAsJsonAsync(
             $"/api/v1/Languages/{languageId}",
             updateRequest,
             JsonOptions);
@@ -137,7 +153,7 @@ public sealed class LanguagesApiIntegrationTests
             && language.NativeName == "Updated catalog"
             && language.IsRightToLeft);
 
-        using var removeResponse = await _fixture.Client.DeleteAsync($"/api/v1/Languages/{languageId}");
+        using var removeResponse = await client.DeleteAsync($"/api/v1/Languages/{languageId}");
 
         Assert.Equal(HttpStatusCode.NoContent, removeResponse.StatusCode);
         var afterRemove = await cache.GetAsync();
