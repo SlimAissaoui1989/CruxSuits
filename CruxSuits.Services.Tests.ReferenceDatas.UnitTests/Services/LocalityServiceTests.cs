@@ -96,17 +96,17 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task GetAllAsync_FiltersByAdministrativeArea()
     {
-        var expected = new LocalityDetailsResponse { Id = "TN-TU-BRD", Code = "BRD", AdministrativeAreaId = "TN-TU" };
-        _areas.Setup(areas => areas.GetAllAsync<LocalityDetailsResponse>(
-            It.IsAny<System.Linq.Expressions.Expression<Func<Locality, bool>>>(), It.IsAny<CancellationToken>()))
+        var expected = new LocalityResponse { Id = "TN-TU-BRD", Code = "BRD", AdministrativeAreaId = "TN-TU" };
+        _areas.Setup(areas => areas.GetAllLocalizedAsync<LocalityResponse>(
+            It.IsAny<System.Linq.Expressions.Expression<Func<Locality, bool>>>(), "ar", It.IsAny<CancellationToken>()))
             .ReturnsAsync([expected]);
 
-        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN", "TU")));
-        _areas.Verify(areas => areas.GetAllAsync<LocalityDetailsResponse>(
+        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN", "TU", "ar")));
+        _areas.Verify(areas => areas.GetAllLocalizedAsync<LocalityResponse>(
             It.Is<System.Linq.Expressions.Expression<Func<Locality, bool>>>(filter =>
                 filter.Compile()(new Locality { AdministrativeAreaId = "TN-TU" })
                 && !filter.Compile()(new Locality { AdministrativeAreaId = "TN-SF" })),
-            It.IsAny<CancellationToken>()), Times.Once);
+            "ar", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // Contract check: verifies listing rejects an unknown administrative area;
@@ -115,7 +115,7 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task GetAllAsync_WhenAdministrativeAreaIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("TN", "ZZ"));
+        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("TN", "ZZ", "ar"));
     }
 
     // Contract check: verifies details use the repository-built area ID;

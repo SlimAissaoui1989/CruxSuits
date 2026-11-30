@@ -17,6 +17,37 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Controllers;
 
 public sealed class LocalityNamesControllerTests
 {
+    #region GetNameValue
+
+    // Verifies that the endpoint forwards the IDs and returns just the translated name.
+    [Fact]
+    public async Task GetNameValue_ReturnsOnlyTranslatedName()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new Mock<ILocalityNameService>();
+        service.Setup(value => value.GetByLanguageAsync("TN", "TU", "BRD", "fr", cancellation.Token))
+            .ReturnsAsync(new LocalityNameResponse { Name = "Le Bardo" });
+
+        var result = await CreateController(service.Object).GetNameValue("TN-TU-BRD", "fr", cancellation.Token);
+
+        Assert.Equal("Le Bardo", Assert.IsType<JsonResult>(result).Value);
+        service.Verify(value => value.GetByLanguageAsync("TN", "TU", "BRD", "fr", cancellation.Token), Times.Once);
+    }
+
+    // Verifies that the lookup requires a service token.
+    [Fact]
+    public void GetNameValue_RequiresServiceToServicePolicy()
+    {
+        var action = typeof(LocalityNamesController).GetMethod(nameof(LocalityNamesController.GetNameValue));
+
+        Assert.NotNull(action);
+        Assert.Contains(action.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+                .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(),
+            attribute => attribute.Policy == "ServiceToService");
+    }
+
+    #endregion
+
     #region GetAll
 
     // Success case: verifies GetAll returns ok with all names for locality;

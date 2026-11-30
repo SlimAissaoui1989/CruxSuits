@@ -66,17 +66,17 @@ public sealed class AdministrativeAreaServiceTests
     [Fact]
     public async Task GetAllAsync_FiltersByCountry()
     {
-        var expected = new AdministrativeAreaDetailsResponse { Id = "TN-SF", Code = "SF", CountryId = "TN" };
-        _areas.Setup(areas => areas.GetAllAsync<AdministrativeAreaDetailsResponse>(
-            It.IsAny<System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>>>(), It.IsAny<CancellationToken>()))
+        var expected = new AdministrativeAreaResponse { Id = "TN-SF", Code = "SF", CountryId = "TN" };
+        _areas.Setup(areas => areas.GetAllLocalizedAsync<AdministrativeAreaResponse>(
+            It.IsAny<System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>>>(), "ar", It.IsAny<CancellationToken>()))
             .ReturnsAsync([expected]);
 
-        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN")));
-        _areas.Verify(areas => areas.GetAllAsync<AdministrativeAreaDetailsResponse>(
+        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN", "ar")));
+        _areas.Verify(areas => areas.GetAllLocalizedAsync<AdministrativeAreaResponse>(
             It.Is<System.Linq.Expressions.Expression<Func<AdministrativeArea, bool>>>(filter =>
                 filter.Compile()(new AdministrativeArea { CountryId = "TN" })
                 && !filter.Compile()(new AdministrativeArea { CountryId = "FR" })),
-            It.IsAny<CancellationToken>()), Times.Once);
+            "ar", It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // Contract check: verifies listing rejects an unknown country;
@@ -85,7 +85,7 @@ public sealed class AdministrativeAreaServiceTests
     [Fact]
     public async Task GetAllAsync_WhenCountryIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("ZZ"));
+        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("ZZ", "ar"));
     }
 
     // Contract check: verifies details use the repository-built area ID;

@@ -143,7 +143,7 @@ public sealed class ReferenceDatasClientTests
             }
 
             inspect?.Invoke(request);
-            return new HttpResponseMessage(status);
+            return new HttpResponseMessage(status) { Content = new StringContent("true") };
         }
     }
 }

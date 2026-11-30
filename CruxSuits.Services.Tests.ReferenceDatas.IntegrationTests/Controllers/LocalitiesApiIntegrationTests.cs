@@ -19,13 +19,15 @@ public sealed class LocalitiesApiIntegrationTests
     [Fact]
     public async Task GetAll_ReturnsSeededLocalitiesForTunis()
     {
-        using var response = await _fixture.Client.GetAsync(LocalitiesUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Get, LocalitiesUrl);
+        request.Headers.AcceptLanguage.ParseAdd("ar");
+        using var response = await _fixture.Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var areas = await response.Content.ReadFromJsonAsync<List<LocalityDetailsResponse>>();
+        var areas = await response.Content.ReadFromJsonAsync<List<LocalityResponse>>();
         Assert.NotNull(areas);
         Assert.All(areas, area => Assert.Equal("TN-TU", area.AdministrativeAreaId));
-        Assert.Contains(areas, area => area.Id == "TN-TU-BRD" && area.Code == "BRD");
+        Assert.Contains(areas, area => area.Id == "TN-TU-BRD" && area.Code == "BRD" && area.Name == "باردو");
     }
 
     [Theory]
@@ -99,13 +101,13 @@ public sealed class LocalitiesApiIntegrationTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
         using var createdName = await _fixture.Client.PostAsJsonAsync(
-            $"{LocalitiesUrl}/names/ZQB", new { LanguageId = "en", Name = "Test Area" }, ApiJsonOptions);
+            $"{LocalitiesUrl}/ZQB/names", new { LanguageId = "en", Name = "Test Area" }, ApiJsonOptions);
         Assert.Equal(HttpStatusCode.Created, createdName.StatusCode);
 
         using var response = await _fixture.Client.DeleteAsync($"{LocalitiesUrl}/ZQB");
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         using var details = await _fixture.Client.GetAsync($"{LocalitiesUrl}/ZQB");
-        using var names = await _fixture.Client.GetAsync($"{LocalitiesUrl}/names/ZQB");
+        using var names = await _fixture.Client.GetAsync($"{LocalitiesUrl}/ZQB/names");
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, names.StatusCode);
 

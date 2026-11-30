@@ -19,12 +19,14 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
         _localityService = localityService;
     }
 
-    public async Task<List<AdministrativeAreaDetailsResponse>> GetAllAsync(
-        string countryId, CancellationToken cancellationToken = default)
+    public async Task<List<AdministrativeAreaResponse>> GetAllAsync(
+        string countryId, string languageId, CancellationToken cancellationToken = default)
     {
         await EnsureCountryExistsAsync(countryId, cancellationToken);
-        return await _unitOfWork.AdministrativeArea.GetAllAsync<AdministrativeAreaDetailsResponse>(
-            area => area.CountryId == countryId, cancellationToken);
+        return await _unitOfWork.AdministrativeArea.GetAllLocalizedAsync<AdministrativeAreaResponse>(
+            area => area.CountryId == countryId,
+            languageId,
+            cancellationToken);
     }
 
     public async Task<AdministrativeAreaDetailsResponse> GetByCodeAsync(

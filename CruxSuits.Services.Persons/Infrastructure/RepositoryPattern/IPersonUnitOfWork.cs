@@ -7,6 +7,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
     public interface IPersonUnitOfWork : IUnitOfWork<PersonContext>
     {
         IAddressRepository Address { get; }
+        IAddressTypeRepository AddressType { get; }
+        IAddressTypeNameRepository AddressTypeName { get; }
         IOrganisationRepository Organisation { get; }
         IOrganisationTypeRepository OrganisationType { get; }
         IOrganisationTypeNameRepository OrganisationTypeName { get; }

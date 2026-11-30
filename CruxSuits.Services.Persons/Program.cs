@@ -7,14 +7,17 @@ using CruxSuits.Services.Persons.Services;
 using CruxSuits.Services.Shared.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using CruxSuits.Services.Shared.ServiceClients;
+using CruxSuits.Services.Shared.Localization;
 
 var builder = WebApplication.CreateBuilder(args)
-    .AddCruxSuitsServiceDefaults(serviceScope: "persons.api");
+    .AddCruxSuitsServiceDefaults(serviceScope: "persons.api").AddCruxSuitsLanguageCatalogCache();
 
 builder.Services.AddDbContext<PersonContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IAddressRepository, AddressRepository>();
+builder.Services.AddScoped<IAddressTypeRepository, AddressTypeRepository>();
+builder.Services.AddScoped<IAddressTypeNameRepository, AddressTypeNameRepository>();
 builder.Services.AddScoped<IOrganisationRepository, OrganisationRepository>();
 builder.Services.AddScoped<IOrganisationTypeRepository, OrganisationTypeRepository>();
 builder.Services.AddScoped<IOrganisationTypeNameRepository, OrganisationTypeNameRepository>();
@@ -32,6 +35,8 @@ builder.Services.AddScoped<IPhoneTypeRepository, PhoneTypeRepository>();
 builder.Services.AddScoped<IPersonUnitOfWork, PersonUnitOfWork>();
 builder.Services.AddScoped<INaturalPersonService, NaturalPersonService>();
 builder.Services.AddScoped<IOrganisationService, OrganisationService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IReferenceDatasClient, ReferenceDatasClient>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
@@ -43,6 +48,7 @@ builder.Services.AddAutoMapper(cfg =>
 {
     cfg.AddProfile<NaturalPersonProfile>();
     cfg.AddProfile<OrganisationProfile>();
+    cfg.AddProfile<AddressProfile>();
 });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

@@ -50,7 +50,7 @@ public sealed partial class LocalityNamesSteps
     private static string NamesUrl(string localityId)
     {
         var parts = localityId.Split('-');
-        return $"/api/v1/Countries/{parts[0]}/AdministrativeAreas/{parts[1]}/Localities/names/{parts[2]}";
+        return $"/api/v1/Countries/{parts[0]}/AdministrativeAreas/{parts[1]}/Localities/{parts[2]}/names";
     }
 
     private static string GetString(JsonElement element, string propertyName) =>

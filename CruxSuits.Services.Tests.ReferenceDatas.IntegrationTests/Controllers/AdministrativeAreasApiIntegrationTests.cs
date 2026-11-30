@@ -16,16 +16,19 @@ public sealed class AdministrativeAreasApiIntegrationTests
 
     private const string AreasUrl = "/api/v1/Countries/TN/AdministrativeAreas";
 
+
     [Fact]
     public async Task GetAll_ReturnsSeededAreasForTunisia()
     {
-        using var response = await _fixture.Client.GetAsync(AreasUrl);
+        using var request = new HttpRequestMessage(HttpMethod.Get, AreasUrl);
+        request.Headers.AcceptLanguage.ParseAdd("ar");
+        using var response = await _fixture.Client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var areas = await response.Content.ReadFromJsonAsync<List<AdministrativeAreaDetailsResponse>>();
+        var areas = await response.Content.ReadFromJsonAsync<List<AdministrativeAreaResponse>>();
         Assert.NotNull(areas);
         Assert.All(areas, area => Assert.Equal("TN", area.CountryId));
-        Assert.Contains(areas, area => area.Id == "TN-SF" && area.Code == "SF");
+        Assert.Contains(areas, area => area.Id == "TN-SF" && area.Code == "SF" && area.Name == "ولاية صفاقس");
     }
 
     [Theory]
@@ -77,13 +80,13 @@ public sealed class AdministrativeAreasApiIntegrationTests
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
 
         using var createdName = await _fixture.Client.PostAsJsonAsync(
-            $"{AreasUrl}/names/QB", new { LanguageId = "en", Name = "Test Area" }, ApiJsonOptions);
+            $"{AreasUrl}/QB/names", new { LanguageId = "en", Name = "Test Area" }, ApiJsonOptions);
         Assert.Equal(HttpStatusCode.Created, createdName.StatusCode);
 
         using var response = await _fixture.Client.DeleteAsync($"{AreasUrl}/QB");
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         using var details = await _fixture.Client.GetAsync($"{AreasUrl}/QB");
-        using var names = await _fixture.Client.GetAsync($"{AreasUrl}/names/QB");
+        using var names = await _fixture.Client.GetAsync($"{AreasUrl}/QB/names");
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, names.StatusCode);
 

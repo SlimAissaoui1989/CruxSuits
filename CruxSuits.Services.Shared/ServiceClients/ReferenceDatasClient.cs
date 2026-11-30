@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 using System.Net;
+using System.Net.Http.Json;
 
 namespace CruxSuits.Services.Shared.ServiceClients
 {
@@ -18,10 +19,54 @@ namespace CruxSuits.Services.Shared.ServiceClients
         public Task<bool> CountryExistsAsync(string countryId, CancellationToken cancellationToken) =>
             ExistsAsync($"api/v1/Countries/{countryId}/exists", cancellationToken);
 
-        public Task<bool> LocalityExistsAsync(string localityId, CancellationToken cancellationToken) =>
-            ExistsAsync($"api/v1/Localities/{localityId}/exists", cancellationToken);
+        public async Task<bool> LocalityExistsAsync(string localityId, CancellationToken cancellationToken)
+        {
+            if (GetLocalityIdParts(localityId) is null)
+                return false;
+
+            using var response = await SendLookupAsync($"api/v1/Localities/{Uri.EscapeDataString(localityId)}/exists", cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return false;
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<bool>(cancellationToken);
+        }
+
+        public async Task<string?> GetLocalityNameAsync(string localityId, string languageId, CancellationToken cancellationToken)
+        {
+            if (GetLocalityIdParts(localityId) is null || string.IsNullOrWhiteSpace(languageId)
+                || !languageId.All(char.IsAsciiLetter))
+                return null;
+
+            var path = $"api/v1/Localities/{Uri.EscapeDataString(localityId)}/names/{Uri.EscapeDataString(languageId)}/value";
+            using var response = await SendLookupAsync(path, cancellationToken);
+            if (response.StatusCode == HttpStatusCode.NotFound)
+                return null;
+
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<string>(cancellationToken);
+        }
+
+        private static string[]? GetLocalityIdParts(string? localityId)
+        {
+            var parts = localityId?.Split('-');
+            return parts is { Length: 3 } && parts.All(part => part.Length > 0 && part.All(char.IsAsciiLetterOrDigit))
+                ? parts
+                : null;
+        }
 
         private async Task<bool> ExistsAsync(string path, CancellationToken cancellationToken)
+        {
+            using var response = await SendLookupAsync(path, cancellationToken);
+            return response.StatusCode switch
+            {
+                HttpStatusCode.OK => true,
+                HttpStatusCode.NotFound => false,
+                _ => throw new HttpRequestException("ReferenceDatas returned an unexpected response.", null, response.StatusCode)
+            };
+        }
+
+        private async Task<HttpResponseMessage> SendLookupAsync(string path, CancellationToken cancellationToken)
         {
             if (!Uri.TryCreate(_configuration["ReferenceDatas:BaseUrl"], UriKind.Absolute, out var baseUri)
                 || (baseUri.Scheme != Uri.UriSchemeHttps && !(baseUri.IsLoopback && baseUri.Scheme == Uri.UriSchemeHttp))
@@ -36,13 +81,7 @@ namespace CruxSuits.Services.Shared.ServiceClients
             using var request = new HttpRequestMessage(HttpMethod.Get, address);
             request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
 
-            using var response = await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
-            return response.StatusCode switch
-            {
-                HttpStatusCode.OK => true,
-                HttpStatusCode.NotFound => false,
-                _ => throw new HttpRequestException("ReferenceDatas returned an unexpected response.", null, response.StatusCode)
-            };
+            return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         }
 
         private async Task<string> GetServiceAccessTokenAsync(CancellationToken cancellationToken)

@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+using AutoMapper.QueryableExtensions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 using Microsoft.EntityFrameworkCore;
@@ -105,5 +107,16 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
                         .ThenByDescending(name => name.LanguageId == "en").ThenBy(name => name.LanguageId)
                         .Select(name => name.Name).FirstOrDefault() ?? locality.AdministrativeArea.CountryId
                 });
+
+        public Task<List<TResult>> GetAllLocalizedAsync<TResult>(Expression<Func<Locality, bool>> predicate, string languageId, CancellationToken cancellationToken)
+        {
+            return DbSet
+                .AsNoTracking()
+                .Where(predicate)
+                .ProjectTo<TResult>(
+                    UnitOfWork.Mapper!.ConfigurationProvider,
+                    new { requestedLanguageId = languageId })
+                .ToListAsync(cancellationToken);
+        }
     }
 }

@@ -17,16 +17,19 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 public sealed class LocalitiesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
 {
     private readonly ILocalityService _service;
+    private readonly ILanguageRequestResolver _languageRequestResolver;
 
     public LocalitiesController(
         IConfiguration configuration,
         ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
         IMapper mapper,
-        ILocalityService service)
+        ILocalityService service,
+        ILanguageRequestResolver languageRequestResolver)
         : base(configuration, logger, unitOfWork, mapper)
     {
         _service = service;
+        _languageRequestResolver = languageRequestResolver;
     }
 
     [HttpGet("/api/v1/Localities/Autocomplete")]
@@ -43,10 +46,14 @@ public sealed class LocalitiesController : CxControllerBase<ReferenceDataContext
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<LocalityDetailsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<LocalityResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAll(string countryId, string areaCode, CancellationToken cancellationToken) =>
-        Ok(await _service.GetAllAsync(countryId, areaCode, cancellationToken));
+    public async Task<IActionResult> GetAll(string countryId, string areaCode, CancellationToken cancellationToken)
+    {
+
+        var languageId = await _languageRequestResolver.ResolveAsync(Request, cancellationToken);
+        return Ok(await _service.GetAllAsync(countryId, areaCode, languageId, cancellationToken));
+    }
 
     [HttpGet("{localityCode}")]
     [ProducesResponseType(typeof(LocalityDetailsResponse), StatusCodes.Status200OK)]

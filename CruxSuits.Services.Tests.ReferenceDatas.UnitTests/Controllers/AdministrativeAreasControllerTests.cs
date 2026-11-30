@@ -5,6 +5,8 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeArea;
+using CruxSuits.Services.Shared.Localization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,12 +35,12 @@ public sealed class AdministrativeAreasControllerTests
         _service.Verify(service => service.ExistsAsync(id, cancellation.Token), Times.Once);
     }
 
-    private AdministrativeAreasController CreateController() => new(
+    private AdministrativeAreasController CreateController(ILanguageRequestResolver? resolver = null) => new(
         new ConfigurationBuilder().Build(),
         NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
         Mock.Of<IReferenceDataUnitOfWork>(),
         Mock.Of<IMapper>(),
-        _service.Object);
+        _service.Object, resolver ?? Mock.Of<ILanguageRequestResolver>());
 
     // Contract check: verifies listing returns the service results;
     // A pass confirms the expected behavior;
@@ -46,10 +48,16 @@ public sealed class AdministrativeAreasControllerTests
     [Fact]
     public async Task GetAll_ReturnsOk()
     {
-        var areas = new List<AdministrativeAreaDetailsResponse>();
-        _service.Setup(service => service.GetAllAsync("TN", CancellationToken.None)).ReturnsAsync(areas);
+        var resolver = new Mock<ILanguageRequestResolver>();
+        var controller = CreateController(resolver.Object);
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        resolver.Setup(value => value.ResolveAsync(controller.Request, CancellationToken.None)).ReturnsAsync("ar");
+        var areas = new List<AdministrativeAreaResponse> { new() { Id = "TN-SF", Name = "صفاقس" } };
+        _service.Setup(service => service.GetAllAsync("TN", "ar", CancellationToken.None)).ReturnsAsync(areas);
 
-        var result = await CreateController().GetAll("TN", CancellationToken.None);
+        var result = await controller.GetAll("TN", CancellationToken.None);
+
+        resolver.Verify(value => value.ResolveAsync(controller.Request, CancellationToken.None), Times.Once);
 
         Assert.Same(areas, Assert.IsType<OkObjectResult>(result).Value);
     }

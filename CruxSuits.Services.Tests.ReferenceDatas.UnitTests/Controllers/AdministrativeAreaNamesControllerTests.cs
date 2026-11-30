@@ -17,6 +17,37 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Controllers;
 
 public sealed class AdministrativeAreaNamesControllerTests
 {
+    #region GetNameValue
+
+    // Verifies that the endpoint forwards the IDs and returns just the translated name.
+    [Fact]
+    public async Task GetNameValue_ReturnsOnlyTranslatedName()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new Mock<IAdministrativeAreaNameService>();
+        service.Setup(value => value.GetByLanguageAsync("TN", "SF", "fr", cancellation.Token))
+            .ReturnsAsync(new AdministrativeAreaNameResponse { Name = "Gouvernorat de Sfax" });
+
+        var result = await CreateController(service.Object).GetNameValue("TN-SF", "fr", cancellation.Token);
+
+        Assert.Equal("Gouvernorat de Sfax", Assert.IsType<JsonResult>(result).Value);
+        service.Verify(value => value.GetByLanguageAsync("TN", "SF", "fr", cancellation.Token), Times.Once);
+    }
+
+    // Verifies that the lookup requires a service token.
+    [Fact]
+    public void GetNameValue_RequiresServiceToServicePolicy()
+    {
+        var action = typeof(AdministrativeAreaNamesController).GetMethod(nameof(AdministrativeAreaNamesController.GetNameValue));
+
+        Assert.NotNull(action);
+        Assert.Contains(action.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+                .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(),
+            attribute => attribute.Policy == "ServiceToService");
+    }
+
+    #endregion
+
     #region GetAll
 
     // Success case: verifies GetAll returns ok with all names for administrative area;

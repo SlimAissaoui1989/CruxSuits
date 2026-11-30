@@ -48,7 +48,7 @@ public sealed partial class AdministrativeAreaNamesSteps
     }
 
     private static string NamesUrl(string administrativeAreaId) =>
-        $"/api/v1/Countries/{administrativeAreaId[..2]}/AdministrativeAreas/names/{administrativeAreaId[3..]}";
+        $"/api/v1/Countries/{administrativeAreaId[..2]}/AdministrativeAreas/{administrativeAreaId[3..]}/names";
 
     private static string GetString(JsonElement element, string propertyName) =>
         element.EnumerateObject()

@@ -14,12 +14,12 @@ public sealed class LocalityNamesApiIntegrationTests
 
     public LocalityNamesApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
 
-    private const string NamesUrl = "/api/v1/Countries/TN/AdministrativeAreas/TU/Localities/names";
+    private const string NamesUrl = "/api/v1/Countries/TN/AdministrativeAreas/TU/Localities";
 
     [Fact]
     public async Task GetAll_ReturnsThreeSeededNamesForBardo()
     {
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/BRD");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/BRD/names");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var names = await response.Content.ReadFromJsonAsync<List<LocalityNameResponse>>();
@@ -33,7 +33,7 @@ public sealed class LocalityNamesApiIntegrationTests
     [InlineData("fr", "Le Bardo")]
     public async Task GetByLanguage_ReturnsSeededName(string language, string expected)
     {
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/BRD/{language}");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/BRD/names/{language}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var name = await response.Content.ReadFromJsonAsync<LocalityNameResponse>();
@@ -49,11 +49,11 @@ public sealed class LocalityNamesApiIntegrationTests
         Assert.Equal(HttpStatusCode.Created, areaResponse.StatusCode);
 
         using var createResponse = await _fixture.Client.PostAsJsonAsync(
-            $"{NamesUrl}/ZQC",
+            $"{NamesUrl}/ZQC/names",
             new LocalityNameRequest { LanguageId = "fr", Name = "Zone de test" }, ApiJsonOptions);
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
         Assert.NotNull(createResponse.Headers.Location);
-        Assert.EndsWith("/Localities/names/ZQC/fr", createResponse.Headers.Location.ToString());
+        Assert.EndsWith("/Localities/ZQC/names/fr", createResponse.Headers.Location.ToString());
 
         using var updateResponse = await _fixture.Client.PutAsJsonAsync(
             createResponse.Headers.Location,
@@ -81,7 +81,7 @@ public sealed class LocalityNamesApiIntegrationTests
     public async Task Create_RejectsInvalidRequests(string code, string language, string name, HttpStatusCode expected)
     {
         var request = new LocalityNameRequest { LanguageId = language, Name = name };
-        using var response = await _fixture.Client.PostAsJsonAsync($"{NamesUrl}/{code}", request, ApiJsonOptions);
+        using var response = await _fixture.Client.PostAsJsonAsync($"{NamesUrl}/{code}/names", request, ApiJsonOptions);
 
         Assert.Equal(expected, response.StatusCode);
     }

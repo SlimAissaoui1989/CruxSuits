@@ -1,5 +1,7 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
+using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Services.Shared.ServiceClients;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -36,7 +38,6 @@ internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<IDbContextOptionsConfiguration<PersonContext>>();
             services.RemoveAll<PersonContext>();
-            services.RemoveAll<IReferenceDatasClient>();
 
             AddMockedReferenceDatasClient(services);
 
@@ -61,7 +62,17 @@ internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
             .ReturnsAsync(true);
         referenceDatasClient.Setup(client => client.LocalityExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
+        referenceDatasClient.Setup(client => client.GetLocalityNameAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string localityId, string languageId, CancellationToken _) =>
+                (localityId, languageId) switch
+                {
+                    ("TN-TU-BRD", "en" or "fr") => "Le Bardo",
+                    ("TN-TU-BRD", "ar") => "باردو",
+                    _ => null
+                });
 
+        services.RemoveAll<IReferenceDatasClient>();
         services.AddSingleton<IReferenceDatasClient>(referenceDatasClient.Object);
     }
 }

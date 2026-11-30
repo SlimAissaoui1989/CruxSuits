@@ -11,7 +11,7 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/v1/Countries/{countryId}/AdministrativeAreas/names/{areaCode}")]
+[Route("api/v1/Countries/{countryId}/AdministrativeAreas/{areaCode}/names")]
 public sealed class AdministrativeAreaNamesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
 {
     private readonly IAdministrativeAreaNameService _administrativeAreaNameService;
@@ -40,6 +40,20 @@ public sealed class AdministrativeAreaNamesController : CxControllerBase<Referen
         string languageId,
         CancellationToken cancellationToken) =>
         Ok(await _administrativeAreaNameService.GetByLanguageAsync(countryId, areaCode, languageId, cancellationToken));
+
+    [HttpGet("/api/v1/AdministrativeAreas/{areaId}/names/{languageId}/value")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetNameValue(string areaId, string languageId, CancellationToken cancellationToken)
+    {
+        var parts = areaId.Split('-');
+        if (parts.Length != 2 || parts.Any(string.IsNullOrWhiteSpace))
+            return NotFound();
+
+        var translation = await _administrativeAreaNameService.GetByLanguageAsync(parts[0], parts[1], languageId, cancellationToken);
+        return new JsonResult(translation.Name);
+    }
 
     [HttpPost]
     [ProducesResponseType(typeof(AdministrativeAreaNameResponse), StatusCodes.Status201Created)]

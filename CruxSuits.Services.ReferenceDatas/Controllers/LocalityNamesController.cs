@@ -11,7 +11,7 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 
 [ApiController]
 [Authorize]
-[Route("api/v1/Countries/{countryId}/AdministrativeAreas/{areaCode}/Localities/names/{localityCode}")]
+[Route("api/v1/Countries/{countryId}/AdministrativeAreas/{areaCode}/Localities/{localityCode}/names")]
 public sealed class LocalityNamesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
 {
     private readonly ILocalityNameService _localityNameService;
@@ -40,6 +40,20 @@ public sealed class LocalityNamesController : CxControllerBase<ReferenceDataCont
         string languageId,
         CancellationToken cancellationToken) =>
         Ok(await _localityNameService.GetByLanguageAsync(countryId, areaCode, localityCode, languageId, cancellationToken));
+
+    [HttpGet("/api/v1/Localities/{localityId}/names/{languageId}/value")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetNameValue(string localityId, string languageId, CancellationToken cancellationToken)
+    {
+        var parts = localityId.Split('-');
+        if (parts.Length != 3 || parts.Any(string.IsNullOrWhiteSpace))
+            return NotFound();
+
+        var translation = await _localityNameService.GetByLanguageAsync(parts[0], parts[1], parts[2], languageId, cancellationToken);
+        return new JsonResult(translation.Name);
+    }
 
     [HttpPost]
     [ProducesResponseType(typeof(LocalityNameResponse), StatusCodes.Status201Created)]

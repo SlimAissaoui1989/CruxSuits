@@ -35,12 +35,12 @@ public sealed class LocalitiesControllerTests
         _service.Verify(service => service.ExistsAsync(id, cancellation.Token), Times.Once);
     }
 
-    private LocalitiesController CreateController() => new(
+    private LocalitiesController CreateController(ILanguageRequestResolver? resolver = null) => new(
         new ConfigurationBuilder().Build(),
         NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
         Mock.Of<IReferenceDataUnitOfWork>(),
         Mock.Of<IMapper>(),
-        _service.Object);
+        _service.Object, resolver ?? Mock.Of<ILanguageRequestResolver>());
 
     // Contract check: verifies autocomplete uses the resolved language and forwards cancellation;
     // A pass confirms the controller returns the matching suggestions;
@@ -63,16 +63,22 @@ public sealed class LocalitiesControllerTests
         _service.Verify(service => service.AutocompleteAsync("bardo", "ar", cancellation.Token), Times.Once);
     }
 
-    // Contract check: verifies listing returns the service results;
-    // A pass confirms the expected behavior;
-    // Failure signals a behavior regression.
+    // Contract check: verifies listing forwards the area, resolved language and cancellation token.
     [Fact]
-    public async Task GetAll_ReturnsOk()
+    public async Task GetAll_UsesResolvedLanguageAndReturnsLocalizedLocalities()
     {
-        var areas = new List<LocalityDetailsResponse>();
-        _service.Setup(service => service.GetAllAsync("TN", "TU", CancellationToken.None)).ReturnsAsync(areas);
+        using var cancellation = new CancellationTokenSource();
+        var resolver = new Mock<ILanguageRequestResolver>();
+        var controller = CreateController(resolver.Object);
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
+        resolver.Setup(value => value.ResolveAsync(controller.Request, cancellation.Token)).ReturnsAsync("ar");
+        var areas = new List<LocalityResponse> { new() { Id = "TN-TU-BRD", Name = "باردو" } };
+        _service.Setup(service => service.GetAllAsync("TN", "TU", "ar", cancellation.Token)).ReturnsAsync(areas);
 
-        var result = await CreateController().GetAll("TN", "TU", CancellationToken.None);
+        var result = await controller.GetAll("TN", "TU", cancellation.Token);
+
+        resolver.Verify(value => value.ResolveAsync(controller.Request, cancellation.Token), Times.Once);
+        _service.Verify(service => service.GetAllAsync("TN", "TU", "ar", cancellation.Token), Times.Once);
 
         Assert.Same(areas, Assert.IsType<OkObjectResult>(result).Value);
     }

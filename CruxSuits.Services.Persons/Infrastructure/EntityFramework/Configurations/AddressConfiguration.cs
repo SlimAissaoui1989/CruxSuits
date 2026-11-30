@@ -8,7 +8,10 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<Address> builder)
         {
-
+            builder.HasOne(address => address.AddressType)
+                .WithMany()
+                .HasForeignKey(address => address.AddressTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
         }
     }
 }

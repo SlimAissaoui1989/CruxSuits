@@ -1,14 +1,17 @@
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
+using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Moq;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests;
 
@@ -50,6 +53,23 @@ internal sealed class CountriesApiFactory : WebApplicationFactory<ReferenceDataC
                 .AddScheme<AuthenticationSchemeOptions, IntegrationTestAuthenticationHandler>(
                     IntegrationTestAuthenticationHandler.SchemeName,
                     _ => { });
+
+            AddTestLanguageCatalog(services);
         });
+    }
+
+    private static void AddTestLanguageCatalog(IServiceCollection services)
+    {
+        IReadOnlyList<LanguageResponse> languages =
+        [
+            new() { Id = "en", EnglishName = "English", NativeName = "English" },
+            new() { Id = "fr", EnglishName = "French", NativeName = "Français" },
+            new() { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true }
+        ];
+        var catalog = new Mock<ILanguageCatalogCache>();
+        catalog.Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(languages);
+
+        services.RemoveAll<ILanguageCatalogCache>();
+        services.AddSingleton(catalog.Object);
     }
 }

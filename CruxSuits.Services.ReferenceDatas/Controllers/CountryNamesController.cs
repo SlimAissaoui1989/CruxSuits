@@ -41,6 +41,16 @@ public sealed class CountryNamesController : CxControllerBase<ReferenceDataConte
         CancellationToken cancellationToken) =>
         Ok(await _countryNameService.GetByLanguageAsync(countryId, languageId, cancellationToken));
 
+    [HttpGet("{languageId}/value")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetNameValue(string countryId, string languageId, CancellationToken cancellationToken)
+    {
+        var translation = await _countryNameService.GetByLanguageAsync(countryId, languageId, cancellationToken);
+        return new JsonResult(translation.Name);
+    }
+
     [HttpPost]
     [ProducesResponseType(typeof(CountryNameResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]

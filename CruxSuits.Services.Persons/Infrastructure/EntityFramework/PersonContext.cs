@@ -57,6 +57,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework
         }
 
         public DbSet<Address> Addresses { get; set; } = null!;
+        public DbSet<AddressType> AddressTypes { get; set; } = null!;
+        public DbSet<AddressTypeName> AddressTypeNames { get; set; } = null!;
         public DbSet<Organisation> Organisations { get; set; } = null!;
         public DbSet<OrganisationType> OrganisationTypes { get; set; } = null!;
         public DbSet<OrganisationTypeName> OrganisationTypeNames { get; set; } = null!;

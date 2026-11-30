@@ -4,7 +4,7 @@ namespace CruxSuits.Services.ReferenceDatas.Services;
 
 public interface IAdministrativeAreaService
 {
-    Task<List<AdministrativeAreaDetailsResponse>> GetAllAsync(string countryId, CancellationToken cancellationToken = default);
+    Task<List<AdministrativeAreaResponse>> GetAllAsync(string countryId, string languageId, CancellationToken cancellationToken = default);
     Task<AdministrativeAreaDetailsResponse> GetByCodeAsync(string countryId, string areaCode, CancellationToken cancellationToken = default);
     Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default);
     Task<AdministrativeAreaDetailsResponse> CreateAsync(string countryId, AdministrativeAreaRequest request, CancellationToken cancellationToken = default);

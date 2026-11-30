@@ -10,6 +10,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
         private readonly IServiceProvider _serviceProvider;
 
         private IAddressRepository? _Address;
+        private IAddressTypeRepository? _AddressType;
+        private IAddressTypeNameRepository? _AddressTypeName;
         private IOrganisationRepository? _Organisation;
         private IOrganisationTypeRepository? _OrganisationType;
         private IOrganisationTypeNameRepository? _OrganisationTypeName;
@@ -34,6 +36,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
         }
 
         public IAddressRepository Address => _Address ??= _serviceProvider.GetRequiredService<IAddressRepository>();
+        public IAddressTypeRepository AddressType => _AddressType ??= _serviceProvider.GetRequiredService<IAddressTypeRepository>();
+        public IAddressTypeNameRepository AddressTypeName => _AddressTypeName ??= _serviceProvider.GetRequiredService<IAddressTypeNameRepository>();
         public IOrganisationRepository Organisation => _Organisation ??= _serviceProvider.GetRequiredService<IOrganisationRepository>();
         public IOrganisationTypeRepository OrganisationType => _OrganisationType ??= _serviceProvider.GetRequiredService<IOrganisationTypeRepository>();
         public IOrganisationTypeNameRepository OrganisationTypeName => _OrganisationTypeName ??= _serviceProvider.GetRequiredService<IOrganisationTypeNameRepository>();

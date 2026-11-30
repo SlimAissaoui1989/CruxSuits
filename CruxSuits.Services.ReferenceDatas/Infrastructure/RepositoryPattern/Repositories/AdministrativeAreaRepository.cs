@@ -1,3 +1,5 @@
+using System.Linq.Expressions;
+using AutoMapper.QueryableExtensions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
 
@@ -23,5 +25,21 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
             DbSet.IgnoreQueryFilters().AnyAsync(
                 area => area.CountryId == countryId && area.Code == areaCode,
                 cancellationToken);
+
+
+        public async Task<List<TResult>> GetAllLocalizedAsync<TResult>(
+            Expression<Func<AdministrativeArea, bool>> predicate,
+            string languageId,
+            CancellationToken cancellationToken = default)
+        {
+            return await DbSet
+                .AsNoTracking()
+                .Where(predicate)
+                .ProjectTo<TResult>(
+                    UnitOfWork!.Mapper!.ConfigurationProvider,
+                    new { requestedLanguageId = languageId })
+                .ToListAsync(cancellationToken);
+        }
     }
+
 }

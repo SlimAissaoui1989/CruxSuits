@@ -3,6 +3,7 @@ using CruxIT.Library.API.Controller;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
+using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeArea;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,23 +16,29 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 public sealed class AdministrativeAreasController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
 {
     private readonly IAdministrativeAreaService _service;
+    private readonly ILanguageRequestResolver _languageRequestResolver;
 
     public AdministrativeAreasController(
         IConfiguration configuration,
         ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
         IMapper mapper,
-        IAdministrativeAreaService service)
+        IAdministrativeAreaService service,
+        ILanguageRequestResolver languageRequestResolver)
         : base(configuration, logger, unitOfWork, mapper)
     {
         _service = service;
+        _languageRequestResolver = languageRequestResolver;
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(List<AdministrativeAreaDetailsResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(List<AdministrativeAreaResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> GetAll(string countryId, CancellationToken cancellationToken) =>
-        Ok(await _service.GetAllAsync(countryId, cancellationToken));
+    public async Task<IActionResult> GetAll(string countryId, CancellationToken cancellationToken)
+    {
+        var languageId = await _languageRequestResolver.ResolveAsync(Request, cancellationToken);
+        return Ok(await _service.GetAllAsync(countryId, languageId, cancellationToken));
+    }
 
     [HttpGet("{areaCode}")]
     [ProducesResponseType(typeof(AdministrativeAreaDetailsResponse), StatusCodes.Status200OK)]

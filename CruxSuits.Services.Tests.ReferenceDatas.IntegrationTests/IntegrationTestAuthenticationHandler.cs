@@ -9,6 +9,7 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests;
 internal sealed class IntegrationTestAuthenticationHandler : AuthenticationHandler<AuthenticationSchemeOptions>
 {
     public const string SchemeName = "IntegrationTest";
+    public const string UserTokenHeader = "X-Integration-Test-User-Token";
 
     public IntegrationTestAuthenticationHandler(
         IOptionsMonitor<AuthenticationSchemeOptions> options,
@@ -24,7 +25,7 @@ internal sealed class IntegrationTestAuthenticationHandler : AuthenticationHandl
         {
             new Claim(ClaimTypes.NameIdentifier, "reference-data-integration-test"),
             new Claim(ClaimTypes.Name, "reference-data-integration-test"),
-            new Claim("token_use", "service"),
+            new Claim("token_use", Request.Headers.ContainsKey(UserTokenHeader) ? "user" : "service"),
             new Claim("scope", "reference-data.api")
         };
         var identity = new ClaimsIdentity(claims, SchemeName);

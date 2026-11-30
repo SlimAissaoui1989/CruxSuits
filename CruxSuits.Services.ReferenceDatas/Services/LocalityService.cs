@@ -26,12 +26,14 @@ public sealed class LocalityService : ILocalityService
             : _unitOfWork.Locality.AutocompleteAsync(search, languageId, cancellationToken);
     }
 
-    public async Task<List<LocalityDetailsResponse>> GetAllAsync(
-        string countryId, string areaCode, CancellationToken cancellationToken = default)
+    public async Task<List<LocalityResponse>> GetAllAsync(
+        string countryId, string areaCode, string languageId, CancellationToken cancellationToken = default)
     {
         var administrativeAreaId = await GetExistingAdministrativeAreaIdAsync(countryId, areaCode, cancellationToken);
-        return await _unitOfWork.Locality.GetAllAsync<LocalityDetailsResponse>(
-            locality => locality.AdministrativeAreaId == administrativeAreaId, cancellationToken);
+        return await _unitOfWork.Locality.GetAllLocalizedAsync<LocalityResponse>(
+            locality => locality.AdministrativeAreaId == administrativeAreaId,
+            languageId,
+            cancellationToken);
     }
 
     public async Task<LocalityDetailsResponse> GetByCodeAsync(

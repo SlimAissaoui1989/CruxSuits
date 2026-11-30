@@ -14,12 +14,13 @@ public sealed class AdministrativeAreaNamesApiIntegrationTests
 
     public AdministrativeAreaNamesApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
 
-    private const string NamesUrl = "/api/v1/Countries/TN/AdministrativeAreas/names";
+    private const string NamesUrl = "/api/v1/Countries/TN/AdministrativeAreas";
+    private const string Names = "names";
 
     [Fact]
     public async Task GetAll_ReturnsThreeSeededNamesForSfax()
     {
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/SF");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/SF/{Names}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var names = await response.Content.ReadFromJsonAsync<List<AdministrativeAreaNameResponse>>();
@@ -33,7 +34,7 @@ public sealed class AdministrativeAreaNamesApiIntegrationTests
     [InlineData("fr", "Gouvernorat de Sfax")]
     public async Task GetByLanguage_ReturnsSeededName(string language, string expected)
     {
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/SF/{language}");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl}/SF/{Names}/{language}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var name = await response.Content.ReadFromJsonAsync<AdministrativeAreaNameResponse>();
@@ -49,11 +50,11 @@ public sealed class AdministrativeAreaNamesApiIntegrationTests
         Assert.Equal(HttpStatusCode.Created, areaResponse.StatusCode);
 
         using var createResponse = await _fixture.Client.PostAsJsonAsync(
-            $"{NamesUrl}/QC",
+            $"{NamesUrl}/QC/{Names}",
             new AdministrativeAreaNameRequest { LanguageId = "fr", Name = "Zone de test" }, ApiJsonOptions);
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
         Assert.NotNull(createResponse.Headers.Location);
-        Assert.EndsWith("/AdministrativeAreas/names/QC/fr", createResponse.Headers.Location.ToString());
+        Assert.EndsWith("/AdministrativeAreas/QC/names/fr", createResponse.Headers.Location.ToString());
 
         using var updateResponse = await _fixture.Client.PutAsJsonAsync(
             createResponse.Headers.Location,
@@ -81,7 +82,7 @@ public sealed class AdministrativeAreaNamesApiIntegrationTests
     public async Task Create_RejectsInvalidRequests(string code, string language, string name, HttpStatusCode expected)
     {
         var request = new AdministrativeAreaNameRequest { LanguageId = language, Name = name };
-        using var response = await _fixture.Client.PostAsJsonAsync($"{NamesUrl}/{code}", request, ApiJsonOptions);
+        using var response = await _fixture.Client.PostAsJsonAsync($"{NamesUrl}/{code}/names", request, ApiJsonOptions);
 
         Assert.Equal(expected, response.StatusCode);
     }

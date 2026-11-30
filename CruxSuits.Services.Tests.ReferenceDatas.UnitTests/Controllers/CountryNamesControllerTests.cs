@@ -17,6 +17,37 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Controllers;
 
 public sealed class CountryNamesControllerTests
 {
+    #region GetNameValue
+
+    // Verifies that the endpoint forwards the IDs and returns just the translated name.
+    [Fact]
+    public async Task GetNameValue_ReturnsOnlyTranslatedName()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new Mock<ICountryNameService>();
+        service.Setup(value => value.GetByLanguageAsync("TN", "fr", cancellation.Token))
+            .ReturnsAsync(new CountryNameResponse { Name = "Tunisie" });
+
+        var result = await CreateController(service.Object).GetNameValue("TN", "fr", cancellation.Token);
+
+        Assert.Equal("Tunisie", Assert.IsType<JsonResult>(result).Value);
+        service.Verify(value => value.GetByLanguageAsync("TN", "fr", cancellation.Token), Times.Once);
+    }
+
+    // Verifies that the lookup requires a service token.
+    [Fact]
+    public void GetNameValue_RequiresServiceToServicePolicy()
+    {
+        var action = typeof(CountryNamesController).GetMethod(nameof(CountryNamesController.GetNameValue));
+
+        Assert.NotNull(action);
+        Assert.Contains(action.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+                .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(),
+            attribute => attribute.Policy == "ServiceToService");
+    }
+
+    #endregion
+
     #region GetAll
 
     // Success case: verifies GetAll returns ok with all names for country;
