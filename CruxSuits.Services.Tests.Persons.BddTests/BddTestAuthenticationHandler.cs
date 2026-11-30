@@ -22,10 +22,10 @@ internal sealed class BddTestAuthenticationHandler : AuthenticationHandler<Authe
     {
         var claims = new[]
         {
-            new Claim(ClaimTypes.NameIdentifier, "reference-data-bdd-test"),
-            new Claim(ClaimTypes.Name, "reference-data-bdd-test"),
+            new Claim(ClaimTypes.NameIdentifier, "person-bdd-test"),
+            new Claim(ClaimTypes.Name, "person-bdd-test"),
             new Claim("token_use", "service"),
-            new Claim("scope", "reference-data.api")
+            new Claim("scope", "person.api")
         };
         var identity = new ClaimsIdentity(claims, SchemeName);
         var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), SchemeName);

@@ -3,7 +3,7 @@ using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public class PersonEntityRepository<TKey, TEntity> : Repository<IPersonUnitOfWork, TKey, TEntity>, IPersonEntityRepository<TKey, TEntity>
+    public class PersonEntityRepository<TKey, TEntity> : Repository<IPersonUnitOfWork, TKey, TEntity>, IPersonRepository<TKey, TEntity>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {

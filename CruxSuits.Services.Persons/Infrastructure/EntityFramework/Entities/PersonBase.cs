@@ -8,17 +8,17 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
     {
 
         [StringLength(250)]
-        public string FullName { get; set; } = null!;
+        public string DisplayName { get; set; } = null!;
 
 
         public ICollection<Address>? Addresses { get; set; }
 
         public ICollection<Phone>? Phones { get; set; }
 
-        public ICollection<EMail>? EMails { get; set; }
+        public ICollection<EMail>? Emails { get; set; }
 
         public ICollection<IBAN>? IBANs { get; set; }
 
-        public ICollection<Guid>? Files { get; set; }
+        public ICollection<Guid>? FileIds { get; set; }
     }
 }

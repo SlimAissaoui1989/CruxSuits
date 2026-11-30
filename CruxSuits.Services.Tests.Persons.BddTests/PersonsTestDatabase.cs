@@ -1,7 +1,7 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 
-namespace CruxSuits.Services.ReferenceDatas.Tests;
+namespace CruxSuits.Services.Persons.Tests;
 
 internal static class PersonsTestDatabase
 {

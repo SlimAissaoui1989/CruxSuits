@@ -2,7 +2,7 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IIBANRepository : IPersonEntityRepository<int, IBAN>
+    public interface IIBANRepository : IPersonRepository<int, IBAN>
     {
     }
 }

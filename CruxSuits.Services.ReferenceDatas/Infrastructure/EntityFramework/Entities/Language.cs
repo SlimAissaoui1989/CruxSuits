@@ -5,7 +5,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entit
 {
     public class Language : SoftDeleteEntity<string>
     {
-        [Key, MaxLength(10)]
+        [Key, MaxLength(2)]
         public override string Id { get; set; } = null!;
 
         [MaxLength(100)]

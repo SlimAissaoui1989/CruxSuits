@@ -5,7 +5,7 @@ namespace CruxSuits.Shared.DTOs.ReferenceDatas.CurrencyName;
 
 public sealed record CurrencyNameRequest
 {
-    [Required, MaxLength(10)]
+    [Required, MaxLength(2)]
     public string LanguageId { get; set; } = null!;
 
     [Required, MaxLength(250)]

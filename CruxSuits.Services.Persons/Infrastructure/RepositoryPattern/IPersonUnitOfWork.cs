@@ -7,16 +7,18 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
     public interface IPersonUnitOfWork : IUnitOfWork<PersonContext>
     {
         IAddressRepository Address { get; }
-        ICompanyRepository Company { get; }
-        ICompanyContactRepository CompanyContact { get; }
-        ICompanyLegalIdentityRepository CompanyLegalIdentity { get; }
-        ICompanyLegalIdentityTypeRepository CompanyLegalIdentityType { get; }
+        IOrganisationRepository Organisation { get; }
+        IOrganisationTypeRepository OrganisationType { get; }
+        IOrganisationTypeNameRepository OrganisationTypeName { get; }
+        IOrganisationContactRepository OrganisationContact { get; }
+        IOrganisationLegalIdentityRepository OrganisationLegalIdentity { get; }
+        IOrganisationLegalIdentityTypeRepository OrganisationLegalIdentityType { get; }
         IEMailRepository EMail { get; }
         IGenderRepository Gender { get; }
         IIBANRepository IBAN { get; }
-        IPersonRepository Person { get; }
-        IPersonIdentityRepository PersonIdentity { get; }
-        IPersonIdentityTypeRepository PersonIdentityType { get; }
+        INaturalPersonRepository NaturalPerson { get; }
+        INaturalPersonIdentityRepository NaturalPersonIdentity { get; }
+        INaturalPersonIdentityTypeRepository NaturalPersonIdentityType { get; }
         IPhoneRepository Phone { get; }
         IPhoneTypeRepository PhoneType { get; }
     }

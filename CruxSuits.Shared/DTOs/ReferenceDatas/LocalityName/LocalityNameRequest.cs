@@ -5,7 +5,7 @@ namespace CruxSuits.Shared.DTOs.ReferenceDatas.LocalityName;
 
 public sealed record LocalityNameRequest
 {
-    [Required, MaxLength(10)]
+    [Required, MaxLength(2)]
     public string LanguageId { get; set; } = null!;
 
     [Required, MaxLength(250), LettersAndSpaces]

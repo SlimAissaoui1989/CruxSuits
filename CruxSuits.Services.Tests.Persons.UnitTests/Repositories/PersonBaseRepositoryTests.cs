@@ -30,11 +30,11 @@ public sealed class PersonBaseRepositoryTests
         unitOfWork.As<IUnitOfWork>().SetupGet(work => work.DbContext).Returns(context);
         unitOfWork.As<IUnitOfWork>().SetupGet(work => work.Trace).Returns(Mock.Of<ITraceRepository>());
         unitOfWork.SetupGet(work => work.DbContext).Returns(context);
-        unitOfWork.Setup(work => work.Set<Person>()).Returns(context.Persons);
-        var repository = new PersonBaseRepository<Person>(unitOfWork.Object);
+        unitOfWork.Setup(work => work.Set<NaturalPerson>()).Returns(context.NaturalPersons);
+        var repository = new PersonBaseRepository<NaturalPerson>(unitOfWork.Object);
         using var cancellation = new CancellationTokenSource();
         var suppliedId = hasSuppliedId ? Guid.NewGuid() : Guid.Empty;
-        var person = new Person { Id = suppliedId, FirstName = "Alice", LastName = "Martin", FullName = "Alice Martin" };
+        var person = new NaturalPerson { Id = suppliedId, FirstName = "Alice", LastName = "Martin", DisplayName = "Alice Martin" };
 
         var added = await repository.AddAsync(person, cancellation.Token);
 
@@ -44,7 +44,7 @@ public sealed class PersonBaseRepositoryTests
 
         await context.SaveChangesAsync(cancellation.Token);
         context.ChangeTracker.Clear();
-        var saved = await context.Persons.SingleAsync(existing => existing.Id == added.Id, cancellation.Token);
+        var saved = await context.NaturalPersons.SingleAsync(existing => existing.Id == added.Id, cancellation.Token);
         Assert.Equal(added.Id, saved.Id);
     }
 

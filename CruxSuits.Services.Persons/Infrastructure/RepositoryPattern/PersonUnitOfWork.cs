@@ -10,16 +10,18 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
         private readonly IServiceProvider _serviceProvider;
 
         private IAddressRepository? _Address;
-        private ICompanyRepository? _Company;
-        private ICompanyContactRepository? _CompanyContact;
-        private ICompanyLegalIdentityRepository? _CompanyLegalIdentity;
-        private ICompanyLegalIdentityTypeRepository? _CompanyLegalIdentityType;
+        private IOrganisationRepository? _Organisation;
+        private IOrganisationTypeRepository? _OrganisationType;
+        private IOrganisationTypeNameRepository? _OrganisationTypeName;
+        private IOrganisationContactRepository? _OrganisationContact;
+        private IOrganisationLegalIdentityRepository? _OrganisationLegalIdentity;
+        private IOrganisationLegalIdentityTypeRepository? _OrganisationLegalIdentityType;
         private IEMailRepository? _EMail;
         private IGenderRepository? _Gender;
         private IIBANRepository? _IBAN;
-        private IPersonRepository? _Person;
-        private IPersonIdentityRepository? _PersonIdentity;
-        private IPersonIdentityTypeRepository? _PersonIdentityType;
+        private INaturalPersonRepository? _NaturalPerson;
+        private INaturalPersonIdentityRepository? _NaturalPersonIdentity;
+        private INaturalPersonIdentityTypeRepository? _NaturalPersonIdentityType;
         private IPhoneRepository? _Phone;
         private IPhoneTypeRepository? _PhoneType;
 
@@ -32,16 +34,18 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
         }
 
         public IAddressRepository Address => _Address ??= _serviceProvider.GetRequiredService<IAddressRepository>();
-        public ICompanyRepository Company => _Company ??= _serviceProvider.GetRequiredService<ICompanyRepository>();
-        public ICompanyContactRepository CompanyContact => _CompanyContact ??= _serviceProvider.GetRequiredService<ICompanyContactRepository>();
-        public ICompanyLegalIdentityRepository CompanyLegalIdentity => _CompanyLegalIdentity ??= _serviceProvider.GetRequiredService<ICompanyLegalIdentityRepository>();
-        public ICompanyLegalIdentityTypeRepository CompanyLegalIdentityType => _CompanyLegalIdentityType ??= _serviceProvider.GetRequiredService<ICompanyLegalIdentityTypeRepository>();
+        public IOrganisationRepository Organisation => _Organisation ??= _serviceProvider.GetRequiredService<IOrganisationRepository>();
+        public IOrganisationTypeRepository OrganisationType => _OrganisationType ??= _serviceProvider.GetRequiredService<IOrganisationTypeRepository>();
+        public IOrganisationTypeNameRepository OrganisationTypeName => _OrganisationTypeName ??= _serviceProvider.GetRequiredService<IOrganisationTypeNameRepository>();
+        public IOrganisationContactRepository OrganisationContact => _OrganisationContact ??= _serviceProvider.GetRequiredService<IOrganisationContactRepository>();
+        public IOrganisationLegalIdentityRepository OrganisationLegalIdentity => _OrganisationLegalIdentity ??= _serviceProvider.GetRequiredService<IOrganisationLegalIdentityRepository>();
+        public IOrganisationLegalIdentityTypeRepository OrganisationLegalIdentityType => _OrganisationLegalIdentityType ??= _serviceProvider.GetRequiredService<IOrganisationLegalIdentityTypeRepository>();
         public IEMailRepository EMail => _EMail ??= _serviceProvider.GetRequiredService<IEMailRepository>();
         public IGenderRepository Gender => _Gender ??= _serviceProvider.GetRequiredService<IGenderRepository>();
         public IIBANRepository IBAN => _IBAN ??= _serviceProvider.GetRequiredService<IIBANRepository>();
-        public IPersonRepository Person => _Person ??= _serviceProvider.GetRequiredService<IPersonRepository>();
-        public IPersonIdentityRepository PersonIdentity => _PersonIdentity ??= _serviceProvider.GetRequiredService<IPersonIdentityRepository>();
-        public IPersonIdentityTypeRepository PersonIdentityType => _PersonIdentityType ??= _serviceProvider.GetRequiredService<IPersonIdentityTypeRepository>();
+        public INaturalPersonRepository NaturalPerson => _NaturalPerson ??= _serviceProvider.GetRequiredService<INaturalPersonRepository>();
+        public INaturalPersonIdentityRepository NaturalPersonIdentity => _NaturalPersonIdentity ??= _serviceProvider.GetRequiredService<INaturalPersonIdentityRepository>();
+        public INaturalPersonIdentityTypeRepository NaturalPersonIdentityType => _NaturalPersonIdentityType ??= _serviceProvider.GetRequiredService<INaturalPersonIdentityTypeRepository>();
         public IPhoneRepository Phone => _Phone ??= _serviceProvider.GetRequiredService<IPhoneRepository>();
         public IPhoneTypeRepository PhoneType => _PhoneType ??= _serviceProvider.GetRequiredService<IPhoneTypeRepository>();
     }

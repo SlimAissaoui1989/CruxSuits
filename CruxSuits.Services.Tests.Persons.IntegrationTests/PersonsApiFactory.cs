@@ -1,4 +1,5 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
+using CruxSuits.Services.Shared.ServiceClients;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -9,12 +10,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using Moq;
 
 namespace CruxSuits.Services.Persons.Tests.IntegrationTests;
 
 internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
 {
-    private readonly string _databaseName = $"PersonsIntegrationTests_{Guid.NewGuid():N}";
+    private readonly string _databaseName = $"NaturalPersonsIntegrationTests_{Guid.NewGuid():N}";
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -34,6 +36,10 @@ internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
             services.RemoveAll<DbContextOptions>();
             services.RemoveAll<IDbContextOptionsConfiguration<PersonContext>>();
             services.RemoveAll<PersonContext>();
+            services.RemoveAll<IReferenceDatasClient>();
+
+            AddMockedReferenceDatasClient(services);
+
             services.AddDbContext<PersonContext>((_, options) => options.UseInMemoryDatabase(_databaseName));
 
             services.AddAuthentication(options =>
@@ -46,5 +52,16 @@ internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
                     IntegrationTestAuthenticationHandler.SchemeName,
                     _ => { });
         });
+    }
+
+    private void AddMockedReferenceDatasClient(IServiceCollection services)
+    {
+        Mock<IReferenceDatasClient> referenceDatasClient = new();
+        referenceDatasClient.Setup(client => client.CountryExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+        referenceDatasClient.Setup(client => client.LocalityExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
+
+        services.AddSingleton<IReferenceDatasClient>(referenceDatasClient.Object);
     }
 }

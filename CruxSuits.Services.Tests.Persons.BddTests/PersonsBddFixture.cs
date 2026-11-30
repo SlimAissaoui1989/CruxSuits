@@ -6,20 +6,20 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
-namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests;
+namespace CruxSuits.Services.Persons.Tests.BddTests;
 
 public sealed class PersonsBddFixture : IAsyncLifetime
 {
     private readonly Dictionary<string, string?> _originalEnvironmentValues = new();
     private bool _databaseCreated;
-    internal PersonBddApiFactory Factory { get; private set; } = null!;
+    internal NaturalPersonBddApiFactory Factory { get; private set; } = null!;
     public HttpClient Client { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {
         SetTestEnvironmentVariable("Jwt__Authority", "https://identity.test.local");
         SetTestEnvironmentVariable("Jwt__Audience", "cruxsuits-person-bdd-tests");
-        Factory = new PersonBddApiFactory();
+        Factory = new NaturalPersonBddApiFactory();
         Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
         {
             BaseAddress = new Uri("https://localhost")

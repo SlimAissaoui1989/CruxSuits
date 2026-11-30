@@ -8,7 +8,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entit
         [MaxLength(3)]
         public string CurrencyId { get; set; } = null!;
 
-        [MaxLength(10)]
+        [MaxLength(2)]
         public string LanguageId { get; set; } = null!;
 
         [MaxLength(250)]

@@ -9,7 +9,7 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<PersonBase> builder)
         {
-            builder.Property(x => x.Files)
+            builder.Property(x => x.FileIds)
                 .HasJsonGuidCollectionConversion();
         }
     }
