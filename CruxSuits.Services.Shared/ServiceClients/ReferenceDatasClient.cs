@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using System.Text.Json;
 using System.Net;
 using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 
 namespace CruxSuits.Services.Shared.ServiceClients
 {
@@ -18,6 +19,14 @@ namespace CruxSuits.Services.Shared.ServiceClients
 
         public Task<bool> CountryExistsAsync(string countryId, CancellationToken cancellationToken) =>
             ExistsAsync($"api/v1/Countries/{countryId}/exists", cancellationToken);
+
+        public async Task<IReadOnlyList<LanguageResponse>?> GetLanguagesAsync(
+            CancellationToken cancellationToken)
+        {
+            using var response = await SendLookupAsync("api/v1/Languages", cancellationToken);
+            response.EnsureSuccessStatusCode();
+            return await response.Content.ReadFromJsonAsync<LanguageResponse[]>(cancellationToken);
+        }
 
         public async Task<bool> LocalityExistsAsync(string localityId, CancellationToken cancellationToken)
         {
@@ -68,23 +77,27 @@ namespace CruxSuits.Services.Shared.ServiceClients
 
         private async Task<HttpResponseMessage> SendLookupAsync(string path, CancellationToken cancellationToken)
         {
-            if (!Uri.TryCreate(_configuration["ReferenceDatas:BaseUrl"], UriKind.Absolute, out var baseUri)
+            var baseUri = GetBaseAddress(_configuration);
+            var accessToken = await GetServiceAccessTokenAsync(cancellationToken);
+            using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(baseUri, path));
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
+
+            return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        }
+
+        public static Uri GetBaseAddress(IConfiguration configuration)
+        {
+            if (!Uri.TryCreate(configuration["ReferenceDatas:BaseUrl"], UriKind.Absolute, out var baseUri)
                 || (baseUri.Scheme != Uri.UriSchemeHttps && !(baseUri.IsLoopback && baseUri.Scheme == Uri.UriSchemeHttp))
                 || baseUri.UserInfo.Length != 0 || baseUri.Query.Length != 0 || baseUri.Fragment.Length != 0)
             {
                 throw new InvalidOperationException("ReferenceDatas:BaseUrl must be an absolute HTTPS URL or a loopback HTTP URL.");
             }
 
-            var accessToken = await GetServiceAccessTokenAsync(cancellationToken);
-
-            var address = new Uri(new Uri(baseUri.AbsoluteUri.TrimEnd('/') + "/"), path);
-            using var request = new HttpRequestMessage(HttpMethod.Get, address);
-            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", accessToken);
-
-            return await _client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+            return new Uri(baseUri.AbsoluteUri.TrimEnd('/') + "/");
         }
 
-        private async Task<string> GetServiceAccessTokenAsync(CancellationToken cancellationToken)
+        internal async Task<string> GetServiceAccessTokenAsync(CancellationToken cancellationToken)
         {
             var tokenEndpoint = _configuration["Identity:TokenEndpoint"];
             var clientId = _configuration["ServiceClient:ClientId"];

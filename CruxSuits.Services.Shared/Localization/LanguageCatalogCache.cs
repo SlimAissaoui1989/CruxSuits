@@ -1,51 +1,80 @@
 using System.Text.Json;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CruxSuits.Services.Shared.Localization;
 
-public sealed class LanguageCatalogCache : ILanguageCatalogCache
+public class LanguageCatalogCache : ILanguageCatalogCache
 {
+    public const string EndpointClientName = "LanguageCatalogEndpoint";
     private const string LastKnownGoodSuffix = ":last-known-good";
-    private static readonly JsonSerializerOptions SerializerOptions = new();
+    private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNamingPolicy = null };
 
     private readonly IDistributedCache _distributedCache;
     private readonly IMemoryCache _memoryCache;
     private readonly LanguageCatalogCacheOptions _options;
     private readonly ILogger<LanguageCatalogCache> _logger;
+    private readonly IHttpClientFactory? _httpClientFactory;
+    private readonly IConfiguration? _configuration;
+    private readonly object _localCacheLock = new();
+    private long _localCacheGeneration;
 
     public LanguageCatalogCache(
         IDistributedCache distributedCache,
         IMemoryCache memoryCache,
         IOptions<LanguageCatalogCacheOptions> options,
-        ILogger<LanguageCatalogCache> logger)
+        ILogger<LanguageCatalogCache> logger,
+        IHttpClientFactory? httpClientFactory = null,
+        IConfiguration? configuration = null)
     {
         _distributedCache = distributedCache;
         _memoryCache = memoryCache;
         _options = options.Value;
         _logger = logger;
+        _httpClientFactory = httpClientFactory;
+        _configuration = configuration;
     }
 
-    public async Task<IReadOnlyList<LanguageResponse>?> GetAsync(CancellationToken cancellationToken = default)
-    {
-        if (_memoryCache.TryGetValue(_options.RedisKey, out IReadOnlyList<LanguageResponse>? cachedLanguages))
-            return cachedLanguages;
+    public virtual async Task<IReadOnlyList<LanguageResponse>?> GetAsync(CancellationToken cancellationToken = default)
+        => await GetFromMemoryOrDistributedCacheAsync(cancellationToken) ?? await GetFromEndpointAsync(cancellationToken);
+    public virtual async Task<IReadOnlyList<LanguageResponse>?> GetFromMemoryOrDistributedCacheAsync(CancellationToken cancellationToken = default)
+        => GetFromMemory() ?? await GetFromDistributedCacheAsync(cancellationToken);
 
+    public virtual IReadOnlyList<LanguageResponse>? GetFromMemory() =>
+        _memoryCache.TryGetValue(_options.RedisLanguageKey, out IReadOnlyList<LanguageResponse>? languages)
+            ? languages
+            : null;
+
+    public virtual async Task<IReadOnlyList<LanguageResponse>?> GetFromDistributedCacheAsync(CancellationToken cancellationToken)
+    {
         try
         {
-            var snapshot = await _distributedCache.GetAsync(_options.RedisKey, cancellationToken);
-            if (snapshot is null)
-                return null;
+            while (true)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                long generation;
+                lock (_localCacheLock)
+                    generation = _localCacheGeneration;
 
-            var languages = JsonSerializer.Deserialize<LanguageResponse[]>(snapshot, SerializerOptions);
-            if (languages is null)
-                return null;
+                var snapshot = await _distributedCache.GetAsync(_options.RedisLanguageKey, cancellationToken);
+                var languages = snapshot is null ? null : JsonSerializer.Deserialize<LanguageResponse[]>(snapshot, SerializerOptions);
+                lock (_localCacheLock)
+                {
+                    if (generation != _localCacheGeneration)
+                        continue;
 
-            CacheLocally(languages);
-            return languages;
+                    if (languages is not null)
+                        StoreLocally(languages);
+                    return languages;
+                }
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -54,55 +83,61 @@ public sealed class LanguageCatalogCache : ILanguageCatalogCache
         catch (Exception exception)
         {
             _logger.LogWarning(exception, "Could not read the language catalog from the distributed cache.");
-            return GetLastKnownGood();
+            return null;
         }
     }
 
-    public async Task SetAsync(
-        IReadOnlyList<LanguageResponse> languages,
-        CancellationToken cancellationToken = default)
+    public virtual async Task<IReadOnlyList<LanguageResponse>?> GetFromEndpointAsync(CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(languages);
-
-        var snapshot = languages.ToArray();
-        CacheLocally(snapshot);
+        if (_httpClientFactory is null || _configuration is null)
+            return null;
 
         try
         {
-            var serializedSnapshot = JsonSerializer.SerializeToUtf8Bytes(snapshot, SerializerOptions);
-            var cacheOptions = new DistributedCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = _options.RedisCacheTtl
-            };
+            using var client = _httpClientFactory.CreateClient(EndpointClientName);
+            if (client.BaseAddress is null)
+                return null;
 
-            await _distributedCache.SetAsync(
-                _options.RedisKey,
-                serializedSnapshot,
-                cacheOptions,
-                cancellationToken);
+            var token = await new ReferenceDatasClient(client, _configuration).GetServiceAccessTokenAsync(cancellationToken);
+            client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+            LanguageResponse[] languages = (await client.GetFromJsonAsync<LanguageResponse[]>("api/v1/Languages", cancellationToken))!;
+            return languages;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            _logger.LogWarning("Publishing the language catalog was cancelled; the local snapshot remains available.");
+            throw;
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is HttpRequestException or JsonException or InvalidOperationException or OperationCanceledException)
         {
-            _logger.LogWarning(exception, "Could not publish the language catalog to the distributed cache.");
+            _logger.LogWarning(exception, "Could not load the language catalog from ReferenceDatas.");
+            return null;
         }
     }
 
-    private IReadOnlyList<LanguageResponse>? GetLastKnownGood() =>
-        _memoryCache.TryGetValue(_options.RedisKey + LastKnownGoodSuffix, out IReadOnlyList<LanguageResponse>? languages)
-            ? languages
-            : null;
+    public void CacheLocally(IReadOnlyList<LanguageResponse> languages)
+    {
+        lock (_localCacheLock)
+        {
+            _localCacheGeneration++;
+            StoreLocally(languages);
+        }
+    }
 
-    private void CacheLocally(IReadOnlyList<LanguageResponse> languages)
+    public void InvalidateLocal()
+    {
+        lock (_localCacheLock)
+        {
+            _localCacheGeneration++;
+            _memoryCache.Remove(_options.RedisLanguageKey);
+        }
+    }
+
+    private void StoreLocally(IReadOnlyList<LanguageResponse> languages)
     {
         if (_options.LocalCacheTtl > TimeSpan.Zero)
-            _memoryCache.Set(_options.RedisKey, languages, _options.LocalCacheTtl);
+            _memoryCache.Set(_options.RedisLanguageKey, languages, _options.LocalCacheTtl);
         else
-            _memoryCache.Remove(_options.RedisKey);
-
-        _memoryCache.Set(_options.RedisKey + LastKnownGoodSuffix, languages);
+            _memoryCache.Remove(_options.RedisLanguageKey);
     }
 }

@@ -1,177 +1,313 @@
+using System.Text.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Localization;
 using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.BackgroundJobs;
+using CruxSuits.Services.Shared.Messaging;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
-using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
-using AutoMapper;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.UnitTests.Localization;
 
 public sealed class LanguageCatalogProviderTests
 {
-    private readonly Mock<ILanguageRepository> _languageRepository = new();
-    private readonly Mock<ILanguageCatalogCache> _languageCatalogCache = new();
-    private readonly Mock<IMapper> _mapper = new();
+    private readonly Mock<ILanguageRepository> _repository = new();
+    private readonly Mock<ILanguageCatalogCache> _cache = new(MockBehavior.Strict);
+    private readonly Mock<IDistributedCache> _distributedCache = new(MockBehavior.Strict);
+    private readonly LanguageCatalogCacheOptions _options = new()
+    {
+        RedisLanguageKey = "test:languages",
+        RedisCacheTtl = TimeSpan.FromHours(3)
+    };
     private readonly LanguageCatalogProvider _provider;
 
     public LanguageCatalogProviderTests() =>
-        _provider = new LanguageCatalogProvider(
-            _mapper.Object,
-            _languageRepository.Object,
-            _languageCatalogCache.Object,
-            NullLogger<LanguageCatalogProvider>.Instance,
-            CreateConfiguration("en"));
+        _provider = new(_cache.Object, NullLogger<LanguageCatalogProvider>.Instance,
+            Options.Create(_options), _distributedCache.Object);
 
-    #region GetLanguagesAsync
+    #region GetAsync
 
-    // Cache-miss case: verifies GetLanguagesAsync loads the language list from the repository and publishes it;
-    // A pass confirms a cold shared cache is hydrated from the source of truth;
-    // Failure means the catalog remains empty after a normal cache miss.
-    [Fact]
-    public async Task GetLanguagesAsync_WhenCacheMisses_LoadsAndCachesRepositorySnapshot()
+    // Verifies that the provider reads the cache without triggering the HTTP fallback.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAsync_ReturnsCacheResult(bool hasSnapshot)
     {
         using var cancellation = new CancellationTokenSource();
+        IReadOnlyList<LanguageResponse>? snapshot = hasSnapshot ? CreateLanguages() : null;
+        _cache.Setup(cache => cache.GetFromMemoryOrDistributedCacheAsync(cancellation.Token))
+            .ReturnsAsync(snapshot);
 
-        Language languageEn = new() { Id = "en", EnglishName = "English", NativeName = "English" };
-        Language languageDe = new() { Id = "de", EnglishName = "German", NativeName = "Deutsch" };
-
-        LanguageResponse languageResponceEn = new() { Id = "en", EnglishName = "English", NativeName = "English" };
-        LanguageResponse languageResponceDe = new() { Id = "de", EnglishName = "German", NativeName = "Deutsch" };
-
-
-        var languages = new List<Language> { languageEn, languageDe };
-
-        IReadOnlyList<LanguageResponse>? publishedSnapshot = null;
-        _languageCatalogCache
-            .Setup(cache => cache.GetAsync(cancellation.Token))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
-        _languageRepository
-            .Setup(repository => repository.GetAllAsync(null, cancellation.Token))
-            .ReturnsAsync(languages.ToList());
-        _languageCatalogCache
-            .Setup(cache => cache.SetAsync(It.IsAny<IReadOnlyList<LanguageResponse>>(), cancellation.Token))
-            .Callback<IReadOnlyList<LanguageResponse>, CancellationToken>((snapshot, _) => publishedSnapshot = snapshot)
-            .Returns(Task.CompletedTask);
-
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageEn)).Returns(languageResponceEn);
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageDe)).Returns(languageResponceDe);
-
-        var result = await _provider.GetLanguagesAsync(cancellation.Token);
-
-        Assert.Equal(new[] { "en", "de" }, result.Select(language => language.Id));
-        Assert.Equal(new[] { "en", "de" }, publishedSnapshot!.Select(language => language.Id));
-        _languageRepository.Verify(repository => repository.GetAllAsync(null, cancellation.Token), Times.Once);
-        _languageCatalogCache.Verify(cache => cache.SetAsync(
-            It.IsAny<IReadOnlyList<LanguageResponse>>(), cancellation.Token), Times.Once);
-    }
-
-    // Cache-hit case: verifies GetLanguagesAsync returns the cached snapshot without querying the repository;
-    // A pass confirms warm requests avoid a database read;
-    // Failure signals the cache is bypassed.
-    [Fact]
-    public async Task GetLanguagesAsync_WhenCacheContainsSnapshot_SkipsRepositoryRead()
-    {
-        using var cancellation = new CancellationTokenSource();
-        IReadOnlyList<LanguageResponse> languages =
-        [
-            new() { Id = "en", EnglishName = "English", NativeName = "English" },
-            new() { Id = "de", EnglishName = "German", NativeName = "Deutsch" }
-        ];
-        _languageCatalogCache
-            .Setup(cache => cache.GetAsync(cancellation.Token))
-            .ReturnsAsync(languages);
-
-        var result = await _provider.GetLanguagesAsync(cancellation.Token);
-
-        Assert.Same(languages, result);
-        _languageRepository.Verify(repository => repository.GetAllAsync<LanguageResponse>(
-            It.IsAny<System.Linq.Expressions.Expression<Func<Language, bool>>?>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-        _languageCatalogCache.Verify(cache => cache.SetAsync(
-            It.IsAny<IReadOnlyList<LanguageResponse>>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // Failure case: verifies GetLanguagesAsync safely returns an empty snapshot if the repository is unavailable;
-    // A pass confirms a cold cache and database outage do not fail request handling;
-    // Failure means an infrastructure exception escapes or an invented catalog is returned.
-    [Fact]
-    public async Task GetLanguagesAsync_WhenCacheMissesAndRepositoryFails_ReturnsEmptySnapshot()
-    {
-        using var cancellation = new CancellationTokenSource();
-        _languageCatalogCache
-            .Setup(cache => cache.GetAsync(cancellation.Token))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
-        _languageRepository
-            .Setup(repository => repository.GetAllAsync<LanguageResponse>(null, cancellation.Token))
-            .ThrowsAsync(new InvalidOperationException("Reference database unavailable"));
-
-        var result = await _provider.GetLanguagesAsync(cancellation.Token);
-
-        Assert.Empty(result);
-        _languageCatalogCache.Verify(cache => cache.SetAsync(
-            It.IsAny<IReadOnlyList<LanguageResponse>>(),
-            It.IsAny<CancellationToken>()), Times.Never);
-    }
-
-    // Ordering case: verifies the configured default language is first and remaining languages are sorted;
-    // A pass gives wildcard negotiation a deterministic fallback order;
-    // Failure signals result order depends on database query order.
-    [Fact]
-    public async Task GetLanguagesAsync_WhenLoadingRepositorySnapshot_PutsDefaultFirstThenSortsRemainingIds()
-    {
-        using var cancellation = new CancellationTokenSource();
-
-        Language languageFr = new() { Id = "fr", EnglishName = "French", NativeName = "Français" };
-        Language languageEn = new() { Id = "en", EnglishName = "English", NativeName = "English" };
-        Language languageAr = new() { Id = "ar", EnglishName = "Arabic", NativeName = "العربية" };
-        Language languageDe = new() { Id = "de", EnglishName = "German", NativeName = "Deutsch" };
-
-        LanguageResponse languageResponseFr = new() { Id = "fr", EnglishName = "French", NativeName = "Français" };
-        LanguageResponse languageResponseEn = new() { Id = "en", EnglishName = "English", NativeName = "English" };
-        LanguageResponse languageResponseAr = new() { Id = "ar", EnglishName = "Arabic", NativeName = "العربية" };
-        LanguageResponse languageResponseDe = new() { Id = "de", EnglishName = "German", NativeName = "Deutsch" };
-
-        var languages = new List<Language> { languageFr, languageEn, languageAr , languageDe};
-
-        _languageCatalogCache
-            .Setup(cache => cache.GetAsync(cancellation.Token))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
-        _languageRepository
-            .Setup(repository => repository.GetAllAsync(null, cancellation.Token))
-            .ReturnsAsync(languages);
-        _languageCatalogCache
-            .Setup(cache => cache.SetAsync(It.IsAny<IReadOnlyList<LanguageResponse>>(), cancellation.Token))
-            .Returns(Task.CompletedTask);
-
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageFr)).Returns(languageResponseFr);
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageEn)).Returns(languageResponseEn);
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageAr)).Returns(languageResponseAr);
-        _mapper.Setup(mapper => mapper.Map<LanguageResponse>(languageDe)).Returns(languageResponseDe);
-
-        var provider = new LanguageCatalogProvider(
-            _mapper.Object,
-            _languageRepository.Object,
-            _languageCatalogCache.Object,
-            NullLogger<LanguageCatalogProvider>.Instance,
-            CreateConfiguration("de"));
-
-        var result = await provider.GetLanguagesAsync(cancellation.Token);
-
-        Assert.Equal(new[] { "de", "ar", "en", "fr" }, result.Select(language => language.Id));
+        Assert.Same(snapshot, await _provider.GetAsync(cancellation.Token));
+        _cache.Verify(cache => cache.GetFromMemoryOrDistributedCacheAsync(cancellation.Token), Times.Once);
+        _cache.VerifyNoOtherCalls();
     }
 
     #endregion
 
-    private static IConfiguration CreateConfiguration(string defaultLanguageId) =>
-        new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
+    #region RefreshAsync
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RefreshAsync_HandlesRedisOrBrokerFailure(bool redisFails)
+    {
+        var publisher = new Mock<INotificationPublisher>();
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, CancellationToken.None))
+            .ReturnsAsync(CreateLanguages().ToList());
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        var redisWrite = _distributedCache.Setup(cache => cache.SetAsync(_options.RedisLanguageKey,
+            It.IsAny<byte[]>(), It.IsAny<DistributedCacheEntryOptions>(), CancellationToken.None));
+        if (redisFails)
+            redisWrite.ThrowsAsync(new InvalidOperationException("Redis unavailable"));
+        else
+            redisWrite.Returns(Task.CompletedTask);
+        publisher.Setup(value => value.PublishAsync(LanguageCatalogChanged.ExchangeName,
+                It.IsAny<LanguageCatalogChanged>(), CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Broker unavailable"));
+        var provider = new LanguageCatalogProvider(_cache.Object, NullLogger<LanguageCatalogProvider>.Instance,
+            Options.Create(_options), _distributedCache.Object, publisher.Object);
+
+        await provider.RefreshAsync(_repository.Object, CancellationToken.None);
+
+        publisher.Verify(value => value.PublishAsync(LanguageCatalogChanged.ExchangeName,
+            It.IsAny<LanguageCatalogChanged>(), CancellationToken.None), redisFails ? Times.Never() : Times.Once());
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WaitsForRedisBeforePublishingNotification()
+    {
+        var redisWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var publisher = new Mock<INotificationPublisher>();
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, CancellationToken.None))
+            .ReturnsAsync(CreateLanguages().ToList());
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        _distributedCache.Setup(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(), CancellationToken.None))
+            .Returns(redisWrite.Task);
+        var provider = new LanguageCatalogProvider(_cache.Object, NullLogger<LanguageCatalogProvider>.Instance,
+            Options.Create(_options), _distributedCache.Object, publisher.Object);
+
+        var refresh = provider.RefreshAsync(_repository.Object, CancellationToken.None);
+        publisher.VerifyNoOtherCalls();
+        redisWrite.SetResult();
+        await refresh.WaitAsync(TimeSpan.FromSeconds(5));
+
+        publisher.Verify(value => value.PublishAsync(LanguageCatalogChanged.ExchangeName,
+            It.IsAny<LanguageCatalogChanged>(), CancellationToken.None), Times.Once);
+    }
+
+    [Fact]
+    public async Task RefreshAsync_WhenRedisFails_RepairsFromFreshRepositoryAndNotifies()
+    {
+        using var request = new CancellationTokenSource();
+        var published = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var publisher = new Mock<INotificationPublisher>();
+        var freshRepository = new Mock<ILanguageRepository>();
+        var freshLanguages = CreateLanguages().Take(1).ToList();
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, request.Token))
+            .ReturnsAsync(CreateLanguages().ToList());
+        freshRepository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(freshLanguages);
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        _distributedCache.SetupSequence(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("Redis unavailable"))
+            .Returns(Task.CompletedTask);
+        publisher.Setup(value => value.PublishAsync(LanguageCatalogChanged.ExchangeName,
+                It.IsAny<LanguageCatalogChanged>(), It.IsAny<CancellationToken>()))
+            .Callback<string, LanguageCatalogChanged, CancellationToken>((_, _, token) =>
             {
-                ["Localization:DefaultLanguageId"] = defaultLanguageId
+                Assert.NotEqual(request.Token, token);
+                published.TrySetResult();
             })
-            .Build();
+            .Returns(Task.CompletedTask);
+        var options = Options.Create(_options);
+        await using var services = new ServiceCollection()
+            .AddScoped<ILanguageRepository>(_ => freshRepository.Object)
+            .AddScoped(_ => new LanguageCatalogProvider(_cache.Object, NullLogger<LanguageCatalogProvider>.Instance,
+                options, _distributedCache.Object, publisher.Object))
+            .BuildServiceProvider();
+        using var worker = new RepairWorker<LanguageCatalogProvider>(services.GetRequiredService<IServiceScopeFactory>(),
+            NullLogger<RepairWorker<LanguageCatalogProvider>>.Instance);
+        var provider = new LanguageCatalogProvider(_cache.Object, NullLogger<LanguageCatalogProvider>.Instance,
+            options, _distributedCache.Object, publisher.Object, worker);
+
+        await provider.RefreshAsync(_repository.Object, request.Token);
+        publisher.VerifyNoOtherCalls();
+        request.Cancel();
+
+        await worker.StartAsync(CancellationToken.None);
+        try
+        {
+            await published.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            freshRepository.Verify(repository => repository.GetAllAsync<LanguageResponse>(
+                null, It.IsAny<CancellationToken>()), Times.Once);
+            _distributedCache.Verify(cache => cache.SetAsync(_options.RedisLanguageKey,
+                It.Is<byte[]>(bytes => bytes.SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(freshLanguages))),
+                It.IsAny<DistributedCacheEntryOptions>(), It.IsAny<CancellationToken>()), Times.Once);
+        }
+        finally
+        {
+            await worker.StopAsync(CancellationToken.None);
+        }
+    }
+
+    // Verifies that refresh publishes the repository projection in its original order.
+    [Fact]
+    public async Task RefreshAsync_PublishesRepositorySnapshot()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var languages = CreateLanguages();
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, cancellation.Token))
+            .ReturnsAsync(languages.ToList());
+        var capture = CapturePublication(cancellation.Token);
+
+        await _provider.RefreshAsync(_repository.Object, cancellation.Token);
+
+        _repository.Verify(repository => repository.GetAllAsync<LanguageResponse>(null, cancellation.Token), Times.Once);
+        AssertPublication(languages, cancellation.Token, capture());
+    }
+
+    // Verifies that a failed repository read leaves both caches untouched.
+    [Fact]
+    public async Task RefreshAsync_WhenRepositoryFails_DoesNotPublish()
+    {
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Reference database unavailable"));
+
+        await _provider.RefreshAsync(_repository.Object, CancellationToken.None);
+
+        _repository.Verify(repository => repository.GetAllAsync<LanguageResponse>(null, CancellationToken.None), Times.Once);
+        _cache.VerifyNoOtherCalls();
+        _distributedCache.VerifyNoOtherCalls();
+    }
+
+    #endregion
+
+    #region LoadOnMissAsync
+
+    // Verifies that both cache layers receive the same snapshot and Redis uses the configured TTL.
+    [Fact]
+    public async Task LoadOnMissAsync_PublishesLocalAndDistributedSnapshots()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var languages = CreateLanguages();
+        var capture = CapturePublication(cancellation.Token);
+
+        SetupColdRead(languages, cancellation.Token);
+        Assert.Equal(languages, await _provider.LoadOnMissAsync(_repository.Object, cancellation.Token));
+
+        AssertPublication(languages, cancellation.Token, capture());
+    }
+
+    // Verifies that a Redis outage still leaves the snapshot available locally.
+    [Fact]
+    public async Task LoadOnMissAsync_WhenRedisFails_KeepsLocalSnapshot()
+    {
+        var languages = CreateLanguages();
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        _distributedCache.Setup(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(), CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Redis unavailable"));
+
+        SetupColdRead(languages, CancellationToken.None);
+        Assert.Equal(languages, await _provider.LoadOnMissAsync(_repository.Object, CancellationToken.None));
+
+        _cache.Verify(cache => cache.CacheLocally(
+            It.Is<IReadOnlyList<LanguageResponse>>(snapshot => snapshot.SequenceEqual(languages))), Times.Once);
+        _distributedCache.Verify(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+            It.IsAny<DistributedCacheEntryOptions>(), CancellationToken.None), Times.Once);
+    }
+
+    #endregion
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshAsync_LeavesRedisWithNewerSnapshotAfterOverlappingWrites(bool olderOperationIsColdLoad)
+    {
+        var coldWrite = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var coldWriteStarted = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var oldSnapshot = CreateLanguages();
+        var newSnapshot = oldSnapshot.Take(1).ToList();
+        var refreshRepository = new Mock<ILanguageRepository>();
+        refreshRepository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, CancellationToken.None))
+            .ReturnsAsync(newSnapshot);
+        SetupColdRead(oldSnapshot, CancellationToken.None);
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        LanguageResponse[]? storedSnapshot = null;
+        var writes = 0;
+        _distributedCache.Setup(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(), CancellationToken.None))
+            .Returns(async (string _, byte[] bytes, DistributedCacheEntryOptions _, CancellationToken _) =>
+            {
+                if (Interlocked.Increment(ref writes) == 1)
+                {
+                    coldWriteStarted.SetResult();
+                    await coldWrite.Task;
+                }
+                storedSnapshot = JsonSerializer.Deserialize<LanguageResponse[]>(bytes);
+            });
+
+        Task olderOperation = olderOperationIsColdLoad
+            ? _provider.LoadOnMissAsync(_repository.Object, CancellationToken.None)
+            : _provider.RefreshAsync(_repository.Object, CancellationToken.None);
+        await coldWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var refresh = _provider.RefreshAsync(refreshRepository.Object, CancellationToken.None);
+        try
+        {
+            refreshRepository.VerifyNoOtherCalls();
+        }
+        finally
+        {
+            coldWrite.TrySetResult();
+        }
+
+        await Task.WhenAll(olderOperation, refresh).WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal(2, writes);
+        Assert.Equal(newSnapshot, storedSnapshot);
+    }
+
+    private void SetupColdRead(LanguageResponse[] languages, CancellationToken cancellationToken)
+    {
+        _cache.Setup(cache => cache.GetFromMemoryOrDistributedCacheAsync(cancellationToken))
+            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
+        _repository.Setup(repository => repository.GetAllAsync<LanguageResponse>(null, cancellationToken))
+            .ReturnsAsync(languages.ToList());
+    }
+
+    private Func<byte[]?> CapturePublication(CancellationToken cancellationToken)
+    {
+        byte[]? published = null;
+        _cache.Setup(cache => cache.CacheLocally(It.IsAny<IReadOnlyList<LanguageResponse>>()));
+        _distributedCache.Setup(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+                It.IsAny<DistributedCacheEntryOptions>(), cancellationToken))
+            .Callback<string, byte[], DistributedCacheEntryOptions, CancellationToken>(
+                (_, snapshot, _, _) => published = snapshot)
+            .Returns(Task.CompletedTask);
+        return () => published;
+    }
+
+    private void AssertPublication(LanguageResponse[] languages, CancellationToken cancellationToken, byte[]? published)
+    {
+        Assert.NotNull(published);
+        Assert.Equal(languages, JsonSerializer.Deserialize<LanguageResponse[]>(published));
+        _cache.Verify(cache => cache.CacheLocally(
+            It.Is<IReadOnlyList<LanguageResponse>>(snapshot => snapshot.SequenceEqual(languages))), Times.Once);
+        _distributedCache.Verify(cache => cache.SetAsync(_options.RedisLanguageKey, It.IsAny<byte[]>(),
+            It.Is<DistributedCacheEntryOptions>(options => options.AbsoluteExpirationRelativeToNow == _options.RedisCacheTtl),
+            cancellationToken), Times.Once);
+    }
+
+    private static LanguageResponse[] CreateLanguages() =>
+    [
+        new() { Id = "fr", EnglishName = "French", NativeName = "Français" },
+        new() { Id = "en", EnglishName = "English", NativeName = "English" }
+    ];
 }

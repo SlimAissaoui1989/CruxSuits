@@ -4,7 +4,7 @@ public sealed class LanguageCatalogCacheOptions
 {
     public const string SectionName = "Localization:Cache";
 
-    public string RedisKey { get; set; } = "cruxsuits:refdata:v1:languages";
+    public string RedisLanguageKey { get; set; } = "cruxsuits:refdata:v1:languages";
 
     public TimeSpan LocalCacheTtl { get; set; } = TimeSpan.FromMinutes(2);
 
