@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
 {
-    public class ReferenceDataUnitOfWork : UnitOfWork<ReferenceDataContext>, IReferenceDataUnitOfWork
+    public class ReferenceDataUnitOfWork : UnitOfWork, IReferenceDataUnitOfWork
     {
         private readonly IServiceProvider _serviceProvider;
         private IAdministrativeAreaRepository? _administrativeArea;
@@ -18,8 +19,8 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
         private ILocalityRepository? _locality;
         private ILocalityNameRepository? _localityName;
 
-        public ReferenceDataUnitOfWork(ReferenceDataContext context, IServiceProvider serviceProvider)
-            : base(context)
+        public ReferenceDataUnitOfWork(ReferenceDataContext context, IMapper mapper, IServiceProvider serviceProvider)
+            : base(context, mapper)
         {
 #if DEBUG
             //context.Database.EnsureCreated();

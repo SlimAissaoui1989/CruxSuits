@@ -1,11 +1,12 @@
+using AutoMapper;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public class PersonBaseRepository<TEntity> : PersonEntityRepository<Guid, TEntity>, IPersonBaseRepository<TEntity>
+    public class PersonBaseRepository<TEntity> : PersonEntityRepository<TEntity, Guid>, IPersonBaseRepository<TEntity>
         where TEntity : PersonBase
     {
-        public PersonBaseRepository(IPersonUnitOfWork unitOfWork) : base(unitOfWork)
+        public PersonBaseRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
         }
 

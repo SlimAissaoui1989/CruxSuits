@@ -13,19 +13,16 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers
     [ApiController]
     [Authorize]
     [Route("api/v1/[controller]")]
-    public sealed class CountriesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+    public sealed class CountriesController : CxControllerBase
     {
         private readonly ICountryService _countryService;
         private readonly ILanguageRequestResolver _languageRequestResolver;
 
         public CountriesController(
-            IConfiguration configuration,
-            ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
             IReferenceDataUnitOfWork unitOfWork,
-            IMapper mapper,
             ICountryService countryService,
             ILanguageRequestResolver languageRequestResolver)
-            : base(configuration, logger, unitOfWork, mapper)
+            : base(unitOfWork)
         {
             _countryService = countryService;
             _languageRequestResolver = languageRequestResolver;

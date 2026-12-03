@@ -4,7 +4,7 @@ using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
 
 namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern
 {
-    public interface IFilesUnitOfWork : IUnitOfWork<FilesContext>
+    public interface IFilesUnitOfWork : IUnitOfWork
     {
         IUploadedFileRepository UploadedFile { get; }
         IUploadedFileTraceRepository UploadedFileTrace { get; }

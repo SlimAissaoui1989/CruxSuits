@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxIT.Library.Exceptions;
 using CruxSuits.Services.Persons.Controllers;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
@@ -9,8 +7,6 @@ using CruxSuits.Services.Shared.Localization;
 using Microsoft.AspNetCore.Http;
 using CruxSuits.Shared.DTOs.Persons.Address;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -232,9 +228,8 @@ public sealed class AddressesControllerTests
         context.Request.Headers.AcceptLanguage = "fr";
         var resolver = new Mock<ILanguageRequestResolver>();
         resolver.Setup(value => value.ResolveAsync(context.Request, CancellationToken.None)).ReturnsAsync("fr");
-        return new AddressesController(new ConfigurationBuilder().Build(),
-            NullLogger<CxControllerBase<PersonContext, IPersonUnitOfWork>>.Instance,
-            Mock.Of<IPersonUnitOfWork>(), Mock.Of<IMapper>(), service, resolver.Object)
+        return new AddressesController(
+            Mock.Of<IPersonUnitOfWork>(), service, resolver.Object)
         { ControllerContext = new ControllerContext { HttpContext = context } };
     }
 }

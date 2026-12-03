@@ -39,14 +39,74 @@ public sealed class LanguageServiceTests
             CreateLanguageResponse("en", "English", "English", isRightToLeft: false),
             CreateLanguageResponse("ar", "Arabic", "العربية", isRightToLeft: true)
         };
-        _languageRepository
-            .Setup(repository => repository.GetAllAsync<LanguageResponse>(null, cancellation.Token))
+        _languageCatalogProvider.Setup(provider => provider.GetAsync(cancellation.Token))
+            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
+        _languageCatalogProvider
+            .Setup(provider => provider.LoadOnMissAsync(_languageRepository.Object, cancellation.Token))
             .ReturnsAsync(languages);
 
         var result = await _service.GetAllAsync(cancellation.Token);
 
-        Assert.Same(languages, result);
-        _languageRepository.Verify(repository => repository.GetAllAsync<LanguageResponse>(null, cancellation.Token), Times.Once);
+        Assert.Equal(languages, result);
+        _languageCatalogProvider.Verify(provider => provider.GetAsync(cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.LoadOnMissAsync(_languageRepository.Object, cancellation.Token), Times.Once);
+        _languageRepository.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetAllAsync_WhenCacheHits_ReturnsCachedLanguagesWithoutReadingOrPublishing()
+    {
+        using var cancellation = new CancellationTokenSource();
+        IReadOnlyList<LanguageResponse> languages =
+            [CreateLanguageResponse("fr", "French", "Français", isRightToLeft: false)];
+        _languageCatalogProvider.Setup(provider => provider.GetAsync(cancellation.Token)).ReturnsAsync(languages);
+
+        var result = await _service.GetAllAsync(cancellation.Token);
+
+        Assert.Equal(languages, result);
+        _languageCatalogProvider.Verify(provider => provider.GetAsync(cancellation.Token), Times.Once);
+        _languageCatalogProvider.VerifyNoOtherCalls();
+        _languageRepository.VerifyNoOtherCalls();
+    }
+
+    [Theory]
+    [InlineData("create")]
+    [InlineData("update")]
+    [InlineData("remove")]
+    public async Task Mutation_WhenSaveFails_DoesNotRefresh(string operation)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var language = new Language { Id = "fr" };
+        var failure = new InvalidOperationException("Save failed");
+        _languageRepository.Setup(repository => repository.GetByIdOrDefaultAsync("fr", cancellation.Token))
+            .ReturnsAsync(operation == "create" ? null : language);
+        var createRequest = new LanguageRequest { Id = "fr", EnglishName = "French", NativeName = "Français" };
+        _mapper.Setup(mapper => mapper.Map<Language>(createRequest)).Returns(language);
+        _unitOfWork.Setup(work => work.SaveChangesAsync(cancellation.Token)).ThrowsAsync(failure);
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() => operation switch
+        {
+            "create" => _service.CreateAsync(createRequest, cancellation.Token),
+            "update" => _service.UpdateAsync("fr",
+                new UpdateLanguageRequest { EnglishName = "French", NativeName = "Français" }, cancellation.Token),
+            "remove" => _service.RemoveAsync("fr", cancellation.Token),
+            _ => throw new ArgumentOutOfRangeException(nameof(operation))
+        });
+
+        Assert.Same(failure, exception);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(
+            It.IsAny<ILanguageRepository>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    private void ExpectRefreshAfterSave(CancellationToken cancellationToken)
+    {
+        var saved = false;
+        _unitOfWork.Setup(work => work.SaveChangesAsync(cancellationToken))
+            .Callback(() => saved = true)
+            .ReturnsAsync(1);
+        _languageCatalogProvider.Setup(provider => provider.RefreshAsync(_languageRepository.Object, cancellationToken))
+            .Callback(() => Assert.True(saved, "The database save must happen before refreshing the catalog."))
+            .Returns(Task.CompletedTask);
     }
 
     #endregion
@@ -124,20 +184,14 @@ public sealed class LanguageServiceTests
             .ReturnsAsync((Language?)null);
         _languageRepository.Setup(repository => repository.AddAsync(language, cancellation.Token)).ReturnsAsync(language);
         _mapper.Setup(mapper => mapper.Map<LanguageResponse>(language)).Returns(response);
-        var sequence = new MockSequence();
-        _unitOfWork.InSequence(sequence)
-            .Setup(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token))
-            .ReturnsAsync(1);
-        _languageCatalogProvider.InSequence(sequence)
-            .Setup(provider => provider.RefreshAsync(cancellation.Token))
-            .Returns(Task.CompletedTask);
+        ExpectRefreshAfterSave(cancellation.Token);
 
         var result = await _service.CreateAsync(request, cancellation.Token);
 
         Assert.Same(response, result);
         _languageRepository.Verify(repository => repository.AddAsync(language, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(_languageRepository.Object, cancellation.Token), Times.Once);
     }
 
     // Failure case: verifies CreateAsync throws conflict and does not persist a duplicate language;
@@ -164,7 +218,7 @@ public sealed class LanguageServiceTests
         Assert.Equal(CxHttpStatusCode.Conflict, exception.StatusCode);
         _languageRepository.Verify(repository => repository.AddAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<ILanguageRepository>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion
@@ -204,13 +258,7 @@ public sealed class LanguageServiceTests
         });
         _languageRepository.Setup(repository => repository.UpdateAsync(language, cancellation.Token)).ReturnsAsync(language);
         _mapper.Setup(mapper => mapper.Map<LanguageResponse>(language)).Returns(response);
-        var sequence = new MockSequence();
-        _unitOfWork.InSequence(sequence)
-            .Setup(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token))
-            .ReturnsAsync(1);
-        _languageCatalogProvider.InSequence(sequence)
-            .Setup(provider => provider.RefreshAsync(cancellation.Token))
-            .Returns(Task.CompletedTask);
+        ExpectRefreshAfterSave(cancellation.Token);
 
         var result = await _service.UpdateAsync(languageId, request, cancellation.Token);
 
@@ -218,7 +266,7 @@ public sealed class LanguageServiceTests
         Assert.Equal(languageId, language.Id);
         _languageRepository.Verify(repository => repository.UpdateAsync(language, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(_languageRepository.Object, cancellation.Token), Times.Once);
     }
 
     // Failure case: verifies UpdateAsync throws not found without updating when the language is missing;
@@ -243,7 +291,7 @@ public sealed class LanguageServiceTests
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _languageRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<ILanguageRepository>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion
@@ -263,19 +311,13 @@ public sealed class LanguageServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, cancellation.Token))
             .ReturnsAsync(language);
         _languageRepository.Setup(repository => repository.RemoveAsync(language, cancellation.Token)).Returns(Task.CompletedTask);
-        var sequence = new MockSequence();
-        _unitOfWork.InSequence(sequence)
-            .Setup(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token))
-            .ReturnsAsync(1);
-        _languageCatalogProvider.InSequence(sequence)
-            .Setup(provider => provider.RefreshAsync(cancellation.Token))
-            .Returns(Task.CompletedTask);
+        ExpectRefreshAfterSave(cancellation.Token);
 
         await _service.RemoveAsync(languageId, cancellation.Token);
 
         _languageRepository.Verify(repository => repository.RemoveAsync(language, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(_languageRepository.Object, cancellation.Token), Times.Once);
     }
 
     // Failure case: verifies RemoveAsync throws not found and does not save when the language is missing;
@@ -294,7 +336,7 @@ public sealed class LanguageServiceTests
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _languageRepository.Verify(repository => repository.RemoveAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<CancellationToken>()), Times.Never);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<ILanguageRepository>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
     #endregion

@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.RepositoryPattern;
 using CruxSuits.Services.Files.Infrastructure.EntityFramework;
 using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
@@ -5,14 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern
 {
-    public class FilesUnitOfWork : UnitOfWork<FilesContext>, IFilesUnitOfWork
+    public class FilesUnitOfWork : UnitOfWork, IFilesUnitOfWork
     {
         private readonly IServiceProvider _serviceProvider;
         private IUploadedFileRepository? _uploadedFile;
         private IUploadedFileTraceRepository? _uploadedFileTrace;
 
-        public FilesUnitOfWork(FilesContext context, IServiceProvider serviceProvider)
-            : base(context)
+        public FilesUnitOfWork(FilesContext context, IMapper mapper, IServiceProvider serviceProvider)
+            : base(context, mapper)
         {
 #if DEBUG
             context.Database.EnsureCreated();

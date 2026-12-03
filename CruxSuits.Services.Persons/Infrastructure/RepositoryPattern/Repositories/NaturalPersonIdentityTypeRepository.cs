@@ -1,10 +1,11 @@
+using AutoMapper;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public class NaturalPersonIdentityTypeRepository : PersonEntityRepository<string, NaturalPersonIdentityType>, INaturalPersonIdentityTypeRepository
+    public class NaturalPersonIdentityTypeRepository : PersonEntityRepository<NaturalPersonIdentityType, string>, INaturalPersonIdentityTypeRepository
     {
-        public NaturalPersonIdentityTypeRepository(IPersonUnitOfWork unitOfWork) : base(unitOfWork)
+        public NaturalPersonIdentityTypeRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
         }
     }

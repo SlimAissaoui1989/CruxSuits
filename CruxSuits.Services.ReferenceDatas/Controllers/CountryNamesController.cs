@@ -1,6 +1,4 @@
-using AutoMapper;
 using CruxIT.Library.API.Controller;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
@@ -12,17 +10,14 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/Countries/{countryId}/names")]
-public sealed class CountryNamesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+public sealed class CountryNamesController : CxControllerBase
 {
     private readonly ICountryNameService _countryNameService;
 
     public CountryNamesController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
-        IMapper mapper,
         ICountryNameService countryNameService)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _countryNameService = countryNameService;
     }

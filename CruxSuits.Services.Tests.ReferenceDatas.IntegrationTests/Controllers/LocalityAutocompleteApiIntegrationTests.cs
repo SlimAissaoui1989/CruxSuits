@@ -34,7 +34,8 @@ public sealed class LocalityAutocompleteApiIntegrationTests
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var catalog = scope.ServiceProvider.GetRequiredService<ILanguageCatalogProvider>();
-        await catalog.RefreshAsync();
+        var repository = scope.ServiceProvider.GetRequiredService<CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories.ILanguageRepository>();
+        await catalog.RefreshAsync(repository, CancellationToken.None);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{Url}?q=bar%2C%20tunis%20tunisia");
         request.Headers.AcceptLanguage.ParseAdd("ar");

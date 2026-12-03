@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxSuits.Services.Files.Controllers;
 using CruxSuits.Services.Files.DTOs;
 using CruxSuits.Services.Files.Infrastructure.EntityFramework;
@@ -8,8 +6,6 @@ using CruxSuits.Services.Files.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -101,10 +97,7 @@ public sealed class FileControllerTests
     private static FilesController CreatePublicController(IUploadedFileService service)
     {
         var controller = new FilesController(
-            new ConfigurationBuilder().Build(),
-            NullLogger<CxControllerBase<FilesContext, IFilesUnitOfWork>>.Instance,
             Mock.Of<IFilesUnitOfWork>(),
-            Mock.Of<IMapper>(),
             service);
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         return controller;

@@ -38,9 +38,9 @@ public sealed class CountryCascadeServiceTests
         work.Setup(unit => unit.Set<Country>()).Returns(context.Countries);
         work.Setup(unit => unit.Set<AdministrativeArea>()).Returns(context.AdministrativeAreas);
         work.Setup(unit => unit.Set<Locality>()).Returns(context.Localities);
-        work.SetupGet(unit => unit.Country).Returns(new CountryRepository(work.Object));
-        work.SetupGet(unit => unit.AdministrativeArea).Returns(new AdministrativeAreaRepository(work.Object));
-        work.SetupGet(unit => unit.Locality).Returns(new LocalityRepository(work.Object));
+        work.SetupGet(unit => unit.Country).Returns(new CountryRepository(work.Object, Mock.Of<IMapper>()));
+        work.SetupGet(unit => unit.AdministrativeArea).Returns(new AdministrativeAreaRepository(work.Object, Mock.Of<IMapper>()));
+        work.SetupGet(unit => unit.Locality).Returns(new LocalityRepository(work.Object, Mock.Of<IMapper>()));
         work.Setup(unit => unit.SaveChangesAsync(It.IsAny<CancellationToken>()))
             .Returns((CancellationToken token) => context.SaveChangesAsync(token));
         var country = new Country { Id = "TN", Alpha3Code = "TUN", NumericCode = "788", CurrencyId = "TND" };

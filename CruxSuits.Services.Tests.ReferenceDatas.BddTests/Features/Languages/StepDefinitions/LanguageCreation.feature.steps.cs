@@ -17,12 +17,22 @@ public sealed partial class LanguagesControllerSteps
             IsRightToLeft = isRightToLeft
         });
 
-    [Then("the created language can be retrieved")]
-    public async Task ThenCreatedLanguageCanBeRetrieved()
+    [Then(@"^the created language ""([^""]+)"" can be retrieved with English name ""([^""]+)"", native name ""([^""]+)"", and right-to-left set to (true|false)$")]
+    public async Task ThenCreatedLanguageCanBeRetrieved(string expectedId, string englishName, string nativeName, bool isRightToLeft)
     {
         using var createdJson = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var languageId = GetString(createdJson.RootElement, "Id");
-        using var detailsResponse = await _fixture.Client.GetAsync($"/api/v1/Languages/{languageId}");
+        Assert.Equal(expectedId, GetString(createdJson.RootElement, "Id"));
+        var location = _response.Headers.Location;
+        Assert.NotNull(location);
+        Assert.EndsWith($"/api/v1/Languages/{expectedId}", location.ToString(), StringComparison.OrdinalIgnoreCase);
+        using var detailsResponse = await _fixture.Client.GetAsync(location);
         Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+        using var detailsJson = JsonDocument.Parse(await detailsResponse.Content.ReadAsStringAsync());
+        Assert.Equal(expectedId, GetString(detailsJson.RootElement, "Id"));
+        Assert.Equal(englishName, GetString(detailsJson.RootElement, "EnglishName"));
+        Assert.Equal(nativeName, GetString(detailsJson.RootElement, "NativeName"));
+        var direction = detailsJson.RootElement.EnumerateObject().Single(property =>
+            string.Equals(property.Name, "IsRightToLeft", StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(isRightToLeft, direction.Value.GetBoolean());
     }
 }

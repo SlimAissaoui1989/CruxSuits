@@ -1,13 +1,14 @@
+using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public class CurrencyRepository : ReferenceDataEntityRepository<string, Currency>, ICurrencyRepository
+    public class CurrencyRepository : ReferenceDataEntityRepository<Currency, string>, ICurrencyRepository
     {
-        public CurrencyRepository(IReferenceDataUnitOfWork unitOfWork)
-            : base(unitOfWork)
+        public CurrencyRepository(IReferenceDataUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
         }
 
@@ -18,7 +19,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
             return await DbSet
                 .AsNoTracking()
                 .ProjectTo<TResult>(
-                    UnitOfWork!.Mapper!.ConfigurationProvider,
+                    ProjectionMapper.ConfigurationProvider,
                     new { requestedLanguageId = languageId })
                 .ToListAsync(cancellationToken);
         }

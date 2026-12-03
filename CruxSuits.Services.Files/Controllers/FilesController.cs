@@ -14,17 +14,14 @@ namespace CruxSuits.Services.Files.Controllers
     [ApiController]
     [Authorize]
     [Route("api/v1/[controller]")]
-    public sealed class FilesController : CxControllerBase<FilesContext, IFilesUnitOfWork>
+    public sealed class FilesController : CxControllerBase
     {
         private readonly IUploadedFileService _uploadedFileService;
 
         public FilesController(
-            IConfiguration configuration,
-            ILogger<CxControllerBase<FilesContext, IFilesUnitOfWork>> logger,
             IFilesUnitOfWork unitOfWork,
-            IMapper mapper,
             IUploadedFileService uploadedFileService)
-            : base(configuration, logger, unitOfWork, mapper)
+            : base(unitOfWork)
         {
             _uploadedFileService = uploadedFileService;
         }

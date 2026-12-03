@@ -12,17 +12,14 @@ namespace CruxSuits.Services.Persons.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/[controller]")]
-public sealed class OrganisationsController : CxControllerBase<PersonContext, IPersonUnitOfWork>
+public sealed class OrganisationsController : CxControllerBase
 {
     private readonly IOrganisationService _organisationService;
 
     public OrganisationsController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<PersonContext, IPersonUnitOfWork>> logger,
         IPersonUnitOfWork unitOfWork,
-        IMapper mapper,
         IOrganisationService organisationService)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _organisationService = organisationService;
     }

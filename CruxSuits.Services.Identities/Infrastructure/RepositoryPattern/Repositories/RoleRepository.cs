@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxSuits.Services.Identities.Infrastructure.EntityFramework.Entities;
 using System;
 using System.Collections.Generic;
@@ -5,9 +6,10 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern.Repositories
 {
-    public class RoleRepository : IdentityRepository<int, Role>, IRoleRepository
+    public class RoleRepository : IdentityRepository<Role, int>, IRoleRepository
     {
-        public RoleRepository(IIdentityUnitOfWork unitOfWork) : base(unitOfWork)
+        public RoleRepository(IIdentityUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
         }
     }

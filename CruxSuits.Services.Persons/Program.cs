@@ -10,7 +10,9 @@ using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Services.Shared.Localization;
 
 var builder = WebApplication.CreateBuilder(args)
-    .AddCruxSuitsServiceDefaults(serviceScope: "persons.api").AddCruxSuitsLanguageCatalogCache();
+    .AddCruxSuitsServiceDefaults(serviceScope: "persons.api")
+    .AddCruxSuitsLanguageCatalogCache()
+    .AddCruxSuitsLanguageCatalogInvalidation("persons");
 
 builder.Services.AddDbContext<PersonContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -38,6 +40,13 @@ builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IReferenceDatasClient, ReferenceDatasClient>()
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
+builder.Services.AddHttpClient(LanguageCatalogCache.EndpointClientName, (services, client) =>
+    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,

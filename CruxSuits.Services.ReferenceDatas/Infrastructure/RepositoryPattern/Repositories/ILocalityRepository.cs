@@ -4,7 +4,7 @@ using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface ILocalityRepository : IReferenceDataEntityRepository<string, Locality>
+    public interface ILocalityRepository : IReferenceDataEntityRepository<Locality, string>
     {
         string BuildId(string administrativeAreaId, string localityCode);
         Task<List<LocalitySuggestionResponse>> AutocompleteAsync(string query, string languageId, CancellationToken cancellationToken = default);

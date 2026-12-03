@@ -4,7 +4,7 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IReferenceDataEntityRepository<TKey, TEntity> : IRepository<IReferenceDataUnitOfWork, TKey, TEntity>
+    public interface IReferenceDataEntityRepository<TEntity, TKey> : IRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {

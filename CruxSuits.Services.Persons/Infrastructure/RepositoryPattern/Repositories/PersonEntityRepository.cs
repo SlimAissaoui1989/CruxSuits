@@ -1,13 +1,14 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.EntityFramework.BaseTypes;
 using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public class PersonEntityRepository<TKey, TEntity> : Repository<IPersonUnitOfWork, TKey, TEntity>, IPersonRepository<TKey, TEntity>
+    public class PersonEntityRepository<TEntity, TKey> : Repository<TEntity, TKey>, IPersonRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {
-        public PersonEntityRepository(IPersonUnitOfWork unitOfWork) : base(unitOfWork)
+        public PersonEntityRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
         }
     }

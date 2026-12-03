@@ -2,7 +2,7 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IPhoneTypeRepository : IPersonRepository<string, PhoneType>
+    public interface IPhoneTypeRepository : IPersonRepository<PhoneType, string>
     {
     }
 }

@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
@@ -23,7 +24,7 @@ public sealed class LocalityRepositoryTests
         await context.Database.EnsureCreatedAsync();
         var unitOfWork = new Mock<IReferenceDataUnitOfWork>();
         unitOfWork.Setup(work => work.Set<Locality>()).Returns(context.Localities);
-        var repository = new LocalityRepository(unitOfWork.Object);
+        var repository = new LocalityRepository(unitOfWork.Object, Mock.Of<IMapper>());
 
         var suggestion = Assert.Single(await repository.AutocompleteAsync("bardo, tunis tunisia", "ar"));
         Assert.Equal("TN-TU-BRD", suggestion.Id);
@@ -61,7 +62,7 @@ public sealed class LocalityRepositoryTests
             .Returns(Mock.Of<CruxIT.Library.DataToolkit.RepositoryPattern.Repositories.ITraceRepository>());
         unitOfWork.SetupGet(work => work.DbContext).Returns(context);
         unitOfWork.Setup(work => work.Set<Locality>()).Returns(context.Localities);
-        var repository = new LocalityRepository(unitOfWork.Object);
+        var repository = new LocalityRepository(unitOfWork.Object, Mock.Of<IMapper>());
 
         var locality = new Locality { AdministrativeAreaId = "TN-TU", Code = "BRD" };
         await repository.AddAsync(locality);

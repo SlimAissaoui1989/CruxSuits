@@ -8,7 +8,11 @@ Feature: Language creation
   Scenario: Create a language
     When the client creates language "QX" with English name "Test language", native name "Test", and right-to-left set to false
     Then the language API response status is 201
-    And the created language can be retrieved
+    And the created language "QX" can be retrieved with English name "Test language", native name "Test", and right-to-left set to false
+
+  Scenario: Reject creation without an English name
+    When the client creates language "QY" with English name "", native name "Test", and right-to-left set to false
+    Then the language API response status is 400
 
   # Assumption: duplicate language IDs return HTTP 409, following the Country/Currency API convention.
   Scenario: Reject creation with an existing language ID

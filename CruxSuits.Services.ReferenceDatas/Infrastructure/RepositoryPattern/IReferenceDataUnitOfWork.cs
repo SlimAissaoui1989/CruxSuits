@@ -4,7 +4,7 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Reposit
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
 {
-    public interface IReferenceDataUnitOfWork : IUnitOfWork<ReferenceDataContext>
+    public interface IReferenceDataUnitOfWork : IUnitOfWork
     {
         IAdministrativeAreaRepository AdministrativeArea { get; }
         IAdministrativeAreaNameRepository AdministrativeAreaName { get; }

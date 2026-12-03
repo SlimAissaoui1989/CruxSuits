@@ -1,13 +1,14 @@
+using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using AutoMapper.QueryableExtensions;
 using Microsoft.EntityFrameworkCore;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public class CountryRepository : ReferenceDataEntityRepository<string, Country>, ICountryRepository
+    public class CountryRepository : ReferenceDataEntityRepository<Country, string>, ICountryRepository
     {
-        public CountryRepository(IReferenceDataUnitOfWork unitOfWork)
-            : base(unitOfWork)
+        public CountryRepository(IReferenceDataUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
         }
 
@@ -18,7 +19,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
             return await DbSet
                 .AsNoTracking()
                 .ProjectTo<TResult>(
-                    UnitOfWork!.Mapper!.ConfigurationProvider,
+                    ProjectionMapper.ConfigurationProvider,
                     new { requestedLanguageId = languageId })
                 .ToListAsync(cancellationToken);
         }

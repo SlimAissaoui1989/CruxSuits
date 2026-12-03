@@ -6,6 +6,9 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Caching.Distributed;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
@@ -102,10 +105,12 @@ public sealed class LanguagesApiIntegrationTests
         const string languageId = "QW";
         using var factory = _fixture.Factory.WithWebHostBuilder(builder =>
         {
-            builder.ConfigureServices(services =>
+            builder.ConfigureTestServices(services =>
             {
                 services.RemoveAll<ILanguageCatalogCache>();
                 services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
+                services.RemoveAll<IDistributedCache>();
+                services.AddDistributedMemoryCache();
             });
         });
 
@@ -114,7 +119,17 @@ public sealed class LanguagesApiIntegrationTests
             BaseAddress = new Uri("https://localhost")
         });
 
-        var cache = factory.Services.GetRequiredService<ILanguageCatalogCache>();
+        var cache = factory.Services.GetRequiredService<IDistributedCache>();
+        var cacheKey = factory.Services.GetRequiredService<IOptions<LanguageCatalogCacheOptions>>().Value.RedisLanguageKey;
+
+        async Task<LanguageResponse[]> ReadSharedSnapshotAsync()
+        {
+            var bytes = await cache.GetAsync(cacheKey);
+            Assert.NotNull(bytes);
+            var snapshot = JsonSerializer.Deserialize<LanguageResponse[]>(bytes, JsonOptions);
+            Assert.NotNull(snapshot);
+            return snapshot;
+        }
 
         var createRequest = new LanguageRequest
         {
@@ -130,7 +145,7 @@ public sealed class LanguagesApiIntegrationTests
             JsonOptions);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
-        var afterCreate = await cache.GetAsync();
+        var afterCreate = await ReadSharedSnapshotAsync();
         Assert.Contains(afterCreate!, language => language.Id == languageId
             && language.EnglishName == "Catalog test language");
 
@@ -147,7 +162,7 @@ public sealed class LanguagesApiIntegrationTests
 
         Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
         Assert.Empty(await updateResponse.Content.ReadAsStringAsync());
-        var afterUpdate = await cache.GetAsync();
+        var afterUpdate = await ReadSharedSnapshotAsync();
         Assert.Contains(afterUpdate!, language => language.Id == languageId
             && language.EnglishName == "Updated catalog language"
             && language.NativeName == "Updated catalog"
@@ -156,7 +171,7 @@ public sealed class LanguagesApiIntegrationTests
         using var removeResponse = await client.DeleteAsync($"/api/v1/Languages/{languageId}");
 
         Assert.Equal(HttpStatusCode.NoContent, removeResponse.StatusCode);
-        var afterRemove = await cache.GetAsync();
+        var afterRemove = await ReadSharedSnapshotAsync();
         Assert.DoesNotContain(afterRemove!, language => language.Id == languageId);
     }
 

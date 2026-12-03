@@ -1,11 +1,12 @@
+using AutoMapper;
 using CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 {
-    public class UploadedFileTraceRepository : FilesRepository<long, UploadedFileTrace>, IUploadedFileTraceRepository
+    public class UploadedFileTraceRepository : FilesRepository<UploadedFileTrace, long>, IUploadedFileTraceRepository
     {
-        public UploadedFileTraceRepository(IFilesUnitOfWork unitOfWork)
-            : base(unitOfWork)
+        public UploadedFileTraceRepository(IFilesUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
             UseTrace = false;
         }

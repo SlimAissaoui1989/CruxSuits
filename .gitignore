@@ -371,3 +371,4 @@ FodyWeavers.xsd
 **/secrets.json
 **/secrets.*.json
 *.ps1
+/.env.rabbitmq

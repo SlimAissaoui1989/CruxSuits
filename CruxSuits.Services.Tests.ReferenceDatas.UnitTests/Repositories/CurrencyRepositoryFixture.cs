@@ -35,10 +35,9 @@ internal sealed class CurrencyRepositoryFixture : IDisposable
             .SetupGet(work => work.Trace)
             .Returns(traceRepository.Object);
         unitOfWork.SetupGet(work => work.DbContext).Returns(_context);
-        unitOfWork.SetupGet(work => work.Mapper).Returns(mapper);
         unitOfWork.Setup(work => work.Set<Currency>()).Returns(_context.Currencies);
 
-        Repository = new CurrencyRepository(unitOfWork.Object);
+        Repository = new CurrencyRepository(unitOfWork.Object, mapper);
     }
 
     public CurrencyRepository Repository { get; }

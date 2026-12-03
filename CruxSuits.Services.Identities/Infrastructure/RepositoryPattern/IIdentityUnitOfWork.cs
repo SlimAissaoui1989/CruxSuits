@@ -7,7 +7,7 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern
 {
-    public interface IIdentityUnitOfWork : IUnitOfWork<IdentityContext>
+    public interface IIdentityUnitOfWork : IUnitOfWork
     {
         IRefreshTokenRepository RefreshToken { get; }
         IRoleRepository Role { get; }

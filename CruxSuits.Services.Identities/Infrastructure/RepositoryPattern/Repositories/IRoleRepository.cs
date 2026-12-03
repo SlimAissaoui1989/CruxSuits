@@ -5,7 +5,7 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IRoleRepository : IIdentityRepository<int, Role>
+    public interface IRoleRepository : IIdentityRepository<Role, int>
     {
     }
 }

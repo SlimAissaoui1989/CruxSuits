@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
@@ -27,7 +28,7 @@ internal sealed class CountryNameRepositoryFixture : IDisposable
         unitOfWork.SetupGet(work => work.DbContext).Returns(_context);
         unitOfWork.Setup(work => work.Set<CountryName>()).Returns(_context.CountryNames);
 
-        Repository = new CountryNameRepository(unitOfWork.Object);
+        Repository = new CountryNameRepository(unitOfWork.Object, Mock.Of<IMapper>());
     }
 
     public CountryNameRepository Repository { get; }

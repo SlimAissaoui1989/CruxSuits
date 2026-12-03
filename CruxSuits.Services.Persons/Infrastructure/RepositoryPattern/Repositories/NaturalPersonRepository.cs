@@ -1,3 +1,4 @@
+using AutoMapper;
 using System.Text.RegularExpressions;
 using NaturalPersonEntity = CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities.NaturalPerson;
 
@@ -10,7 +11,7 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositori
             @"^[\p{L}\p{M}]+(?:[ '\u2019-][\p{L}\p{M}]+)*$",
             RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-        public NaturalPersonRepository(IPersonUnitOfWork unitOfWork) : base(unitOfWork)
+        public NaturalPersonRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
         }
 

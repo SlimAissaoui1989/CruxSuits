@@ -8,20 +8,23 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using System.Globalization;
 using System.Linq.Expressions;
+using AutoMapper;
 
 namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 {
-    public class UploadedFileRepository : FilesRepository<Guid, UploadedFile>, IUploadedFileRepository
+    public class UploadedFileRepository : FilesRepository<UploadedFile, Guid>, IUploadedFileRepository
     {
         private readonly string _fileStorageRoot;
         private readonly PendingFileStorageOperations _pendingFileStorageOperations;
+        private readonly IFilesUnitOfWork _unitOfWork;
 
         public UploadedFileRepository(
             IFilesUnitOfWork unitOfWork,
             IConfiguration configuration,
             IWebHostEnvironment environment,
-            PendingFileStorageOperations pendingFileStorageOperations)
-            : base(unitOfWork)
+            PendingFileStorageOperations pendingFileStorageOperations,
+            IMapper mapper)
+            : base(unitOfWork, mapper)
         {
             _pendingFileStorageOperations = pendingFileStorageOperations;
             var configuredRoot = configuration["FileStorage:RootPath"];
@@ -30,6 +33,8 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
                 : Path.IsPathRooted(configuredRoot)
                     ? configuredRoot
                     : Path.Combine(environment.ContentRootPath, configuredRoot);
+
+            _unitOfWork = unitOfWork;
         }
 
         public override async Task<UploadedFile> AddAsync(UploadedFile entity, CancellationToken cancellationToken = default)
@@ -50,7 +55,7 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
                 return await base.AddAsync(entity, cancellationToken);
             }
 
-            var contextId = UnitOfWork.DbContext.ContextId.InstanceId;
+            var contextId = _unitOfWork.DbContext.ContextId.InstanceId;
             string? temporaryPath = null;
 
             try
@@ -74,7 +79,7 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 
         public override async Task<UploadedFile> UpdateAsync(UploadedFile entity, CancellationToken cancellationToken = default)
         {
-            var context = UnitOfWork.DbContext;
+            var context = _unitOfWork.DbContext;
 
             var existingFile = await DbSet.FindAsync(entity.Id, cancellationToken) ?? throw NotFoundByIdException(entity.Id);
 
@@ -135,7 +140,7 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 
         public override async Task RemoveAsync(UploadedFile entity, CancellationToken cancellationToken = default)
         {
-            var context = UnitOfWork.DbContext;
+            var context = _unitOfWork.DbContext;
             var existingFile = await DbSet.FindAsync(entity.Id, cancellationToken) ?? throw NotFoundByIdException(entity.Id);
             var contextId = context.ContextId.InstanceId;
             string? diskPath = null;
@@ -205,7 +210,7 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
             var directoryPath = Path.Combine(_fileStorageRoot, CreateUserFolderName());
             var destinationPath = Path.GetFullPath(Path.Combine(directoryPath, entity.SystemFileName));
             var temporaryPath = $"{destinationPath}.pending";
-            var contextId = UnitOfWork.DbContext.ContextId.InstanceId;
+            var contextId = _unitOfWork.DbContext.ContextId.InstanceId;
 
             try
             {
@@ -254,10 +259,10 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 
         private string CreateUserFolderName()
         {
-            string currentUserName = UnitOfWork.CurrentUserName!;
+            string currentUserName = _unitOfWork.CurrentUserName!;
             var userName = SanitizeFileNamePart(currentUserName);
 
-            var userId = UnitOfWork.CurrentUserId!;
+            var userId = _unitOfWork.CurrentUserId!;
             return $"{userName}_{userId}";
         }
 
@@ -294,11 +299,11 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
                 OriginalFileName = entity.OriginalFileName,
                 SystemFileName = entity.SystemFileName,
                 FileType = entity.FileType,
-                UserId = UnitOfWork.CurrentUserId!.Value,
-                UserName = UnitOfWork.CurrentUserName!,
+                UserId = _unitOfWork.CurrentUserId!.Value,
+                UserName = _unitOfWork.CurrentUserName!,
             };
 
-            await UnitOfWork.UploadedFileTrace.AddAsync(trace, cancellationToken);
+            await _unitOfWork.UploadedFileTrace.AddAsync(trace, cancellationToken);
         }
     }
 }

@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxIT.Library.Exceptions;
 using CruxSuits.Services.Persons.Controllers;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
@@ -8,8 +6,6 @@ using CruxSuits.Services.Persons.Services;
 using CruxSuits.Shared.DTOs.Persons.Organisation;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -269,10 +265,7 @@ public sealed class OrganisationsControllerTests
     private static OrganisationsController CreateController(IOrganisationService service)
     {
         var controller = new OrganisationsController(
-            new ConfigurationBuilder().Build(),
-            NullLogger<CxControllerBase<PersonContext, IPersonUnitOfWork>>.Instance,
             Mock.Of<IPersonUnitOfWork>(),
-            Mock.Of<IMapper>(),
             service);
         controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() };
         return controller;

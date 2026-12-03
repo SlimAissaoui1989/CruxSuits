@@ -5,14 +5,23 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Reposit
 using CruxSuits.Services.ReferenceDatas.Localization;
 using CruxSuits.Services.ReferenceDatas.Profiles;
 using CruxSuits.Services.ReferenceDatas.Services;
+using CruxSuits.Services.Shared.BackgroundJobs;
 using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Messaging;
+using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Services.Shared.ServiceDefaults;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args)
     .AddCruxSuitsServiceDefaults(serviceScope: "reference-data.api")
     .AddCruxSuitsLanguageCatalogCache();
+
+if (!string.IsNullOrWhiteSpace(builder.Configuration["RabbitMq:ConnectionUri"]))
+    builder.Services.AddCruxSuitsRabbitMq(builder.Configuration);
 
 builder.Services.AddDbContext<ReferenceDataContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -41,8 +50,13 @@ builder.Services.AddScoped<ILocalityService, LocalityService>();
 builder.Services.AddScoped<ILocalityNameService, LocalityNameService>();
 
 //Localizations
-builder.Services.AddScoped<ILanguageCatalogProvider, LanguageCatalogProvider>();
-builder.Services.AddHostedService<LanguageCatalogRefreshWorker>();
+builder.Services.AddSingleton<LanguageCatalogProvider>();
+builder.Services.AddSingleton<ILanguageCatalogProvider>(services => services.GetRequiredService<LanguageCatalogProvider>());
+builder.Services.AddSingleton<RepairWorker<LanguageCatalogProvider>>();
+builder.Services.AddHostedService(services => services.GetRequiredService<RepairWorker<LanguageCatalogProvider>>());
+
+builder.Services.RemoveAll<ILanguageCatalogCache>();
+builder.Services.AddSingleton<ILanguageCatalogCache, LocalLanguageCatalogCache>();
 
 builder.Services.AddAutoMapper(cfg =>
 {

@@ -7,7 +7,7 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IIdentityRepository<TKey, TEntity> : IRepository<IIdentityUnitOfWork, TKey, TEntity>
+    public interface IIdentityRepository<TEntity, TKey> : IRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {

@@ -14,14 +14,12 @@ namespace CruxSuits.Services.Identities.Controllers
 {
     [Route("api/v1/[controller]")]
     [ApiController]
-    public class AuthController : CxControllerBase<IdentityContext, IIdentityUnitOfWork>
+    public class AuthController : CxControllerBase
     {
         private readonly IAuthService _authService;
-        public AuthController(IConfiguration configuration,
-            ILogger<CxControllerBase<IdentityContext, IIdentityUnitOfWork>> logger,
+        public AuthController(
             IIdentityUnitOfWork unitOfWork,
-            IMapper mapper,
-            IAuthService authService) : base(configuration, logger, unitOfWork, mapper)
+            IAuthService authService) : base(unitOfWork)
         {
             _authService = authService;
         }

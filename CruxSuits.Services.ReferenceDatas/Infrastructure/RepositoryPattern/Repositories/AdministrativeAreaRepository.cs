@@ -1,3 +1,4 @@
+using AutoMapper;
 using System.Linq.Expressions;
 using AutoMapper.QueryableExtensions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
@@ -5,10 +6,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public class AdministrativeAreaRepository : ReferenceDataEntityRepository<string, AdministrativeArea>, IAdministrativeAreaRepository
+    public class AdministrativeAreaRepository : ReferenceDataEntityRepository<AdministrativeArea, string>, IAdministrativeAreaRepository
     {
-        public AdministrativeAreaRepository(IReferenceDataUnitOfWork unitOfWork)
-            : base(unitOfWork)
+        public AdministrativeAreaRepository(IReferenceDataUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
         }
 
@@ -36,7 +37,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
                 .AsNoTracking()
                 .Where(predicate)
                 .ProjectTo<TResult>(
-                    UnitOfWork!.Mapper!.ConfigurationProvider,
+                    ProjectionMapper.ConfigurationProvider,
                     new { requestedLanguageId = languageId })
                 .ToListAsync(cancellationToken);
         }

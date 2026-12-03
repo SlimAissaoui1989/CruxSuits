@@ -28,9 +28,6 @@ public sealed class ReferenceDatasBddFixture : IAsyncLifetime
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         await context.Database.EnsureCreatedAsync();
         _databaseCreated = true;
-
-        var languageCatalogProvider = scope.ServiceProvider.GetRequiredService<ILanguageCatalogProvider>();
-        await languageCatalogProvider.RefreshAsync();
     }
 
     public async Task DisposeAsync()

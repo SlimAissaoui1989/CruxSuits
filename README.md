@@ -111,6 +111,32 @@ Files endpoints are available under `/files/Files`:
 
 For local OpenAPI and Scalar pages, run the corresponding API service directly; the Gateway does not proxy those development pages.
 
+### Local RabbitMQ
+
+Run the broker independently from the repository root. Create an ignored file named `.env.rabbitmq` with the following entries. Replace the password placeholder with a password for local development.
+
+```dotenv
+RABBITMQ_DEFAULT_USER=cruxsuits_dev
+RABBITMQ_DEFAULT_PASS='replace-with-your-local-password'
+```
+
+Start the broker and wait for its health check.
+
+```powershell
+docker compose --env-file .env.rabbitmq -f compose.rabbitmq.yaml up -d --wait
+docker compose --env-file .env.rabbitmq -f compose.rabbitmq.yaml ps
+```
+
+Look for `healthy` in the status. Open the [RabbitMQ management UI](http://127.0.0.1:15672/) and sign in with the credentials from `.env.rabbitmq`. For a local AMQP client, use host `127.0.0.1`, port `5672`, virtual host `/`, and the same credentials. Both published ports bind to IPv4 loopback.
+
+Stop the broker with the following command. Run the start command again to resume it.
+
+```powershell
+docker compose --env-file .env.rabbitmq -f compose.rabbitmq.yaml stop
+```
+
+See the [RabbitMQ messaging decision](ADR_RABBITMQ_MESSAGING.md) for the planned application integration.
+
 ## Authentication and deployment
 
 Identity signs access tokens with an RSA key and serves the public key through JWKS. APIs validate JWTs using the configured Identity authority and audience. Send access tokens with `Authorization: Bearer <token>`.

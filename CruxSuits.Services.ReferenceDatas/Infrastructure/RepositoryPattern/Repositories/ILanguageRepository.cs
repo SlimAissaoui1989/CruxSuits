@@ -2,7 +2,7 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface ILanguageRepository : IReferenceDataEntityRepository<string, Language>
+    public interface ILanguageRepository : IReferenceDataEntityRepository<Language, string>
     {
     }
 }

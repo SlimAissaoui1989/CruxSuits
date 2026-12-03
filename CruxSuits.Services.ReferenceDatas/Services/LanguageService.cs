@@ -24,8 +24,12 @@ public sealed class LanguageService : ILanguageService
         _languageCatalogProvider = languageCatalogProvider;
     }
 
-    public Task<List<LanguageResponse>> GetAllAsync(CancellationToken cancellationToken = default) =>
-        _unitOfWork.Language.GetAllAsync<LanguageResponse>(null, cancellationToken);
+    public async Task<List<LanguageResponse>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        var languages = await _languageCatalogProvider.GetAsync(cancellationToken)
+            ?? await _languageCatalogProvider.LoadOnMissAsync(_unitOfWork.Language, cancellationToken);
+        return languages.ToList();
+    }
 
     public async Task<LanguageDetailsResponse> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
@@ -44,7 +48,7 @@ public sealed class LanguageService : ILanguageService
         var language = _mapper.Map<Language>(request);
         var createdLanguage = await _unitOfWork.Language.AddAsync(language, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _languageCatalogProvider.RefreshAsync(cancellationToken);
+        await _languageCatalogProvider.RefreshAsync(_unitOfWork.Language, cancellationToken);
         return _mapper.Map<LanguageResponse>(createdLanguage);
     }
 
@@ -60,7 +64,7 @@ public sealed class LanguageService : ILanguageService
         _mapper.Map(request, language);
         var updatedLanguage = await _unitOfWork.Language.UpdateAsync(language, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _languageCatalogProvider.RefreshAsync(cancellationToken);
+        await _languageCatalogProvider.RefreshAsync(_unitOfWork.Language, cancellationToken);
         return _mapper.Map<LanguageResponse>(updatedLanguage);
     }
 
@@ -72,6 +76,6 @@ public sealed class LanguageService : ILanguageService
 
         await _unitOfWork.Language.RemoveAsync(language, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        await _languageCatalogProvider.RefreshAsync(cancellationToken);
+        await _languageCatalogProvider.RefreshAsync(_unitOfWork.Language, cancellationToken);
     }
 }
