@@ -59,6 +59,8 @@ jobs:
 
       - name: Run ReferenceDatas BDD tests
         env:
+          Jwt__Authority: https://identity.test.local
+          Jwt__Audience: cruxsuits-reference-data-bdd-tests
           Localization__DefaultLanguageId: en
           ConnectionStrings__DefaultConnection: Server=localhost,14333;Initial Catalog=ReferenceDataBddTests;User Id=sa;Password=${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }};Encrypt=False;TrustServerCertificate=True
         run: >-
