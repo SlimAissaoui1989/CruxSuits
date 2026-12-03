@@ -9,7 +9,7 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern
 {
-    public class IdentityUnitOfWork : UnitOfWork<IdentityContext>, IIdentityUnitOfWork
+    public class IdentityUnitOfWork : UnitOfWork, IIdentityUnitOfWork
     {
         private readonly IServiceProvider _serviceProvider;
 
@@ -18,11 +18,12 @@ namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern
         private IUserRepository? _user;
         private IUserLoginIdentifierRepository? _userLoginIdentifier;
 
-        public IdentityUnitOfWork(IdentityContext context, IServiceProvider serviceProvider) : base(context)
+        public IdentityUnitOfWork(IdentityContext context, IMapper mapper, IServiceProvider serviceProvider)
+            : base(context, mapper)
         {
-#if DEBUG
-            context.Database.EnsureCreated();
-#endif
+//#if DEBUG
+//            context.Database.EnsureCreated();
+//#endif
             _serviceProvider = serviceProvider;
         }
 

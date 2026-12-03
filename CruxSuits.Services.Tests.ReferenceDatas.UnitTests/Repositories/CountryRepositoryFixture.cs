@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
@@ -39,7 +40,7 @@ internal sealed class CountryRepositoryFixture : IDisposable
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Currency).Returns(currencyRepository.Object);
         Context.Currencies.Add(new Currency { Id = "USD", NumericCode = "840" });
 
-        Repository = new CountryRepository(_unitOfWork.Object);
+        Repository = new CountryRepository(_unitOfWork.Object, Mock.Of<IMapper>());
     }
 
     public ReferenceDataContext Context { get; }

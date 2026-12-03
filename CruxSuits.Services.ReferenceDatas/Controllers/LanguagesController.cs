@@ -1,6 +1,4 @@
-using AutoMapper;
 using CruxIT.Library.API.Controller;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
@@ -12,17 +10,14 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/[controller]")]
-public sealed class LanguagesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+public sealed class LanguagesController : CxControllerBase
 {
     private readonly ILanguageService _languageService;
 
     public LanguagesController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
-        IMapper mapper,
         ILanguageService languageService)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _languageService = languageService;
     }

@@ -4,7 +4,7 @@ using CruxSuits.Services.Files.Infrastructure.EntityFramework;
 
 namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IFilesEntityRepository<TKey, TEntity> : IRepository<IFilesUnitOfWork, TKey, TEntity>
+    public interface IFilesEntityRepository<TEntity, TKey> : IRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {

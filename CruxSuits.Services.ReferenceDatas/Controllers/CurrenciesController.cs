@@ -1,6 +1,4 @@
-using AutoMapper;
 using CruxIT.Library.API.Controller;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Services.Shared.Localization;
@@ -13,19 +11,16 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/[controller]")]
-public sealed class CurrenciesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+public sealed class CurrenciesController : CxControllerBase
 {
     private readonly ICurrencyService _currencyService;
     private readonly ILanguageRequestResolver _languageRequestResolver;
 
     public CurrenciesController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
-        IMapper mapper,
         ICurrencyService currencyService,
         ILanguageRequestResolver languageRequestResolver)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _currencyService = currencyService;
         _languageRequestResolver = languageRequestResolver;

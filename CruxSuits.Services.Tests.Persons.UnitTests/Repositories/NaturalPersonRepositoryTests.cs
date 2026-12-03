@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.RepositoryPattern;
 using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
@@ -88,6 +89,6 @@ public sealed class NaturalPersonRepositoryTests
         unitOfWork.As<IUnitOfWork>().SetupGet(work => work.Trace).Returns(Mock.Of<ITraceRepository>());
         unitOfWork.SetupGet(work => work.DbContext).Returns(context);
         unitOfWork.Setup(work => work.Set<NaturalPerson>()).Returns(context.NaturalPersons);
-        return new NaturalPersonRepository(unitOfWork.Object);
+        return new NaturalPersonRepository(unitOfWork.Object, Mock.Of<IMapper>());
     }
 }

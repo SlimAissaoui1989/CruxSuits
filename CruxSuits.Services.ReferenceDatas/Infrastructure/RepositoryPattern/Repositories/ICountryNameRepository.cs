@@ -2,7 +2,7 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface ICountryNameRepository : IReferenceDataEntityRepository<int, CountryName>
+    public interface ICountryNameRepository : IReferenceDataEntityRepository<CountryName, int>
     {
     }
 }

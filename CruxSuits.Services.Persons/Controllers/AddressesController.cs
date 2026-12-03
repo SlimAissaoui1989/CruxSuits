@@ -14,11 +14,8 @@ namespace CruxSuits.Services.Persons.Controllers;
 [Authorize]
 [Route("api/v1/{personBaseType:regex(^(Persons|organisations)$)}/{personBaseId:guid}/Addresses")]
 public sealed class AddressesController(
-    IConfiguration configuration,
-    ILogger<CxControllerBase<PersonContext, IPersonUnitOfWork>> logger,
     IPersonUnitOfWork unitOfWork,
-    IMapper mapper,
-    IAddressService service, ILanguageRequestResolver languageRequestResolver) : CxControllerBase<PersonContext, IPersonUnitOfWork>(configuration, logger, unitOfWork, mapper)
+    IAddressService service, ILanguageRequestResolver languageRequestResolver) : CxControllerBase(unitOfWork)
 {
     [HttpGet]
     [ProducesResponseType(typeof(List<AddressResponse>), StatusCodes.Status200OK)]

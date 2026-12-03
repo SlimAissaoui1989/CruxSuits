@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxSuits.Services.ReferenceDatas.Controllers;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
@@ -8,8 +6,6 @@ using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -36,10 +32,7 @@ public sealed class LocalitiesControllerTests
     }
 
     private LocalitiesController CreateController(ILanguageRequestResolver? resolver = null) => new(
-        new ConfigurationBuilder().Build(),
-        NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
         Mock.Of<IReferenceDataUnitOfWork>(),
-        Mock.Of<IMapper>(),
         _service.Object, resolver ?? Mock.Of<ILanguageRequestResolver>());
 
     // Contract check: verifies autocomplete uses the resolved language and forwards cancellation;

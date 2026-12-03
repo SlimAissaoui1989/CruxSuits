@@ -1,3 +1,4 @@
+using AutoMapper;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -59,7 +60,8 @@ internal sealed class RepositoryFixture : IDisposable
             _unitOfWork.Object,
             configuration,
             environment.Object,
-            PendingOperations);
+            PendingOperations,
+            Mock.Of<IMapper>());
     }
 
     public FilesContext Context { get; }

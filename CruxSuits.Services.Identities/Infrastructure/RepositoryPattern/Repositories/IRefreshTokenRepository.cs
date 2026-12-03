@@ -3,7 +3,7 @@ using CruxSuits.Services.Identities.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IRefreshTokenRepository: IIdentityRepository<long, RefreshToken>
+    public interface IRefreshTokenRepository: IIdentityRepository<RefreshToken, long>
     {
     }
 }

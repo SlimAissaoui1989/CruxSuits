@@ -4,7 +4,7 @@ using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
 {
-    public interface IPersonUnitOfWork : IUnitOfWork<PersonContext>
+    public interface IPersonUnitOfWork : IUnitOfWork
     {
         IAddressRepository Address { get; }
         IAddressTypeRepository AddressType { get; }

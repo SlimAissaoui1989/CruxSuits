@@ -1,6 +1,4 @@
-using AutoMapper;
 using CruxIT.Library.API.Controller;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeAreaName;
@@ -12,17 +10,14 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/Countries/{countryId}/AdministrativeAreas/{areaCode}/names")]
-public sealed class AdministrativeAreaNamesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+public sealed class AdministrativeAreaNamesController : CxControllerBase
 {
     private readonly IAdministrativeAreaNameService _administrativeAreaNameService;
 
     public AdministrativeAreaNamesController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
-        IMapper mapper,
         IAdministrativeAreaNameService administrativeAreaNameService)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _administrativeAreaNameService = administrativeAreaNameService;
     }

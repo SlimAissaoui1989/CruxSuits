@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.RepositoryPattern;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories;
@@ -5,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
 {
-    public class PersonUnitOfWork : UnitOfWork<PersonContext>, IPersonUnitOfWork
+    public class PersonUnitOfWork : UnitOfWork, IPersonUnitOfWork
     {
         private readonly IServiceProvider _serviceProvider;
 
@@ -27,7 +28,7 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
         private IPhoneRepository? _Phone;
         private IPhoneTypeRepository? _PhoneType;
 
-        public PersonUnitOfWork(PersonContext context, IServiceProvider serviceProvider) : base(context)
+        public PersonUnitOfWork(PersonContext context, IMapper mapper, IServiceProvider serviceProvider) : base(context, mapper)
         {
 #if DEBUG
             context.Database.EnsureCreated();

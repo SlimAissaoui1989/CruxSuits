@@ -4,7 +4,7 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IPersonRepository<TKey, TEntity> : IRepository<IPersonUnitOfWork, TKey, TEntity>
+    public interface IPersonRepository<TEntity, TKey> : IRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {

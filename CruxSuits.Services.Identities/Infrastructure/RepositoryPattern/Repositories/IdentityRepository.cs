@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.EntityFramework.BaseTypes;
 using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 using System;
@@ -6,11 +7,12 @@ using System.Text;
 
 namespace CruxSuits.Services.Identities.Infrastructure.RepositoryPattern.Repositories
 {
-    public class IdentityRepository<TKey, TEntity> : Repository<IIdentityUnitOfWork, TKey, TEntity>, IRepository<IIdentityUnitOfWork, TKey, TEntity>
+    public class IdentityRepository<TEntity, TKey> : Repository<TEntity, TKey>, IRepository<TEntity, TKey>
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {
-        public IdentityRepository(IIdentityUnitOfWork unitOfWork) : base(unitOfWork)
+        public IdentityRepository(IIdentityUnitOfWork unitOfWork, IMapper mapper)
+            : base(unitOfWork, mapper)
         {
         }
     }

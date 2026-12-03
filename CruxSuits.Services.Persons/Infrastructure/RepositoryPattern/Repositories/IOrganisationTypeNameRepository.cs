@@ -2,7 +2,7 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 
 namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositories
 {
-    public interface IOrganisationTypeNameRepository : IPersonRepository<int, OrganisationTypeName>
+    public interface IOrganisationTypeNameRepository : IPersonRepository<OrganisationTypeName, int>
     {
     }
 }

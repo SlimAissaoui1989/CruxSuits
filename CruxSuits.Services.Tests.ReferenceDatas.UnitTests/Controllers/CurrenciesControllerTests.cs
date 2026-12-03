@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxIT.Library;
 using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Controllers;
@@ -13,7 +11,6 @@ using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -198,10 +195,7 @@ public sealed class CurrenciesControllerTests
         }
 
         var controller = new CurrenciesController(
-            configuration,
-            NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
             Mock.Of<IReferenceDataUnitOfWork>(),
-            Mock.Of<IMapper>(),
             currencyService,
             languageRequestResolver);
         controller.ControllerContext = new ControllerContext

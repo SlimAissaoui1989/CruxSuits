@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Controllers;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
@@ -8,8 +6,6 @@ using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas;
 using CruxSuits.Shared.DTOs.ReferenceDatas.LocalityName;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -397,10 +393,7 @@ public sealed class LocalityNamesControllerTests
     #region TestHelpers
 
     private static LocalityNamesController CreateController(ILocalityNameService localityNameService) => new(
-        new ConfigurationBuilder().Build(),
-        NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
         Mock.Of<IReferenceDataUnitOfWork>(),
-        Mock.Of<IMapper>(),
         localityNameService);
 
     #endregion

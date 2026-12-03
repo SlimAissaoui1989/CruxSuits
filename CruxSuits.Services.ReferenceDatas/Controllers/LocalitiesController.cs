@@ -1,6 +1,4 @@
-using AutoMapper;
 using CruxIT.Library.API.Controller;
-using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Services.Shared.Localization;
@@ -14,19 +12,16 @@ namespace CruxSuits.Services.ReferenceDatas.Controllers;
 [ApiController]
 [Authorize]
 [Route("api/v1/Countries/{countryId}/AdministrativeAreas/{areaCode}/Localities")]
-public sealed class LocalitiesController : CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>
+public sealed class LocalitiesController : CxControllerBase
 {
     private readonly ILocalityService _service;
     private readonly ILanguageRequestResolver _languageRequestResolver;
 
     public LocalitiesController(
-        IConfiguration configuration,
-        ILogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>> logger,
         IReferenceDataUnitOfWork unitOfWork,
-        IMapper mapper,
         ILocalityService service,
         ILanguageRequestResolver languageRequestResolver)
-        : base(configuration, logger, unitOfWork, mapper)
+        : base(unitOfWork)
     {
         _service = service;
         _languageRequestResolver = languageRequestResolver;

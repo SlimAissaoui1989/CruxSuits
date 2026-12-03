@@ -1,3 +1,4 @@
+using AutoMapper;
 using CruxIT.Library.DataToolkit.RepositoryPattern;
 using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
@@ -31,7 +32,7 @@ public sealed class PersonBaseRepositoryTests
         unitOfWork.As<IUnitOfWork>().SetupGet(work => work.Trace).Returns(Mock.Of<ITraceRepository>());
         unitOfWork.SetupGet(work => work.DbContext).Returns(context);
         unitOfWork.Setup(work => work.Set<NaturalPerson>()).Returns(context.NaturalPersons);
-        var repository = new PersonBaseRepository<NaturalPerson>(unitOfWork.Object);
+        var repository = new PersonBaseRepository<NaturalPerson>(unitOfWork.Object, Mock.Of<IMapper>());
         using var cancellation = new CancellationTokenSource();
         var suppliedId = hasSuppliedId ? Guid.NewGuid() : Guid.Empty;
         var person = new NaturalPerson { Id = suppliedId, FirstName = "Alice", LastName = "Martin", DisplayName = "Alice Martin" };

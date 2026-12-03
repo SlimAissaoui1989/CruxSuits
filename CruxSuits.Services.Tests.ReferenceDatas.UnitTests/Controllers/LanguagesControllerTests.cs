@@ -1,5 +1,3 @@
-using AutoMapper;
-using CruxIT.Library.API.Controller;
 using CruxSuits.Services.ReferenceDatas.Controllers;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
@@ -7,8 +5,6 @@ using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using Xunit;
 
@@ -233,10 +229,7 @@ public sealed class LanguagesControllerTests
     private static LanguagesController CreateController(ILanguageService languageService)
     {
         var controller = new LanguagesController(
-            new ConfigurationBuilder().Build(),
-            NullLogger<CxControllerBase<ReferenceDataContext, IReferenceDataUnitOfWork>>.Instance,
             Mock.Of<IReferenceDataUnitOfWork>(),
-            Mock.Of<IMapper>(),
             languageService);
         controller.ControllerContext = new ControllerContext
         {

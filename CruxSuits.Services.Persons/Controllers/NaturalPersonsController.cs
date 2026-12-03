@@ -12,17 +12,14 @@ namespace CruxSuits.Services.Persons.Controllers
     [ApiController]
     [Authorize]
     [Route("api/v1/[controller]")]
-    public sealed class NaturalPersonsController : CxControllerBase<PersonContext, IPersonUnitOfWork>
+    public sealed class NaturalPersonsController : CxControllerBase
     {
         private readonly INaturalPersonService _naturalPersonService;
 
         public NaturalPersonsController(
-            IConfiguration configuration,
-            ILogger<CxControllerBase<PersonContext, IPersonUnitOfWork>> logger,
             IPersonUnitOfWork unitOfWork,
-            IMapper mapper,
             INaturalPersonService personService)
-            : base(configuration, logger, unitOfWork, mapper)
+            : base(unitOfWork)
         {
             _naturalPersonService = personService;
         }
