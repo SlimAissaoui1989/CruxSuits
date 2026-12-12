@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Reqnroll;
 using Xunit;
+using CruxSuits.Tests.Shared;
 
 using CruxSuits.Services.Tests.Files.BddTests;
 
@@ -153,7 +154,7 @@ public sealed partial class FilesControllerSteps
     {
         var request = new HttpRequestMessage(method, uri) { Content = content };
         if (mode is not null)
-            request.Headers.Add("X-Integration-Test-Auth", mode);
+            request.Headers.Add(TestAuthenticationHandler.AuthenticationModeHeader, mode);
         return request;
     }
 

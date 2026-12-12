@@ -8,12 +8,11 @@ using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
 
-[Collection(ReferenceDatasIntegrationCollection.Name)]
 public sealed class CountryCascadeApiIntegrationTests
 {
-    private readonly ReferenceDatasIntegrationFixture _fixture;
+    private readonly ReferenceDataServiceIntegrationFixture _fixture;
 
-    public CountryCascadeApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
+    public CountryCascadeApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture) => _fixture = fixture;
 
     [Fact]
     public async Task Delete_SoftDeletesOnlyTheSelectedHierarchyAndPreservesPriorAudit()
@@ -37,19 +36,19 @@ public sealed class CountryCascadeApiIntegrationTests
                     Id = deletedLocalityId, AdministrativeAreaId = areaId, Code = "BRD", IsDeleted = true,
                     DeletedDate = previousDate, DeletedUserId = previousActor, DeletedUserName = "previous"
                 });
-            await setup.SaveChangesAsync();
+            await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Countries/{countryId}");
+        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Countries/{countryId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        using var details = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}");
+        using var details = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
 
         await using var verification = _fixture.Factory.Services.CreateAsyncScope();
         var context = verification.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        var country = await context.Countries.IgnoreQueryFilters().SingleAsync(item => item.Id == countryId);
-        var area = await context.AdministrativeAreas.IgnoreQueryFilters().SingleAsync(item => item.Id == areaId);
-        var locality = await context.Localities.IgnoreQueryFilters().SingleAsync(item => item.Id == activeLocalityId);
+        var country = await context.Countries.IgnoreQueryFilters().SingleAsync(item => item.Id == countryId, TestContext.Current.CancellationToken);
+        var area = await context.AdministrativeAreas.IgnoreQueryFilters().SingleAsync(item => item.Id == areaId, TestContext.Current.CancellationToken);
+        var locality = await context.Localities.IgnoreQueryFilters().SingleAsync(item => item.Id == activeLocalityId, TestContext.Current.CancellationToken);
         foreach (var deleted in new SoftDeleteEntity<string>[] { country, area, locality })
         {
             Assert.True(deleted.IsDeleted);
@@ -58,15 +57,15 @@ public sealed class CountryCascadeApiIntegrationTests
             Assert.Equal(country.DeletedUserName, deleted.DeletedUserName);
         }
 
-        var previouslyDeleted = await context.Localities.IgnoreQueryFilters().SingleAsync(item => item.Id == deletedLocalityId);
+        var previouslyDeleted = await context.Localities.IgnoreQueryFilters().SingleAsync(item => item.Id == deletedLocalityId, TestContext.Current.CancellationToken);
         Assert.Equal(previousDate, previouslyDeleted.DeletedDate);
         Assert.Equal(previousActor, previouslyDeleted.DeletedUserId);
         Assert.Equal("previous", previouslyDeleted.DeletedUserName);
         Assert.Equal(countryId, area.CountryId);
         Assert.Equal(areaId, locality.AdministrativeAreaId);
 
-        Assert.True(await context.Countries.AnyAsync(item => item.Id == "TN"));
-        Assert.True(await context.AdministrativeAreas.AnyAsync(item => item.Id == "TN-SF"));
-        Assert.True(await context.Localities.AnyAsync(item => item.Id == "TN-SF-SFX"));
+        Assert.False(await context.Countries.AnyAsync(item => item.Id == "TN", TestContext.Current.CancellationToken));
+        Assert.False(await context.AdministrativeAreas.AnyAsync(item => item.Id == "TN-SF", TestContext.Current.CancellationToken));
+        Assert.False(await context.Localities.AnyAsync(item => item.Id == "TN-SF-SFX", TestContext.Current.CancellationToken));
     }
 }

@@ -3,6 +3,7 @@
   <RunConfiguration>
     <EnvironmentVariables>
       <FILES_INTEGRATION_TEST_DATABASE_PROVIDER>Docker</FILES_INTEGRATION_TEST_DATABASE_PROVIDER>
+      <TEST_DATABASE_PROVIDER>Docker</TEST_DATABASE_PROVIDER>
     </EnvironmentVariables>
   </RunConfiguration>
 </RunSettings>

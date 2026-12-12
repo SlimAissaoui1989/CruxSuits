@@ -1,7 +1,6 @@
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
-using Microsoft.AspNetCore.Authentication;
+using CruxSuits.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -12,22 +11,19 @@ using Microsoft.Extensions.Logging;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 
-internal sealed class CountriesBddApiFactory : WebApplicationFactory<ReferenceDataContext>
+internal sealed class CountriesBddApiFactory() : TestApiFactory<ReferenceDataContext>(null, "reference-data", "bdd")
 {
     internal string DatabaseName { get; } = $"ReferenceDataBddTests_{Guid.NewGuid():N}";
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureAuthentication(TestAuthenticationOptions options)
     {
-        builder.UseEnvironment("Testing");
+        options.UserName = "reference-data-bdd-test";
+        options.ServiceScope = "reference-data.api";
+    }
+
+    protected override void AfterConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Jwt:Authority"] = "https://identity.test.local",
-                ["Jwt:Audience"] = "cruxsuits-reference-data-bdd-tests"
-            });
-        });
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<ReferenceDataContext>>();
@@ -41,15 +37,6 @@ internal sealed class CountriesBddApiFactory : WebApplicationFactory<ReferenceDa
                 options.UseSqlServer(testConnectionString, sqlOptions => sqlOptions.UseCompatibilityLevel(120));
             });
 
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme = BddTestAuthenticationHandler.SchemeName;
-                    options.DefaultChallengeScheme = BddTestAuthenticationHandler.SchemeName;
-                    options.DefaultScheme = BddTestAuthenticationHandler.SchemeName;
-                })
-                .AddScheme<AuthenticationSchemeOptions, BddTestAuthenticationHandler>(
-                    BddTestAuthenticationHandler.SchemeName,
-                    _ => { });
         });
     }
 }

@@ -10,21 +10,21 @@ using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
 
-[Collection(ReferenceDatasIntegrationCollection.Name)]
 public sealed class CurrencyNamesApiIntegrationTests
 {
-    private readonly ReferenceDatasIntegrationFixture _fixture;
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
+    private readonly ReferenceDataServiceIntegrationFixture _fixture;
 
-    public CurrencyNamesApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
+    public CurrencyNamesApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture) => _fixture = fixture;
+    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [Fact]
     public async Task GetAll_ReturnsAllSeededTranslationsForCurrency()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/USD/names");
+        await EnsureUsdTranslationsExistAsync();
+        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/USD/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var names = json.RootElement.EnumerateArray().ToArray();
         Assert.Equal(3, names.Length);
         Assert.Contains(names, name =>
@@ -50,10 +50,11 @@ public sealed class CurrencyNamesApiIntegrationTests
         string languageName,
         string name)
     {
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/USD/names/{languageId}");
+        await EnsureUsdTranslationsExistAsync();
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/USD/names/{languageId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(languageId, json.RootElement.GetProperty("LanguageId").GetString());
         Assert.Equal(languageName, json.RootElement.GetProperty("LanguageName").GetString());
         Assert.Equal(name, json.RootElement.GetProperty("Name").GetString());
@@ -62,7 +63,7 @@ public sealed class CurrencyNamesApiIntegrationTests
     [Fact]
     public async Task GetAll_ReturnsNotFoundWhenCurrencyDoesNotExist()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/ZZZ/names");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/ZZZ/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -72,10 +73,10 @@ public sealed class CurrencyNamesApiIntegrationTests
     {
         await EnsureCurrencyWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Empty(json.RootElement.EnumerateArray());
     }
 
@@ -84,7 +85,7 @@ public sealed class CurrencyNamesApiIntegrationTests
     {
         await EnsureCurrencyWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names/fr");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names/fr", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -95,13 +96,13 @@ public sealed class CurrencyNamesApiIntegrationTests
         await EnsureCurrencyWithoutTranslationsExistsAsync();
         var request = new CurrencyNameRequest { LanguageId = "fr", Name = "Devise de test" };
 
-        using var response = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", request, ApiJsonOptions);
+        using var response = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", request, ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         Assert.NotNull(response.Headers.Location);
-        using var getResponse = await _fixture.Client.GetAsync(response.Headers.Location);
+        using var getResponse = await _fixture.Client.GetAsync(response.Headers.Location, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
-        using var json = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal(request.LanguageId, json.RootElement.GetProperty("LanguageId").GetString());
         Assert.Equal(request.Name, json.RootElement.GetProperty("Name").GetString());
     }
@@ -112,7 +113,7 @@ public sealed class CurrencyNamesApiIntegrationTests
         await EnsureCurrencyTranslationExistsAsync();
         var request = new CurrencyNameRequest { LanguageId = "en", Name = "Duplicate Name" };
 
-        using var response = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", request, ApiJsonOptions);
+        using var response = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", request, ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -124,7 +125,7 @@ public sealed class CurrencyNamesApiIntegrationTests
     {
         var request = new CurrencyNameRequest { LanguageId = languageId, Name = "Test Currency" };
 
-        using var response = await _fixture.Client.PostAsJsonAsync($"/api/v1/Currencies/{currencyId}/names", request, ApiJsonOptions);
+        using var response = await _fixture.Client.PostAsJsonAsync($"/api/v1/Currencies/{currencyId}/names", request, ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedStatus, response.StatusCode);
     }
@@ -140,15 +141,15 @@ public sealed class CurrencyNamesApiIntegrationTests
         var createRequest = new CurrencyNameRequest { LanguageId = "fr", Name = name };
         var updateRequest = new CurrencyNameUpdateRequest { Name = name };
 
-        using var createResponse = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", createRequest, ApiJsonOptions);
-        using var updateResponse = await _fixture.Client.PutAsJsonAsync("/api/v1/Currencies/QXZ/names/en", updateRequest, ApiJsonOptions);
+        using var createResponse = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/QXZ/names", createRequest, ApiJsonOptions, TestContext.Current.CancellationToken);
+        using var updateResponse = await _fixture.Client.PutAsJsonAsync("/api/v1/Currencies/QXZ/names/en", updateRequest, ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, createResponse.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, updateResponse.StatusCode);
 
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        var names = await context.CurrencyNames.Where(translation => translation.CurrencyId == "QXZ").ToListAsync();
+        var names = await context.CurrencyNames.Where(translation => translation.CurrencyId == "QXZ").ToListAsync(TestContext.Current.CancellationToken);
         var original = Assert.Single(names);
         Assert.Equal("en", original.LanguageId);
         Assert.Equal("Test Currency", original.Name);
@@ -166,14 +167,14 @@ public sealed class CurrencyNamesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Currencies/QXZ/names/en",
             request,
-            ApiJsonOptions);
+            ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Empty(await response.Content.ReadAsStringAsync());
+        Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        var updated = await context.CurrencyNames.SingleAsync(name => name.CurrencyId == "QXZ" && name.LanguageId == "en");
+        var updated = await context.CurrencyNames.SingleAsync(name => name.CurrencyId == "QXZ" && name.LanguageId == "en", TestContext.Current.CancellationToken);
         Assert.Equal("QXZ", updated.CurrencyId);
         Assert.Equal("en", updated.LanguageId);
         Assert.Equal(request.Name, updated.Name);
@@ -191,7 +192,7 @@ public sealed class CurrencyNamesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Currencies/QXZ/names/en",
             request,
-            ApiJsonOptions);
+            ApiJsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -201,10 +202,10 @@ public sealed class CurrencyNamesApiIntegrationTests
     {
         await EnsureCurrencyTranslationExistsAsync();
 
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Currencies/QXZ/names/en");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Currencies/QXZ/names/en", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names/en");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Currencies/QXZ/names/en", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
 
@@ -213,7 +214,7 @@ public sealed class CurrencyNamesApiIntegrationTests
     {
         await EnsureCurrencyWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Currencies/QXZ/names/en");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Currencies/QXZ/names/en", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -248,5 +249,15 @@ public sealed class CurrencyNamesApiIntegrationTests
         var translations = await context.CurrencyNames.Where(name => name.CurrencyId == "QXZ").ToListAsync();
         context.CurrencyNames.RemoveRange(translations);
         await context.SaveChangesAsync();
+    }
+
+    private async Task EnsureUsdTranslationsExistAsync()
+    {
+        await using var scope = _fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        foreach (var (language, name) in new[] { ("en", "US Dollar"), ("fr", "dollar des États-Unis"), ("ar", "دولار أمريكي") })
+            if (!await context.CurrencyNames.AnyAsync(row => row.CurrencyId == "USD" && row.LanguageId == language, TestContext.Current.CancellationToken))
+                context.CurrencyNames.Add(new() { CurrencyId = "USD", LanguageId = language, Name = name });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 }

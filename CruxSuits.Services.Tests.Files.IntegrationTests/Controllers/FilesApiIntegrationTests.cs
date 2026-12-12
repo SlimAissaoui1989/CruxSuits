@@ -8,7 +8,6 @@ using Xunit;
 
 namespace CruxSuits.Services.Files.Tests.IntegrationTests.Controllers;
 
-[Collection(FilesServiceIntegrationCollection.Name)]
 public sealed class FilesApiIntegrationTests
 {
     private readonly FilesServiceIntegrationFixture _fixture;
@@ -32,12 +31,12 @@ public sealed class FilesApiIntegrationTests
             HttpMethod.Get,
             $"/api/v1/Files/{fileId}/preview",
             authenticationMode: "anonymous");
-        using var response = await _fixture.Client.SendAsync(request);
+        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("inline", response.Content.Headers.ContentDisposition?.DispositionType);
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
 
         var savedFile = await GetFileAsync(fileId);
@@ -62,12 +61,12 @@ public sealed class FilesApiIntegrationTests
             HttpMethod.Get,
             $"/api/v1/Files/{fileId}/download",
             authenticationMode: "anonymous");
-        using var response = await _fixture.Client.SendAsync(request);
+        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(fileName, response.Content.Headers.ContentDisposition?.FileName?.Trim('"'));
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -85,12 +84,12 @@ public sealed class FilesApiIntegrationTests
         Assert.Null(savedFile.Content);
         Assert.NotNull(savedFile.AbsolutePath);
         Assert.True(File.Exists(savedFile.AbsolutePath));
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await File.ReadAllBytesAsync(savedFile.AbsolutePath!));
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await File.ReadAllBytesAsync(savedFile.AbsolutePath!, TestContext.Current.CancellationToken));
         Assert.Contains("integration-test-user_", Path.GetDirectoryName(savedFile.AbsolutePath)!);
 
-        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/download");
+        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/download", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -106,10 +105,10 @@ public sealed class FilesApiIntegrationTests
             HttpMethod.Get,
             $"/api/v1/Files/{fileId}/download",
             authenticationMode: "anonymous");
-        using var response = await _fixture.Client.SendAsync(request);
+        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -121,7 +120,7 @@ public sealed class FilesApiIntegrationTests
             isSavedInDatabase: true,
             isPublic: false);
 
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Files/{fileId}/download");
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Files/{fileId}/download", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -135,7 +134,7 @@ public sealed class FilesApiIntegrationTests
             isSavedInDatabase: true,
             isPublic: true);
 
-        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/download");
+        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/download", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -153,7 +152,7 @@ public sealed class FilesApiIntegrationTests
             HttpMethod.Get,
             $"/api/v1/Files/{fileId}/preview",
             authenticationMode: "anonymous");
-        using var response = await _fixture.Client.SendAsync(request);
+        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
@@ -167,12 +166,12 @@ public sealed class FilesApiIntegrationTests
             isSavedInDatabase: true,
             isPublic: false);
 
-        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/preview");
+        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/preview", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal("image/jpeg", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal("inline", response.Content.Headers.ContentDisposition?.DispositionType);
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync());
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -184,7 +183,7 @@ public sealed class FilesApiIntegrationTests
             isSavedInDatabase: true,
             isPublic: false);
 
-        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/preview");
+        using var response = await _fixture.Client.GetAsync($"/internal/files/{fileId}/preview", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, response.StatusCode);
     }
@@ -197,7 +196,7 @@ public sealed class FilesApiIntegrationTests
         multipart.Add(new StringContent("true"), "IsSavedInDatabase");
         multipart.Add(new StringContent("true"), "IsPublic");
 
-        using var response = await _fixture.Client.PostAsync("/api/v1/Files", multipart);
+        using var response = await _fixture.Client.PostAsync("/api/v1/Files", multipart, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -216,7 +215,7 @@ public sealed class FilesApiIntegrationTests
             "After update",
             isPublic: false,
             isSavedInDatabase: true);
-        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content);
+        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
@@ -240,7 +239,7 @@ public sealed class FilesApiIntegrationTests
             "Moved to disk",
             isPublic: false,
             isSavedInDatabase: false);
-        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content);
+        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
@@ -248,7 +247,7 @@ public sealed class FilesApiIntegrationTests
         Assert.Null(updatedFile.Content);
         Assert.NotNull(updatedFile.AbsolutePath);
         Assert.True(File.Exists(updatedFile.AbsolutePath));
-        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await File.ReadAllBytesAsync(updatedFile.AbsolutePath!));
+        Assert.Equal(FilesApiTestHelpers.TestImageBytes, await File.ReadAllBytesAsync(updatedFile.AbsolutePath!, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -267,7 +266,7 @@ public sealed class FilesApiIntegrationTests
             "Moved to database",
             isPublic: false,
             isSavedInDatabase: true);
-        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content);
+        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
@@ -291,7 +290,7 @@ public sealed class FilesApiIntegrationTests
             Encoding.UTF8,
             "application/json");
 
-        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content);
+        using var response = await _fixture.Client.PutAsync($"/api/v1/Files/{fileId}", content, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(FilesApiTestHelpers.TestImageBytes, (await GetFileAsync(fileId)).Content);
@@ -306,7 +305,7 @@ public sealed class FilesApiIntegrationTests
             isSavedInDatabase: true,
             isPublic: true);
 
-        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Files/{fileId}");
+        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Files/{fileId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.False(await FileExistsInDatabaseAsync(fileId));
@@ -324,7 +323,7 @@ public sealed class FilesApiIntegrationTests
         var path = savedFile.AbsolutePath!;
         Assert.True(File.Exists(path));
 
-        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Files/{fileId}");
+        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Files/{fileId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.False(await FileExistsInDatabaseAsync(fileId));
@@ -336,15 +335,15 @@ public sealed class FilesApiIntegrationTests
     {
         var missingId = Guid.NewGuid();
 
-        using var downloadResponse = await _fixture.Client.GetAsync($"/api/v1/Files/{missingId}/download");
-        using var privateDownloadResponse = await _fixture.Client.GetAsync($"/internal/files/{missingId}/download");
-        using var privatePreviewResponse = await _fixture.Client.GetAsync($"/internal/files/{missingId}/preview");
+        using var downloadResponse = await _fixture.Client.GetAsync($"/api/v1/Files/{missingId}/download", TestContext.Current.CancellationToken);
+        using var privateDownloadResponse = await _fixture.Client.GetAsync($"/internal/files/{missingId}/download", TestContext.Current.CancellationToken);
+        using var privatePreviewResponse = await _fixture.Client.GetAsync($"/internal/files/{missingId}/preview", TestContext.Current.CancellationToken);
         using var updateContent = FilesApiTestHelpers.CreateUpdateContent(
             "Missing",
             isPublic: true,
             isSavedInDatabase: true);
-        using var updateResponse = await _fixture.Client.PutAsync($"/api/v1/Files/{missingId}", updateContent);
-        using var removeResponse = await _fixture.Client.DeleteAsync($"/api/v1/Files/{missingId}");
+        using var updateResponse = await _fixture.Client.PutAsync($"/api/v1/Files/{missingId}", updateContent, TestContext.Current.CancellationToken);
+        using var removeResponse = await _fixture.Client.DeleteAsync($"/api/v1/Files/{missingId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, downloadResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, privateDownloadResponse.StatusCode);
@@ -386,11 +385,11 @@ public sealed class FilesApiIntegrationTests
         foreach (var createRequest in protectedRequests)
         {
             using var anonymousRequest = createRequest("anonymous");
-            using var anonymousResponse = await _fixture.Client.SendAsync(anonymousRequest);
+            using var anonymousResponse = await _fixture.Client.SendAsync(anonymousRequest, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Unauthorized, anonymousResponse.StatusCode);
 
             using var userRequest = createRequest("user");
-            using var userResponse = await _fixture.Client.SendAsync(userRequest);
+            using var userResponse = await _fixture.Client.SendAsync(userRequest, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.Forbidden, userResponse.StatusCode);
         }
     }
@@ -413,14 +412,14 @@ public sealed class FilesApiIntegrationTests
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<FilesContext>();
-        return await dbContext.UploadedFiles.AsNoTracking().SingleAsync(file => file.Id == id);
+        return await dbContext.UploadedFiles.AsNoTracking().SingleAsync(file => file.Id == id, TestContext.Current.CancellationToken);
     }
 
     private async Task<bool> FileExistsInDatabaseAsync(Guid id)
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<FilesContext>();
-        return await dbContext.UploadedFiles.AnyAsync(file => file.Id == id);
+        return await dbContext.UploadedFiles.AnyAsync(file => file.Id == id, TestContext.Current.CancellationToken);
     }
 
     private static MultipartFormDataContent CreateUploadContent()

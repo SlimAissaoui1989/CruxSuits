@@ -1,9 +1,8 @@
 
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Shared.ServiceClients;
-using Microsoft.AspNetCore.Authentication;
+using CruxSuits.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -16,22 +15,19 @@ using Moq;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests;
 
-internal sealed class NaturalPersonBddApiFactory : WebApplicationFactory<PersonContext>
+internal sealed class NaturalPersonBddApiFactory() : TestApiFactory<PersonContext>(null, "person", "bdd")
 {
     internal string DatabaseName { get; } = $"PersonBddTests_{Guid.NewGuid():N}";
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureAuthentication(TestAuthenticationOptions options)
     {
-        builder.UseEnvironment("Testing");
+        options.UserName = "person-bdd-test";
+        options.ServiceScope = "person.api";
+    }
+
+    protected override void AfterConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Jwt:Authority"] = "https://identity.test.local",
-                ["Jwt:Audience"] = "cruxsuits-person-bdd-tests"
-            });
-        });
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IReferenceDatasClient>();
@@ -47,15 +43,6 @@ internal sealed class NaturalPersonBddApiFactory : WebApplicationFactory<PersonC
                 options.UseSqlServer(testConnectionString, sqlOptions => sqlOptions.UseCompatibilityLevel(120));
             });
 
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme = BddTestAuthenticationHandler.SchemeName;
-                    options.DefaultChallengeScheme = BddTestAuthenticationHandler.SchemeName;
-                    options.DefaultScheme = BddTestAuthenticationHandler.SchemeName;
-                })
-                .AddScheme<AuthenticationSchemeOptions, BddTestAuthenticationHandler>(
-                    BddTestAuthenticationHandler.SchemeName,
-                    _ => { });
         });
     }
 

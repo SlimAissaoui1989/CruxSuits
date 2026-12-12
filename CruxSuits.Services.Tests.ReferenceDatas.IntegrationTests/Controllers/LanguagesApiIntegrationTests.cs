@@ -15,20 +15,22 @@ using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
 
-[Collection(ReferenceDatasIntegrationCollection.Name)]
 public sealed class LanguagesApiIntegrationTests
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = null };
-    private readonly ReferenceDatasIntegrationFixture _fixture;
+    private readonly ReferenceDataServiceIntegrationFixture _fixture;
 
-    public LanguagesApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
+    public LanguagesApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture) => _fixture = fixture;
+    private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNamingPolicy = null };
 
     [Fact]
     public async Task GetAll_ReturnsSeededLanguages()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Languages");
+        await EnsureLanguageAsync("en", "English", "English", false);
+        await EnsureLanguageAsync("fr", "French", "Français", false);
+        await EnsureLanguageAsync("ar", "Arabic", "العربية", true);
+        using var response = await _fixture.Client.GetAsync("/api/v1/Languages", TestContext.Current.CancellationToken);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.OK,
             $"Expected GetAll to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
 
@@ -45,9 +47,10 @@ public sealed class LanguagesApiIntegrationTests
     [Fact]
     public async Task GetById_ReturnsSeededLanguageDetails()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Languages/ar");
+        await EnsureLanguageAsync("ar", "Arabic", "العربية", true);
+        using var response = await _fixture.Client.GetAsync("/api/v1/Languages/ar", TestContext.Current.CancellationToken);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.OK,
             $"Expected GetById to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
 
@@ -61,7 +64,7 @@ public sealed class LanguagesApiIntegrationTests
     [Fact]
     public async Task GetById_ReturnsNotFoundWhenLanguageDoesNotExist()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Languages/ZZ");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Languages/ZZ", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -80,9 +83,9 @@ public sealed class LanguagesApiIntegrationTests
         using var response = await _fixture.Client.PostAsJsonAsync(
             "/api/v1/Languages",
             request,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.Created,
             $"Expected Create to return 201 Created but received {(int)response.StatusCode}: {responseBody}");
         Assert.Contains("/api/v1/Languages/QX", response.Headers.Location?.ToString() ?? string.Empty, StringComparison.Ordinal);
@@ -91,9 +94,9 @@ public sealed class LanguagesApiIntegrationTests
         Assert.Equal("QX", createdJson.RootElement.GetProperty("Id").GetString());
         Assert.Equal("Test language", createdJson.RootElement.GetProperty("EnglishName").GetString());
 
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QX");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QX", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
-        using var languageJson = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync());
+        using var languageJson = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Test language", languageJson.RootElement.GetProperty("EnglishName").GetString());
         Assert.Equal("Test", languageJson.RootElement.GetProperty("NativeName").GetString());
         Assert.False(languageJson.RootElement.GetProperty("IsRightToLeft").GetBoolean());
@@ -114,10 +117,7 @@ public sealed class LanguagesApiIntegrationTests
             });
         });
 
-        using var client = factory.CreateClient(new()
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
+        using var client = _fixture.CreateClientWithTestEnvironment(factory);
 
         var cache = factory.Services.GetRequiredService<IDistributedCache>();
         var cacheKey = factory.Services.GetRequiredService<IOptions<LanguageCatalogCacheOptions>>().Value.RedisLanguageKey;
@@ -142,7 +142,7 @@ public sealed class LanguagesApiIntegrationTests
         using var createResponse = await client.PostAsJsonAsync(
             "/api/v1/Languages",
             createRequest,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Created, createResponse.StatusCode);
         var afterCreate = await ReadSharedSnapshotAsync();
@@ -158,17 +158,17 @@ public sealed class LanguagesApiIntegrationTests
         using var updateResponse = await client.PutAsJsonAsync(
             $"/api/v1/Languages/{languageId}",
             updateRequest,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
-        Assert.Empty(await updateResponse.Content.ReadAsStringAsync());
+        Assert.Empty(await updateResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var afterUpdate = await ReadSharedSnapshotAsync();
         Assert.Contains(afterUpdate!, language => language.Id == languageId
             && language.EnglishName == "Updated catalog language"
             && language.NativeName == "Updated catalog"
             && language.IsRightToLeft);
 
-        using var removeResponse = await client.DeleteAsync($"/api/v1/Languages/{languageId}");
+        using var removeResponse = await client.DeleteAsync($"/api/v1/Languages/{languageId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, removeResponse.StatusCode);
         var afterRemove = await ReadSharedSnapshotAsync();
@@ -178,6 +178,7 @@ public sealed class LanguagesApiIntegrationTests
     [Fact]
     public async Task Create_ReturnsConflictWhenLanguageIdAlreadyExists()
     {
+        await EnsureLanguageAsync("en", "English", "English", false);
         var request = new LanguageRequest
         {
             Id = "en",
@@ -189,7 +190,7 @@ public sealed class LanguagesApiIntegrationTests
         using var response = await _fixture.Client.PostAsJsonAsync(
             "/api/v1/Languages",
             request,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
     }
@@ -208,16 +209,16 @@ public sealed class LanguagesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Languages/QY",
             request,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
-        var responseBody = await response.Content.ReadAsStringAsync();
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.NoContent,
             $"Expected Update to return 204 No Content but received {(int)response.StatusCode}: {responseBody}");
         Assert.Empty(responseBody);
 
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QY");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QY", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, getResponse.StatusCode);
-        using var languageJson = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync());
+        using var languageJson = JsonDocument.Parse(await getResponse.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Equal("Updated language", languageJson.RootElement.GetProperty("EnglishName").GetString());
         Assert.Equal("Updated", languageJson.RootElement.GetProperty("NativeName").GetString());
         Assert.True(languageJson.RootElement.GetProperty("IsRightToLeft").GetBoolean());
@@ -236,7 +237,7 @@ public sealed class LanguagesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Languages/ZZ",
             request,
-            JsonOptions);
+            JsonOptions, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -246,22 +247,22 @@ public sealed class LanguagesApiIntegrationTests
     {
         await EnsureLanguageAsync("QZ", "Test language", "Test", isRightToLeft: false);
 
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Languages/QZ");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Languages/QZ", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QZ");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Languages/QZ", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
 
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        var deletedLanguage = await context.Languages.IgnoreQueryFilters().SingleAsync(language => language.Id == "QZ");
+        var deletedLanguage = await context.Languages.IgnoreQueryFilters().SingleAsync(language => language.Id == "QZ", TestContext.Current.CancellationToken);
         Assert.True(deletedLanguage.IsDeleted);
     }
 
     [Fact]
     public async Task Remove_ReturnsNotFoundWhenLanguageDoesNotExist()
     {
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Languages/ZZ");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Languages/ZZ", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

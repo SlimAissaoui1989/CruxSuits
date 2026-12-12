@@ -17,7 +17,7 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -362,8 +362,8 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
 
                     b.Property<string>("LanguageId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -3448,8 +3448,8 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
 
                     b.Property<string>("LanguageId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -11136,8 +11136,8 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
 
                     b.Property<string>("LanguageId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -14876,8 +14876,8 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
             modelBuilder.Entity("CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities.Language", b =>
                 {
                     b.Property<string>("Id")
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<DateTime>("CreatedDate")
                         .HasColumnType("datetime2");
@@ -17822,8 +17822,8 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
 
                     b.Property<string>("LanguageId")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
+                        .HasMaxLength(2)
+                        .HasColumnType("nvarchar(2)");
 
                     b.Property<string>("LocalityId")
                         .IsRequired()

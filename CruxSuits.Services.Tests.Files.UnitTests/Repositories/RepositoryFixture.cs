@@ -82,6 +82,7 @@ internal sealed class RepositoryFixture : IDisposable
 
     public static UploadedFile CreateEntity(byte[]? content, bool isPublic, bool isSavedInDatabase) => new()
     {
+        Id = Guid.NewGuid(),
         OriginalFileName = "photo.jpg",
         SystemFileName = "photo.jpg",
         Extension = ".jpg",

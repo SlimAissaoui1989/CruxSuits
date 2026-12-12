@@ -11,20 +11,20 @@ using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
 
-[Collection(ReferenceDatasIntegrationCollection.Name)]
 public sealed class CountryNamesApiIntegrationTests
 {
-    private readonly ReferenceDatasIntegrationFixture _fixture;
+    private readonly ReferenceDataServiceIntegrationFixture _fixture;
 
-    public CountryNamesApiIntegrationTests(ReferenceDatasIntegrationFixture fixture) => _fixture = fixture;
+    public CountryNamesApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture) => _fixture = fixture;
 
     [Fact]
     public async Task GetAll_ReturnsAllSeededTranslationsForCountry()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/US/names");
+        await EnsureUnitedStatesTranslationsExistAsync();
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/US/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         var names = json.RootElement.EnumerateArray().ToArray();
         Assert.Equal(3, names.Length);
         Assert.Contains(names, name =>
@@ -54,10 +54,11 @@ public sealed class CountryNamesApiIntegrationTests
         string name,
         string nationality)
     {
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/US/names/{languageId}");
+        await EnsureUnitedStatesTranslationsExistAsync();
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/US/names/{languageId}", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken  ));
         Assert.Equal(languageId, json.RootElement.GetProperty("LanguageId").GetString());
         Assert.Equal(languageName, json.RootElement.GetProperty("LanguageName").GetString());
         Assert.Equal(name, json.RootElement.GetProperty("Name").GetString());
@@ -67,7 +68,7 @@ public sealed class CountryNamesApiIntegrationTests
     [Fact]
     public async Task GetAll_ReturnsNotFoundWhenCountryDoesNotExist()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/XX/names");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/XX/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -77,10 +78,10 @@ public sealed class CountryNamesApiIntegrationTests
     {
         await EnsureCountryWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
         Assert.Empty(json.RootElement.EnumerateArray());
     }
 
@@ -89,7 +90,7 @@ public sealed class CountryNamesApiIntegrationTests
     {
         await EnsureCountryWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names/fr");
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names/fr", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -107,14 +108,14 @@ public sealed class CountryNamesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Countries/QJ/names/en",
             request,
-            new JsonSerializerOptions { PropertyNamingPolicy = null });
+            new JsonSerializerOptions { PropertyNamingPolicy = null }, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        Assert.Empty(await response.Content.ReadAsStringAsync());
+        Assert.Empty(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
 
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        var updated = await context.CountryNames.SingleAsync(name => name.CountryId == "QJ" && name.LanguageId == "en");
+        var updated = await context.CountryNames.SingleAsync(name => name.CountryId == "QJ" && name.LanguageId == "en", TestContext.Current.CancellationToken);
         Assert.Equal("QJ", updated.CountryId);
         Assert.Equal("en", updated.LanguageId);
         Assert.Equal(request.Name, updated.Name);
@@ -134,7 +135,7 @@ public sealed class CountryNamesApiIntegrationTests
         using var response = await _fixture.Client.PutAsJsonAsync(
             "/api/v1/Countries/QJ/names/en",
             request,
-            new JsonSerializerOptions { PropertyNamingPolicy = null });
+            new JsonSerializerOptions { PropertyNamingPolicy = null }, TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -144,10 +145,10 @@ public sealed class CountryNamesApiIntegrationTests
     {
         await EnsureCountryTranslationExistsAsync();
 
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/QJ/names/en");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/QJ/names/en", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names/en");
+        using var getResponse = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names/en", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
     }
 
@@ -156,7 +157,7 @@ public sealed class CountryNamesApiIntegrationTests
     {
         await EnsureCountryWithoutTranslationsExistsAsync();
 
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/QJ/names/en");
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/QJ/names/en", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -173,14 +174,30 @@ public sealed class CountryNamesApiIntegrationTests
             Name = "Testland",
             Nationality = "Tester"
         });
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task EnsureUnitedStatesTranslationsExistAsync()
+    {
+        await using var scope = _fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        var values = new[]
+        {
+            ("en", "United States", "American"),
+            ("fr", "États-Unis", "Américain"),
+            ("ar", "الولايات المتحدة", "أمريكي")
+        };
+        foreach (var (language, name, nationality) in values)
+            if (!await context.CountryNames.AnyAsync(row => row.CountryId == "US" && row.LanguageId == language, TestContext.Current.CancellationToken))
+                context.CountryNames.Add(new() { CountryId = "US", LanguageId = language, Name = name, Nationality = nationality });
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
     private async Task EnsureCountryWithoutTranslationsExistsAsync()
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
-        if (!await context.Countries.AnyAsync(country => country.Id == "QJ"))
+        if (!await context.Countries.AnyAsync(country => country.Id == "QJ", TestContext.Current.CancellationToken))
         {
             context.Countries.Add(new Country
             {
@@ -191,8 +208,8 @@ public sealed class CountryNamesApiIntegrationTests
             });
         }
 
-        var translations = await context.CountryNames.Where(name => name.CountryId == "QJ").ToListAsync();
+        var translations = await context.CountryNames.Where(name => name.CountryId == "QJ").ToListAsync(TestContext.Current.CancellationToken);
         context.CountryNames.RemoveRange(translations);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 }

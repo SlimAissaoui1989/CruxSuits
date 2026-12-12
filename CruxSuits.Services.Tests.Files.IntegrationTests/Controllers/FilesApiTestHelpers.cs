@@ -1,3 +1,4 @@
+using CruxSuits.Tests.Shared;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -31,8 +32,8 @@ internal static class FilesApiTestHelpers
         if (description is not null)
             multipart.Add(new StringContent(description), "Description");
 
-        using var response = await client.PostAsync("/api/v1/Files", multipart);
-        var responseBody = await response.Content.ReadAsStringAsync();
+        using var response = await client.PostAsync("/api/v1/Files", multipart, TestContext.Current.CancellationToken);
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(
             response.StatusCode == HttpStatusCode.Created,
             $"Expected upload to return 201 Created but received {(int)response.StatusCode}: {responseBody}");
@@ -51,7 +52,7 @@ internal static class FilesApiTestHelpers
         if (authenticationMode is not null)
         {
             request.Headers.Add(
-                IntegrationTestAuthenticationHandler.AuthenticationModeHeader,
+                TestAuthenticationHandler.AuthenticationModeHeader,
                 authenticationMode);
         }
 
