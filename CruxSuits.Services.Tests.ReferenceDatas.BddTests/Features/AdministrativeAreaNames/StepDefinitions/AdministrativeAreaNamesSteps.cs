@@ -1,4 +1,4 @@
-using System.Text.Json;
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +18,6 @@ public sealed partial class AdministrativeAreaNamesSteps
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
     private readonly List<ExpectedAdministrativeAreaName> _expectedNames = [];
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [BeforeScenario("administrative_area_names_listing", "administrative_area_name_details", "administrative_area_name_deletion", "administrative_area_name_creation", "administrative_area_name_update")]
     public async Task StartApi()
@@ -49,11 +48,6 @@ public sealed partial class AdministrativeAreaNamesSteps
 
     private static string NamesUrl(string administrativeAreaId) =>
         $"/api/v1/Countries/{administrativeAreaId[..2]}/AdministrativeAreas/{administrativeAreaId[3..]}/names";
-
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
 
     private sealed record ExpectedAdministrativeAreaName(string LanguageId, string Name);
 }

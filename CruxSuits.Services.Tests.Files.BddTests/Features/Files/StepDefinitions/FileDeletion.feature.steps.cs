@@ -1,4 +1,5 @@
 using System.Net;
+using CruxSuits.Tests.Shared;
 using Reqnroll;
 using Xunit;
 
@@ -7,7 +8,8 @@ namespace CruxSuits.Services.Tests.Files.BddTests.Features.Files.StepDefinitions
 public sealed partial class FilesControllerSteps
 {
     [When("an authorized service deletes the file")]
-    public Task WhenAuthorizedServiceDeletesFile() => SendAsync(HttpMethod.Delete, $"/api/v1/Files/{_fileId}");
+    public Task WhenAuthorizedServiceDeletesFile() =>
+        SendAsync(HttpMethod.Delete, $"/api/v1/Files/{_fileId}", TestAuthenticationMode.Service);
 
     [Then("the delete response status is (\\d+)")]
     public void ThenDeleteResponseStatusIs(int statusCode) => AssertStatus(statusCode);
@@ -16,7 +18,7 @@ public sealed partial class FilesControllerSteps
     public async Task ThenFileCanNoLongerBeDownloaded()
     {
         if (_isPublic)
-            await PublicDownloadAsync(anonymous: true);
+            await PublicDownloadAsync();
         else
             await InternalDownloadAsync();
         Assert.Equal(HttpStatusCode.NotFound, _response!.StatusCode);

@@ -5,7 +5,7 @@ Feature: Currency deletion
 
   # Assumptions: deletion returns HTTP 204, and a deleted currency is no longer available through the detail operation.
   Scenario: Delete a currency
-    Given the test currency "QXZ" exists with numeric code "996"
+    Given the test currency "QXZ" exists with numeric code "993"
     When the client deletes currency "QXZ"
     Then the currency API response status is 204
     And the deleted currency can no longer be retrieved

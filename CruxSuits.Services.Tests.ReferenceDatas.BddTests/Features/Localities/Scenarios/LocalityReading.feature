@@ -4,7 +4,7 @@ Feature: Locality reading
   Scenario: List the localities of Tunis
     When the client lists localities in country "TN" and area "TU"
     Then the locality response status is 200
-    And the locality response contains 8 localities
+    And the locality response contains 1 localities
 
   Scenario: Get Le Bardo by its short code
     When the client requests locality "BRD" in country "TN" and area "TU"

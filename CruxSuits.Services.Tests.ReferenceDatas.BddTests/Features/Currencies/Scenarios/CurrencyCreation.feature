@@ -5,7 +5,7 @@ Feature: Currency creation
 
   # Assumptions: the API accepts these fields, returns HTTP 201, and the created currency is available through the detail operation.
   Scenario: Create a currency
-    When the client creates currency "QXZ" with numeric code "996", symbol "¤", decimal separator "." and minor unit 2
+    When the client creates currency "XXX" with numeric code "996", symbol "¤", decimal separator "." and minor unit 2
     Then the currency API response status is 201
     And the created currency can be retrieved with numeric code "996"
 

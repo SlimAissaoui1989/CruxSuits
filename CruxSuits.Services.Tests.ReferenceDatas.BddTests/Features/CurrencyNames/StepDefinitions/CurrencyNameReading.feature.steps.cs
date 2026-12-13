@@ -1,11 +1,13 @@
 using System.Net;
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CurrencyName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Xunit;
+using System.Text.Json;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.CurrencyNames.StepDefinitions;
 
@@ -70,13 +72,13 @@ public sealed partial class CurrencyNamesSteps
     [When("the client requests all names for currency \"(.*)\"")]
     public async Task WhenClientRequestsAllNamesForCurrency(string currencyId)
     {
-        _response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}/names");
+        _response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}/names", TestAuthenticationMode.User);
     }
 
     [When("the client requests the name for currency \"(.*)\" and language \"(.*)\"")]
     public async Task WhenClientRequestsCurrencyName(string currencyId, string languageId)
     {
-        _response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}/names/{languageId}");
+        _response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}/names/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the response status is (.*)")]
@@ -90,18 +92,18 @@ public sealed partial class CurrencyNamesSteps
     [Then("the response contains (.*) currency names")]
     public async Task ThenResponseContainsCurrencyNames(int expectedCount)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedCount, json.RootElement.GetArrayLength());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var names = JsonSerializer.Deserialize<List<CurrencyNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedCount, names!.Count);
     }
 
     [Then("each currency name contains its language and name")]
     public async Task ThenEachCurrencyNameContainsLanguageAndName()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var returnedNames = json.RootElement.EnumerateArray()
-            .Select(name => new ExpectedCurrencyName(
-                GetString(name, "LanguageId"),
-                GetString(name, "Name")))
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var names = JsonSerializer.Deserialize<List<CurrencyNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        var returnedNames = names!
+            .Select(name => new ExpectedCurrencyName(name.LanguageId, name.Name))
             .ToArray();
 
         foreach (var expectedName in _expectedNames)
@@ -111,7 +113,8 @@ public sealed partial class CurrencyNamesSteps
     [Then("the response contains the expected name \"(.*)\"")]
     public async Task ThenResponseContainsExpectedCurrencyName(string expectedName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedName, GetString(json.RootElement, "Name"));
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expectedName,
+            JsonSerializer.Deserialize<CurrencyNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 }

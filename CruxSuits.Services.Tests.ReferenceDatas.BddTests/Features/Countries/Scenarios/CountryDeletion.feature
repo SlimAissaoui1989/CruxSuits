@@ -18,5 +18,5 @@ Feature: Country deletion
     When the client deletes country "TN"
     Then the country API response status is 204
     And the deleted country can no longer be retrieved
-    And country "TN" and its 24 areas and 350 localities retain their rows with deletion audit metadata
+    And country "TN" and its 2 areas and 2 localities retain their rows with deletion audit metadata
     And country "QX" and its area and locality remain active

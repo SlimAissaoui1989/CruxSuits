@@ -1,5 +1,7 @@
-using System.Net;
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.Extensions.DependencyInjection;
@@ -58,33 +60,37 @@ public sealed partial class CountriesControllerSteps
     [Then("the country list contains country \"(.*)\" named \"(.*)\" with alpha-3 code \"(.*)\" and numeric code \"(.*)\"")]
     public async Task ThenCountryListContainsCountry(string countryId, string name, string alpha3Code, string numericCode)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var country = json.RootElement.EnumerateArray()
-            .Single(item => GetString(item, "Id") == countryId);
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var countries = JsonSerializer.Deserialize<List<CountryResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.NotNull(countries);
+        var country = Assert.Single(countries, item => item.Id == countryId);
 
-        Assert.Equal(name, GetString(country, "Name"));
-        Assert.Equal(alpha3Code, GetString(country, "Alpha3Code"));
-        Assert.Equal(numericCode, GetString(country, "NumericCode"));
+        Assert.Equal(name, country.Name);
+        Assert.Equal(alpha3Code, country.Alpha3Code);
+        Assert.Equal(numericCode, country.NumericCode);
     }
 
     [Then("the phone-code options contain country \"(.*)\" named \"(.*)\" with phone code \"(.*)\"")]
     public async Task ThenPhoneCodeOptionsContainCountry(string countryId, string name, string phoneCode)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var country = json.RootElement.EnumerateArray()
-            .Single(item => GetString(item, "Id") == countryId);
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var countries = JsonSerializer.Deserialize<List<CountryPhoneCodeResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.NotNull(countries);
+        var country = Assert.Single(countries, item => item.Id == countryId);
 
-        Assert.Equal(name, GetString(country, "Name"));
-        Assert.Equal(phoneCode, GetString(country, "PhoneCode"));
+        Assert.Equal(name, country.Name);
+        Assert.Equal(phoneCode, country.PhoneCode);
     }
 
     [Then("the country details contain id \"(.*)\", alpha-3 code \"(.*)\", numeric code \"(.*)\" and currency \"(.*)\"")]
     public async Task ThenCountryDetailsContainExpectedFields(string countryId, string alpha3Code, string numericCode, string currencyId)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(countryId, GetString(json.RootElement, "Id"));
-        Assert.Equal(alpha3Code, GetString(json.RootElement, "Alpha3Code"));
-        Assert.Equal(numericCode, GetString(json.RootElement, "NumericCode"));
-        Assert.Equal(currencyId, GetString(json.RootElement, "CurrencyId"));
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var country = JsonSerializer.Deserialize<CountryDetailsResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.NotNull(country);
+        Assert.Equal(countryId, country.Id);
+        Assert.Equal(alpha3Code, country.Alpha3Code);
+        Assert.Equal(numericCode, country.NumericCode);
+        Assert.Equal(currencyId, country.CurrencyId);
     }
 }

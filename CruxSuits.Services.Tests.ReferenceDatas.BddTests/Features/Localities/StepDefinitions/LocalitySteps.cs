@@ -1,3 +1,5 @@
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 using Reqnroll;
 using Xunit;
 
@@ -9,6 +11,7 @@ public sealed partial class LocalitySteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
+
     [BeforeScenario("localities")]
     public async Task StartApi()
     {

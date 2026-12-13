@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.LocalityName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,10 +36,10 @@ public sealed partial class LocalityNamesSteps
     {
         var row = updates.Rows.Single();
         _expectedUpdatedName = row["Name"];
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"{NamesUrl(_updateLocalityId)}/{_updateLanguageId}",
             new { Name = _expectedUpdatedName },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client updates the translation for locality \"(.*)\" and language \"(.*)\"")]
@@ -46,20 +47,21 @@ public sealed partial class LocalityNamesSteps
     {
         _updateLocalityId = localityId;
         _updateLanguageId = languageId;
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"{NamesUrl(localityId)}/{languageId}",
             new { Name = "Updated name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [Then("the updated locality name can be retrieved")]
     public async Task ThenUpdatedLocalityNameCanBeRetrieved()
     {
         Assert.Empty(await _response!.Content.ReadAsStringAsync());
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl(_updateLocalityId)}/{_updateLanguageId}");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl(_updateLocalityId)}/{_updateLanguageId}", TestAuthenticationMode.User);
         response.EnsureSuccessStatusCode();
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(_expectedUpdatedName,
+            JsonSerializer.Deserialize<LocalityNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 
     [Then("the locality and language remain unchanged")]

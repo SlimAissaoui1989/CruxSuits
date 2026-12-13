@@ -75,16 +75,16 @@ public sealed partial class CountriesControllerSteps
     }
 
     [When("the client deletes country \"(.*)\"")]
-    public Task WhenClientDeletesCountry(string countryId)
+    public async Task WhenClientDeletesCountry(string countryId)
     {
         _deletedCountryId = countryId;
-        return SendAsync(HttpMethod.Delete, $"/api/v1/Countries/{countryId}");
+        _response = await _fixture.Client.DeleteAsync($"/api/v1/Countries/{countryId}", TestAuthenticationMode.User);
     }
 
     [Then("the deleted country can no longer be retrieved")]
     public async Task ThenDeletedCountryCanNoLongerBeRetrieved()
     {
-        using var detailsResponse = await _fixture.Client.GetAsync($"/api/v1/Countries/{_deletedCountryId}");
+        using var detailsResponse = await _fixture.Client.GetAsync($"/api/v1/Countries/{_deletedCountryId}", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, detailsResponse.StatusCode);
     }
 }

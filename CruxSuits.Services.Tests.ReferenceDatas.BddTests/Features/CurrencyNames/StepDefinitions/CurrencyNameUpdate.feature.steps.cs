@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CurrencyName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,10 +36,10 @@ public sealed partial class CurrencyNamesSteps
     {
         var row = updates.Rows.Single();
         _expectedUpdatedName = row["Name"];
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"/api/v1/Currencies/{_updateCurrencyId}/names/{_updateLanguageId}",
             new { Name = _expectedUpdatedName },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client updates the translation for currency \"(.*)\" and language \"(.*)\"")]
@@ -46,20 +47,21 @@ public sealed partial class CurrencyNamesSteps
     {
         _updateCurrencyId = currencyId;
         _updateLanguageId = languageId;
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"/api/v1/Currencies/{currencyId}/names/{languageId}",
             new { Name = "Updated name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [Then("the updated currency name can be retrieved")]
     public async Task ThenUpdatedCurrencyNameCanBeRetrieved()
     {
         Assert.Empty(await _response!.Content.ReadAsStringAsync());
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{_updateCurrencyId}/names/{_updateLanguageId}");
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{_updateCurrencyId}/names/{_updateLanguageId}", TestAuthenticationMode.User);
         response.EnsureSuccessStatusCode();
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(_expectedUpdatedName,
+            JsonSerializer.Deserialize<CurrencyNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 
     [Then("the currency and language remain unchanged")]

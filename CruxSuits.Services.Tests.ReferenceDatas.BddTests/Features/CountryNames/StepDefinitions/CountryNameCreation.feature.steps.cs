@@ -1,5 +1,5 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using Microsoft.EntityFrameworkCore;
@@ -43,37 +43,37 @@ public sealed partial class CountryNamesSteps
     [When("the client creates a country name \"(.*)\" with nationality \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesCountryName(string name, string nationality, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             "/api/v1/Countries/US/names",
             new CountryNameRequest { LanguageId = languageId, Name = name, Nationality = nationality },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates another translation for country \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesDuplicateTranslation(string countryId, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             $"/api/v1/Countries/{countryId}/names",
             new CountryNameRequest { LanguageId = languageId, Name = "Duplicate", Nationality = "Duplicate" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for country \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForCountry(string countryId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             $"/api/v1/Countries/{countryId}/names",
             new CountryNameRequest { LanguageId = "en", Name = "Test name", Nationality = "Test nationality" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for language \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForLanguage(string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             "/api/v1/Countries/US/names",
             new CountryNameRequest { LanguageId = languageId, Name = "Test name", Nationality = "Test nationality" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a country name with a (.*) \"(.*)\"")]
@@ -86,7 +86,7 @@ public sealed partial class CountryNamesSteps
             Name = field == "name" ? invalidValue : "Valid name",
             Nationality = field == "nationality" ? invalidValue : "Valid nationality"
         };
-        _response = await _fixture.Client.PostAsJsonAsync("/api/v1/Countries/US/names", request, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync("/api/v1/Countries/US/names", request, TestAuthenticationMode.User);
     }
 
     [Then("the country name is stored for country \"(.*)\" and language \"(.*)\"")]
@@ -101,14 +101,16 @@ public sealed partial class CountryNamesSteps
     [Then("the stored name is \"(.*)\"")]
     public async Task ThenStoredNameIs(string expectedName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedName, json.RootElement.GetProperty("Name").GetString());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expectedName,
+            JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 
     [Then("the stored nationality is \"(.*)\"")]
     public async Task ThenStoredNationalityIs(string expectedNationality)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedNationality, json.RootElement.GetProperty("Nationality").GetString());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expectedNationality,
+            JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web)!.Nationality);
     }
 }

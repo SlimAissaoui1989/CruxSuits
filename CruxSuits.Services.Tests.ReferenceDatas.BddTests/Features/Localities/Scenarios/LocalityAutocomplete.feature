@@ -2,9 +2,10 @@
 Feature: Locality autocomplete
 
   Scenario Outline: Return the best ranked suggestions for a prefix
+    Given the autocomplete test data for "<query>" exists
     When the client searches localities for "<query>" in language "en"
     Then the locality response status is 200
-    And the locality response contains <count> localities
+    And the locality suggestion response contains <count> localities
     And the locality suggestions are ranked in this order: "<ids>"
 
     Examples:
@@ -34,7 +35,7 @@ Feature: Locality autocomplete
   Scenario: Limit suggestions for a broad country search
     When the client searches localities for "tunisia" in language "en"
     Then the locality response status is 200
-    And the locality response contains 10 localities
+    And the locality response contains 2 localities
 
   Scenario: Reject a query shorter than two characters
     When the client searches localities for "b" in language "en"

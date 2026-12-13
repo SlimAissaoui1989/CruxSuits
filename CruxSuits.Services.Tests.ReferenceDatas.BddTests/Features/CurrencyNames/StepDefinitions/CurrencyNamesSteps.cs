@@ -1,4 +1,4 @@
-using System.Text.Json;
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +18,6 @@ public sealed partial class CurrencyNamesSteps
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
     private readonly List<ExpectedCurrencyName> _expectedNames = [];
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [BeforeScenario("currency_names_listing", "currency_name_details", "currency_name_deletion", "currency_name_creation", "currency_name_update")]
     public async Task StartApi()
@@ -46,11 +45,6 @@ public sealed partial class CurrencyNamesSteps
         Assert.Contains(secondLanguageId, supportedLanguageIds);
         Assert.Contains(thirdLanguageId, supportedLanguageIds);
     }
-
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
 
     private sealed record ExpectedCurrencyName(string LanguageId, string Name);
 }

@@ -1,5 +1,7 @@
-using System.Net;
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,8 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.CountryNames
 
 public sealed partial class CountryNamesSteps
 {
+    List<CountryNameResponse>? _names;
+
     [Given("country \"(.*)\" does not exist")]
     public async Task GivenCountryDoesNotExist(string countryId)
     {
@@ -73,13 +77,13 @@ public sealed partial class CountryNamesSteps
     [When("the client requests all names for country \"(.*)\"")]
     public async Task WhenClientRequestsAllNamesForCountry(string countryId)
     {
-        _response = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}/names");
+        _response = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}/names", TestAuthenticationMode.User);
     }
 
     [When("the client requests the name for country \"(.*)\" and language \"(.*)\"")]
     public async Task WhenClientRequestsCountryName(string countryId, string languageId)
     {
-        _response = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}/names/{languageId}");
+        _response = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}/names/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the response status is (.*)")]
@@ -93,19 +97,16 @@ public sealed partial class CountryNamesSteps
     [Then("the response contains (.*) country names")]
     public async Task ThenResponseContainsCountryNames(int expectedCount)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedCount, json.RootElement.GetArrayLength());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        _names = JsonSerializer.Deserialize<List<CountryNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedCount, _names!.Count);
     }
 
     [Then("each country name contains its language, name and nationality")]
     public async Task ThenEachCountryNameContainsLanguageNameAndNationality()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var returnedNames = json.RootElement.EnumerateArray()
-            .Select(name => new ExpectedCountryName(
-                GetString(name, "LanguageId"),
-                GetString(name, "Name"),
-                GetString(name, "Nationality")))
+        var returnedNames = _names!
+            .Select(name => new ExpectedCountryName(name.LanguageId, name.Name, name.Nationality))
             .ToArray();
 
         foreach (var expectedName in _expectedNames)
@@ -115,8 +116,9 @@ public sealed partial class CountryNamesSteps
     [Then("the response contains the expected name \"(.*)\" and nationality \"(.*)\"")]
     public async Task ThenResponseContainsExpectedCountryName(string expectedName, string expectedNationality)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedName, GetString(json.RootElement, "Name"));
-        Assert.Equal(expectedNationality, GetString(json.RootElement, "Nationality"));
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var countryName = JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedName, countryName!.Name);
+        Assert.Equal(expectedNationality, countryName.Nationality);
     }
 }

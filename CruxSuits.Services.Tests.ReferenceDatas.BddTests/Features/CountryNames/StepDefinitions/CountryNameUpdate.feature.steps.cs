@@ -1,5 +1,5 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using Microsoft.EntityFrameworkCore;
@@ -39,10 +39,10 @@ public sealed partial class CountryNamesSteps
         var row = updates.Rows.Single();
         _expectedUpdatedName = row["Name"];
         _expectedUpdatedNationality = row["Nationality"];
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"/api/v1/Countries/{_updateCountryId}/names/{_updateLanguageId}",
             new CountryNameUpdateRequest { Name = _expectedUpdatedName, Nationality = _expectedUpdatedNationality },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client updates the translation for country \"(.*)\" and language \"(.*)\"")]
@@ -50,21 +50,22 @@ public sealed partial class CountryNamesSteps
     {
         _updateCountryId = countryId;
         _updateLanguageId = languageId;
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"/api/v1/Countries/{countryId}/names/{languageId}",
             new CountryNameUpdateRequest { Name = "Updated name", Nationality = "Updated nationality" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [Then("the updated country name and nationality can be retrieved")]
     public async Task ThenUpdatedCountryNameAndNationalityCanBeRetrieved()
     {
         Assert.Empty(await _response!.Content.ReadAsStringAsync());
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{_updateCountryId}/names/{_updateLanguageId}");
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{_updateCountryId}/names/{_updateLanguageId}", TestAuthenticationMode.User);
         response.EnsureSuccessStatusCode();
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
-        Assert.Equal(_expectedUpdatedNationality, json.RootElement.GetProperty("Nationality").GetString());
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var name = JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(_expectedUpdatedName, name!.Name);
+        Assert.Equal(_expectedUpdatedNationality, name.Nationality);
     }
 
     [Then("the country and language remain unchanged")]

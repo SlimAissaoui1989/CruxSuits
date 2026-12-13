@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Reqnroll;
 using System.Net.Http.Json;
+using CruxSuits.Tests.Shared;
 using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.AdministrativeAreas.StepDefinitions;
@@ -10,10 +12,15 @@ public sealed partial class AdministrativeAreaSteps
     public async Task WhenClientChecksWhetherAdministrativeAreaExists(string id)
     {
         _response?.Dispose();
-        _response = await _fixture.Client.GetAsync($"/api/v1/AdministrativeAreas/{id}/exists");
+        _response = await _fixture.Client.GetAsync(
+            $"/api/v1/AdministrativeAreas/{id}/exists",
+            TestAuthenticationMode.Service);
     }
 
     [Then("the administrative area existence result is (true|false)")]
-    public async Task ThenAdministrativeAreaExistenceResultIs(bool expected) =>
-        Assert.Equal(expected, await _response!.Content.ReadFromJsonAsync<bool>());
+    public async Task ThenAdministrativeAreaExistenceResultIs(bool expected)
+    {
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expected, JsonSerializer.Deserialize<bool>(responseBody, JsonSerializerOptions.Web));
+    }
 }

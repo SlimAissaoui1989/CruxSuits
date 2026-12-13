@@ -1,6 +1,8 @@
+using System.Text.Json;
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeArea;
 using Reqnroll;
 using Xunit;
 
@@ -12,7 +14,6 @@ public sealed partial class AdministrativeAreaSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [BeforeScenario("administrative_areas")]
     public async Task StartApi()
@@ -31,19 +32,19 @@ public sealed partial class AdministrativeAreaSteps
 
     [When("the client creates administrative area \"([^\"]*)\" in country \"([^\"]*)\"")]
     public async Task WhenClientCreatesArea(string code, string countryId) =>
-        _response = await _fixture.Client.PostAsJsonAsync(AreasUrl(countryId), new { Code = code }, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync(AreasUrl(countryId), new { Code = code }, TestAuthenticationMode.User);
 
     [When("the client lists administrative areas in country \"([^\"]*)\"")]
     public async Task WhenClientListsAreas(string countryId) =>
-        _response = await _fixture.Client.GetAsync(AreasUrl(countryId));
+        _response = await _fixture.Client.GetAsync(AreasUrl(countryId), TestAuthenticationMode.User);
 
     [When("the client requests administrative area \"([^\"]*)\" in country \"([^\"]*)\"")]
     public async Task WhenClientRequestsArea(string code, string countryId) =>
-        _response = await _fixture.Client.GetAsync($"{AreasUrl(countryId)}/{code}");
+        _response = await _fixture.Client.GetAsync($"{AreasUrl(countryId)}/{code}", TestAuthenticationMode.User);
 
     [When("the client deletes administrative area \"([^\"]*)\" in country \"([^\"]*)\"")]
     public async Task WhenClientDeletesArea(string code, string countryId) =>
-        _response = await _fixture.Client.DeleteAsync($"{AreasUrl(countryId)}/{code}");
+        _response = await _fixture.Client.DeleteAsync($"{AreasUrl(countryId)}/{code}", TestAuthenticationMode.User);
 
     [Then("the administrative area response status is (.*)")]
     public async Task ThenResponseStatusIs(int status)
@@ -64,22 +65,24 @@ public sealed partial class AdministrativeAreaSteps
     [Then("the administrative area response identifies \"([^\"]*)\" with code \"([^\"]*)\"")]
     public async Task ThenResponseIdentifiesArea(string id, string code)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(id, json.RootElement.GetProperty("Id").GetString());
-        Assert.Equal(code, json.RootElement.GetProperty("Code").GetString());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var area = JsonSerializer.Deserialize<AdministrativeAreaResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(id, area!.Id);
+        Assert.Equal(code, area.Code);
     }
 
     [Then("the administrative area response contains (.*) areas")]
     public async Task ThenResponseContainsAreas(int count)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(count, json.RootElement.GetArrayLength());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var areas = JsonSerializer.Deserialize<List<AdministrativeAreaResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(count, areas!.Count);
     }
 
     [Then("administrative area \"([^\"]*)\" in country \"([^\"]*)\" can no longer be retrieved")]
     public async Task ThenAreaCannotBeRetrieved(string code, string countryId)
     {
-        using var response = await _fixture.Client.GetAsync($"{AreasUrl(countryId)}/{code}");
+        using var response = await _fixture.Client.GetAsync($"{AreasUrl(countryId)}/{code}", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 

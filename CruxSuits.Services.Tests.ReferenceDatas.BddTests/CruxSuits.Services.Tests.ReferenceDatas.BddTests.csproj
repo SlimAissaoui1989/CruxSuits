@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\CruxSuits.Tests.Shared\CruxSuits.Tests.Shared.csproj" />
     <ProjectReference Include="..\CruxSuits.Services.ReferenceDatas\CruxSuits.Services.ReferenceDatas.csproj" />
   </ItemGroup>

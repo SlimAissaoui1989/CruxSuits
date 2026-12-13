@@ -42,37 +42,37 @@ public sealed partial class LocalityNamesSteps
     [When("the client creates a locality name \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesLocalityName(string name, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl("TN-TU-BRD"),
             new { LanguageId = languageId, Name = name },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates another translation for locality \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesDuplicateTranslation(string localityId, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl(localityId),
             new { LanguageId = languageId, Name = "Duplicate" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for locality \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForLocality(string localityId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl(localityId),
             new { LanguageId = "en", Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for language \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForLanguage(string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl("TN-TU-BRD"),
             new { LanguageId = languageId, Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a locality name with a (.*) name")]
@@ -84,7 +84,7 @@ public sealed partial class LocalityNamesSteps
             LanguageId = "en",
             Name = invalidValue
         };
-        _response = await _fixture.Client.PostAsJsonAsync(NamesUrl("TN-TU-BRD"), request, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync(NamesUrl("TN-TU-BRD"), request, TestAuthenticationMode.User);
     }
 
     private LocalityName? _storedName;

@@ -1,3 +1,5 @@
+using System.Net.Http.Json;
+using CruxSuits.Tests.Shared;
 using Reqnroll;
 using Xunit;
 
@@ -11,6 +13,14 @@ public sealed partial class FilesControllerSteps
     [When("a client with \"(.*)\" credentials performs the protected operation \"(.*)\"")]
     public Task WhenClientWithCredentialsPerformsOperation(string credential, string operation)
     {
+        var authenticationMode = credential switch
+        {
+            "anonymous" => TestAuthenticationMode.Anonymous,
+            "user" => TestAuthenticationMode.User,
+            "service" => TestAuthenticationMode.Service,
+            _ => throw new ArgumentOutOfRangeException(nameof(credential), credential, "Unknown credentials.")
+        };
+
         var method = operation switch
         {
             "upload" => HttpMethod.Post,
@@ -30,10 +40,15 @@ public sealed partial class FilesControllerSteps
         HttpContent? content = operation switch
         {
             "upload" => CreateUploadContent("auth-check.jpg", TestImageBytes, true, true),
-            "update" => CreateUpdateContent(_description, _isPublic, _isSavedInDatabase),
+            "update" => JsonContent.Create(new
+            {
+                Description = _description,
+                IsPublic = _isPublic,
+                IsSavedInDatabase = _isSavedInDatabase
+            }),
             _ => null
         };
-        return SendWithAuthenticationAsync(method, uri, credential, content);
+        return SendAsync(method, uri, authenticationMode, content);
     }
 
     [Then("the response status is (\\d+)")]

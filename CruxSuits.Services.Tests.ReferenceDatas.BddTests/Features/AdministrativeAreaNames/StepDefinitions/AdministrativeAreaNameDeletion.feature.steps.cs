@@ -44,14 +44,14 @@ public sealed partial class AdministrativeAreaNamesSteps
     {
         _deletionAdministrativeAreaId = administrativeAreaId;
         _deletionLanguageId = languageId;
-        _response = await _fixture.Client.DeleteAsync($"{NamesUrl(administrativeAreaId)}/{languageId}");
+        _response = await _fixture.Client.DeleteAsync($"{NamesUrl(administrativeAreaId)}/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the translation no longer exists")]
     public async Task ThenTranslationNoLongerExists()
     {
         using var response = await _fixture.Client.GetAsync(
-            $"{NamesUrl(_deletionAdministrativeAreaId)}/{_deletionLanguageId}");
+            $"{NamesUrl(_deletionAdministrativeAreaId)}/{_deletionLanguageId}", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
