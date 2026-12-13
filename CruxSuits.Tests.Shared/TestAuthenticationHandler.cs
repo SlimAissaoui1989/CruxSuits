@@ -13,43 +13,65 @@ public sealed class TestAuthenticationHandler(
 {
     public const string SchemeName = "Test";
     public const string AuthenticationModeHeader = "X-Test-Auth";
-    public const string UserTokenHeader = "X-Test-User-Token";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        var mode = Request.Headers[AuthenticationModeHeader].ToString();
-        if (string.Equals(mode, "anonymous", StringComparison.OrdinalIgnoreCase))
+        var mode = GetAuthenticationMode();
+        if (mode == TestAuthenticationMode.Anonymous)
             return Task.FromResult(AuthenticateResult.NoResult());
 
+        var claims = CreateClaims(mode);
+        var identity = new ClaimsIdentity(claims, Scheme.Name);
+        var principal = new ClaimsPrincipal(identity);
+        var ticket = new AuthenticationTicket(principal, Scheme.Name);
+
+        return Task.FromResult(AuthenticateResult.Success(ticket));
+    }
+
+    // Reads the requested mode, preserving the legacy user header and default server mode.
+    private TestAuthenticationMode GetAuthenticationMode()
+    {
+        var mode = Request.Headers[AuthenticationModeHeader].ToString().ToLowerInvariant();
+
+        switch (mode.ToLowerInvariant())
+        {
+            case "anonymous":
+                return TestAuthenticationMode.Anonymous;
+            case "user":
+                return TestAuthenticationMode.User;
+            case "service":
+                return TestAuthenticationMode.Service;
+            default:
+                return TestAuthenticationMode.Anonymous;
+        }
+    }
+
+    // Creates the configured test identity and the claims used by authorization policies.
+    private List<Claim> CreateClaims(TestAuthenticationMode mode)
+    {
         var claims = new List<Claim>
         {
             new(ClaimTypes.NameIdentifier, Options.UserId),
             new(ClaimTypes.Name, Options.UserName)
         };
+        claims.AddRange([
+            new("user_id", Options.UserId), new("sub", Options.UserId),
+            new("user_name", Options.UserName), new("name", Options.UserName),
+            new("preferred_username", Options.UserName),
+            new("role_id", "10"), new("role_name", "test-role")
+        ]);
 
-        if (Options.IncludeFileIdentityClaims)
-        {
-            claims.AddRange([
-                new("user_id", Options.UserId), new("sub", Options.UserId),
-                new("user_name", Options.UserName), new("name", Options.UserName),
-                new("preferred_username", Options.UserName),
-                new("role_id", "10"), new("role_name", "test-role")
-            ]);
-        }
-
-        if (Request.Headers.ContainsKey(UserTokenHeader))
-        {
+        if (mode == TestAuthenticationMode.User)
             claims.Add(new Claim("token_use", "user"));
-            if (Options.ServiceScope is { } scope)
-                claims.Add(new Claim("scope", scope));
-        }
-        else if (!string.Equals(mode, "user", StringComparison.OrdinalIgnoreCase) && Options.ServiceScope is { } serviceScope)
+
+        if (Options.ServiceScope is not null)
         {
-            claims.Add(new Claim("token_use", "service"));
-            claims.Add(new Claim("scope", serviceScope));
+            if (mode == TestAuthenticationMode.Service)
+                claims.Add(new Claim("token_use", "service"));
+
+            claims.Add(new Claim("scope", Options.ServiceScope));
         }
 
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
-        return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name)));
+        return claims;
     }
 }

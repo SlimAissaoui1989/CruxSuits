@@ -1,6 +1,5 @@
 using System.Net;
-using System.Net.Http.Json;
-using System.Text.Json;
+using CruxSuits.Tests.Shared;
 using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers.Countries;
@@ -66,10 +65,10 @@ public sealed class CountriesWriteApiIntegrationTests
             PhoneCode = "+998",
             CurrencyId = "USD"
         };
-        using var response = await _fixture.Client.PutAsJsonAsync(
+        using var response = await _fixture.Client.PutAsync(
             "/api/v1/Countries/ZZ",
             request,
-            new JsonSerializerOptions { PropertyNamingPolicy = null }, TestContext.Current.CancellationToken);
+            TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -105,20 +104,20 @@ public sealed class CountriesWriteApiIntegrationTests
     [Fact]
     public async Task Remove_ReturnsNotFoundWhenCountryDoesNotExist()
     {
-        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/ZZ", TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.DeleteAsync("/api/v1/Countries/ZZ", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
     private Task<HttpResponseMessage> CreateCountryAsync(string id, string alpha3Code, string numericCode, string currencyId) =>
-            _fixture.Client.PostAsJsonAsync(
+            _fixture.Client.PostAsync(
                 "/api/v1/Countries",
                 new { Id = id, Alpha3Code = alpha3Code, NumericCode = numericCode, PhoneCode = "+999", CurrencyId = currencyId },
-                new JsonSerializerOptions { PropertyNamingPolicy = null }, TestContext.Current.CancellationToken);
+                TestAuthenticationMode.User);
 
     private Task<HttpResponseMessage> UpdateCountryAsync(string id, string alpha3Code, string numericCode, string currencyId) =>
-        _fixture.Client.PutAsJsonAsync(
+        _fixture.Client.PutAsync(
             $"/api/v1/Countries/{id}",
             new { Alpha3Code = alpha3Code, NumericCode = numericCode, PhoneCode = "+999", CurrencyId = currencyId },
-            new JsonSerializerOptions { PropertyNamingPolicy = null }, TestContext.Current.CancellationToken);
+            TestAuthenticationMode.User);
 }

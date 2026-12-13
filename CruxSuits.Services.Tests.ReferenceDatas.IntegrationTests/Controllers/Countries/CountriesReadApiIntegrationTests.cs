@@ -1,8 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
+using CruxSuits.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
@@ -19,17 +20,15 @@ public sealed class CountriesReadApiIntegrationTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/Countries");
         request.Headers.TryAddWithoutValidation("Accept-Language", "en");
-        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.User);
 
-        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.True(response.StatusCode == HttpStatusCode.OK,
-            $"Expected GetAll to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
-        using var json = JsonDocument.Parse(responseBody);
-        var countries = json.RootElement.EnumerateArray().ToArray();
-        var unitedStates = Assert.Single(countries, country => country.GetProperty("Id").GetString() == "US");
-        Assert.Equal("United States", unitedStates.GetProperty("Name").GetString());
-        Assert.Equal("USA", unitedStates.GetProperty("Alpha3Code").GetString());
-        Assert.Equal("840", unitedStates.GetProperty("NumericCode").GetString());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var countries = await response.Content.ReadFromJsonAsync<CountryResponse[]>(TestContext.Current.CancellationToken);
+        Assert.NotNull(countries);
+        var unitedStates = Assert.Single(countries, country => country.Id == "US");
+        Assert.Equal("United States", unitedStates.Name);
+        Assert.Equal("USA", unitedStates.Alpha3Code);
+        Assert.Equal("840", unitedStates.NumericCode);
     }
 
     [Fact]
@@ -37,7 +36,7 @@ public sealed class CountriesReadApiIntegrationTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/Countries");
         request.Headers.TryAddWithoutValidation("Accept-Language", "*;q=0");
-        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotAcceptable, response.StatusCode);
     }
@@ -47,23 +46,22 @@ public sealed class CountriesReadApiIntegrationTests
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/Countries/phone-code-options");
         request.Headers.TryAddWithoutValidation("Accept-Language", "en");
-        using var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.Anonymous);
 
-        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.True(response.StatusCode == HttpStatusCode.OK,
-            $"Expected GetPhoneCodeOptions to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
-        using var json = JsonDocument.Parse(responseBody);
-        var options = json.RootElement.EnumerateArray().ToArray();
-        var unitedStates = Assert.Single(options, option => option.GetProperty("Id").GetString() == "US");
-        Assert.Equal("United States", unitedStates.GetProperty("Name").GetString());
-        Assert.Equal("+1", unitedStates.GetProperty("PhoneCode").GetString());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var options = await response.Content.ReadFromJsonAsync<CountryPhoneCodeResponse[]>(TestContext.Current.CancellationToken);
+        Assert.NotNull(options);
+        var unitedStates = Assert.Single(options, option => option.Id == "US");
+        Assert.Equal("United States", unitedStates.Name);
+        Assert.Equal("+1", unitedStates.PhoneCode);
     }
 
+    [Theory]
     [InlineData("US", true)]
     [InlineData("ZZ", false)]
     public async Task Exists_ReturnsWhetherIdExists(string id, bool expected)
     {
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{id}/exists", TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Countries/{id}/exists", TestAuthenticationMode.Service);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(expected, await response.Content.ReadFromJsonAsync<bool>(TestContext.Current.CancellationToken));
@@ -72,22 +70,21 @@ public sealed class CountriesReadApiIntegrationTests
     [Fact]
     public async Task GetById_ReturnsSeededCountryDetails()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/US", TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/US", TestAuthenticationMode.User);
 
-        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
-        Assert.True(response.StatusCode == HttpStatusCode.OK,
-            $"Expected GetById to return 200 OK but received {(int)response.StatusCode}: {responseBody}");
-        using var json = JsonDocument.Parse(responseBody);
-        Assert.Equal("US", json.RootElement.GetProperty("Id").GetString());
-        Assert.Equal("USA", json.RootElement.GetProperty("Alpha3Code").GetString());
-        Assert.Equal("840", json.RootElement.GetProperty("NumericCode").GetString());
-        Assert.Equal("USD", json.RootElement.GetProperty("CurrencyId").GetString());
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var country = await response.Content.ReadFromJsonAsync<CountryDetailsResponse>(TestContext.Current.CancellationToken);
+        Assert.NotNull(country);
+        Assert.Equal("US", country.Id);
+        Assert.Equal("USA", country.Alpha3Code);
+        Assert.Equal("840", country.NumericCode);
+        Assert.Equal("USD", country.CurrencyId);
     }
 
     [Fact]
     public async Task GetById_ReturnsNotFoundWhenCountryDoesNotExist()
     {
-        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/ZZ", TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.GetAsync("/api/v1/Countries/ZZ", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

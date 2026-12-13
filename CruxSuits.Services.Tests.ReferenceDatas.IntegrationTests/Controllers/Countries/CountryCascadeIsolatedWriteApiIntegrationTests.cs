@@ -2,17 +2,20 @@ using System.Net;
 using CruxIT.Library.DataToolkit.EntityFramework.BaseTypes;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
+using CruxSuits.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
-namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers;
+namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers.Countries;
 
-public sealed class CountryCascadeApiIntegrationTests
+public sealed class CountryCascadeIsolatedWriteApiIntegrationTests : IAsyncLifetime
 {
-    private readonly ReferenceDataServiceIntegrationFixture _fixture;
+    private readonly ReferenceDataServiceIntegrationFixture _fixture = new();
 
-    public CountryCascadeApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture) => _fixture = fixture;
+    public async ValueTask InitializeAsync() => await _fixture.InitializeAsync();
+
+    public ValueTask DisposeAsync() => new(_fixture.DisposeAsync());
 
     [Fact]
     public async Task Delete_SoftDeletesOnlyTheSelectedHierarchyAndPreservesPriorAudit()
@@ -39,9 +42,11 @@ public sealed class CountryCascadeApiIntegrationTests
             await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
         }
 
-        using var response = await _fixture.Client.DeleteAsync($"/api/v1/Countries/{countryId}", TestContext.Current.CancellationToken);
+        using var response = await _fixture.Client.DeleteAsync(
+            $"/api/v1/Countries/{countryId}",
+            TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
-        using var details = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}", TestContext.Current.CancellationToken);
+        using var details = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, details.StatusCode);
 
         await using var verification = _fixture.Factory.Services.CreateAsyncScope();
@@ -64,8 +69,9 @@ public sealed class CountryCascadeApiIntegrationTests
         Assert.Equal(countryId, area.CountryId);
         Assert.Equal(areaId, locality.AdministrativeAreaId);
 
-        Assert.False(await context.Countries.AnyAsync(item => item.Id == "TN", TestContext.Current.CancellationToken));
-        Assert.False(await context.AdministrativeAreas.AnyAsync(item => item.Id == "TN-SF", TestContext.Current.CancellationToken));
-        Assert.False(await context.Localities.AnyAsync(item => item.Id == "TN-SF-SFX", TestContext.Current.CancellationToken));
+        Assert.False(await context.Countries.AnyAsync(item => item.Id == countryId, TestContext.Current.CancellationToken));
+        Assert.False(await context.AdministrativeAreas.AnyAsync(item => item.Id == areaId, TestContext.Current.CancellationToken));
+        Assert.False(await context.Localities.AnyAsync(item => item.Id == activeLocalityId, TestContext.Current.CancellationToken));
+        Assert.False(await context.Localities.AnyAsync(item => item.Id == deletedLocalityId, TestContext.Current.CancellationToken));
     }
 }
