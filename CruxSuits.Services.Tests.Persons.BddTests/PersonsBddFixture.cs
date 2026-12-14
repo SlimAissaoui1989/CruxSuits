@@ -1,13 +1,18 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
-using CruxSuits.Tests.Shared.EntityFramework;
-using Xunit;
+using CruxSuits.Tests.Shared;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests;
 
-public sealed class PersonsBddFixture()
-    : DbContextApiFixture<PersonContext>(new NaturalPersonBddApiFactory()), IAsyncLifetime
+public sealed class PersonsBddFixture : TestApiFixture<PersonContext>
 {
-    ValueTask IAsyncLifetime.InitializeAsync() => new(InitializeAsync());
+    public PersonsBddFixture()
+        : base("persons", "bdd", databaseProvider: null, localConnectionString: null, factory: new PersonsBddApiFactory())
+    {
+    }
 
-    ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
+    protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
+    {
+        EnvironmentVariables["Localization__DefaultLanguageId"] = "en";
+        return Task.CompletedTask;
+    }
 }

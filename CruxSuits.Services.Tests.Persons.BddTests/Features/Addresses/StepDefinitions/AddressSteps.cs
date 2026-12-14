@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.Address;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 using Microsoft.Extensions.DependencyInjection;
@@ -27,7 +29,7 @@ public sealed partial class AddressSteps
     public async Task StartApi()
     {
         _fixture = new PersonsBddFixture();
-        await _fixture.InitializeAsync();
+        await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
     }
 
     [AfterScenario("addresses")]
@@ -71,7 +73,7 @@ public sealed partial class AddressSteps
     [Then(@"^the address response status is (\d+)$")]
     public async Task ThenAddressStatusIs(int status)
     {
-        var body = await _response!.Content.ReadAsStringAsync();
+        var body = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(status == (int)_response.StatusCode, body);
         if (status == (int)HttpStatusCode.NoContent)
             Assert.Empty(body);
@@ -92,7 +94,7 @@ public sealed partial class AddressSteps
             AddressString = data.AddressString!,
             PostalCode = data.PostalCode,
             LocalityId = data.LocalityId,
-            AddressType = await context.AddressTypes.FindAsync(data.AddressTypeId),
+            AddressType = await context.AddressTypes.FindAsync([data.AddressTypeId], TestContext.Current.CancellationToken),
             PersonBase = owner
         } : null;
 

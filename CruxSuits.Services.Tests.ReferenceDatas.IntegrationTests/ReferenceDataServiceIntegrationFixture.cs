@@ -21,6 +21,12 @@ public sealed class ReferenceDataServiceIntegrationFixture : TestApiFixture<Refe
 
     ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
 
+    protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
+    {
+        EnvironmentVariables["Localization__DefaultLanguageId"] = "en";
+        return Task.CompletedTask;
+    }
+
     protected override async Task AfterInitializeAsync(CancellationToken cancellationToken)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

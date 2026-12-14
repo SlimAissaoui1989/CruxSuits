@@ -18,6 +18,12 @@ public sealed class ReferenceDatasBddFixture : TestApiFixture<ReferenceDataConte
     {
     }
 
+    protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
+    {
+        EnvironmentVariables["Localization__DefaultLanguageId"] = "en";
+        return Task.CompletedTask;
+    }
+
     protected override async Task AfterInitializeAsync(CancellationToken cancellationToken)
     {
         await using var scope = Factory.Services.CreateAsyncScope();

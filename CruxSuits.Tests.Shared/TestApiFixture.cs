@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
-using Testcontainers.MsSql;
 
 namespace CruxSuits.Tests.Shared;
 
@@ -13,7 +12,7 @@ public class TestApiFixture<TEntryPoint>
     private readonly TestApiFactory<TEntryPoint> _apiFactory;
     private readonly string? _databaseProvider;
     private readonly string? _localConnectionString;
-    private MsSqlContainer? _container;
+    private SharedSqlServerContainerLease? _containerLease;
     private string? _serverConnectionString;
     private TestApiFactory<TEntryPoint>? _factory;
     private HttpClient? _client;
@@ -130,15 +129,16 @@ public class TestApiFixture<TEntryPoint>
             {
                 using var databaseConnection = new SqlConnection(connectionString);
                 SqlConnection.ClearPool(databaseConnection);
-                await ExecuteOnMasterAsync(
-                    $"ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{DatabaseName}]",
-                    CancellationToken.None);
+                await DropDatabaseAsync();
             }
         }
         finally
         {
-            if (_container is not null)
-                await _container.DisposeAsync();
+            if (_containerLease is not null)
+            {
+                await _containerLease.DisposeAsync();
+                _containerLease = null;
+            }
         }
     }
 
@@ -221,9 +221,8 @@ public class TestApiFixture<TEntryPoint>
         var databaseProvider = GetDatabaseProvider();
         if (string.Equals(databaseProvider, "Docker", StringComparison.OrdinalIgnoreCase))
         {
-            _container ??= new MsSqlBuilder(GetSqlServerImage()).Build();
-            await _container.StartAsync(cancellationToken);
-            _serverConnectionString = _container.GetConnectionString();
+            _containerLease = await SharedSqlServerContainer.AcquireAsync(GetSqlServerImage(), cancellationToken);
+            _serverConnectionString = _containerLease.ConnectionString;
         }
         else
         {
@@ -236,11 +235,38 @@ public class TestApiFixture<TEntryPoint>
                 throw new InvalidOperationException("Set TEST_DATABASE_CONNECTION_STRING or supply a local SQL Server connection string.");
         }
 
-        await ExecuteOnMasterAsync($"CREATE DATABASE [{DatabaseName}]", cancellationToken);
-        var connectionString = CreateConnectionString(DatabaseName!);
-        ConnectionString = connectionString;
-        await AfterDatabaseInitializeAsync(cancellationToken);
-        return connectionString;
+        try
+        {
+            await ExecuteOnMasterAsync($"CREATE DATABASE [{DatabaseName}]", cancellationToken);
+            var connectionString = CreateConnectionString(DatabaseName!);
+            ConnectionString = connectionString;
+            await AfterDatabaseInitializeAsync(cancellationToken);
+            return connectionString;
+        }
+        catch
+        {
+            if (_containerLease is not null)
+            {
+                if (ConnectionString is not null)
+                {
+                    try
+                    {
+                        await DropDatabaseAsync();
+                    }
+                    catch
+                    {
+                        // Preserve the initialization failure; the shared container remains available to other fixtures.
+                    }
+
+                    ConnectionString = null;
+                }
+
+                await _containerLease.DisposeAsync();
+                _containerLease = null;
+            }
+
+            throw;
+        }
     }
 
     private string CreateConnectionString(string databaseName) =>
@@ -261,6 +287,10 @@ public class TestApiFixture<TEntryPoint>
         command.CommandText = sql;
         await command.ExecuteNonQueryAsync(cancellationToken);
     }
+
+    private Task DropDatabaseAsync() => ExecuteOnMasterAsync(
+        $"ALTER DATABASE [{DatabaseName}] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [{DatabaseName}]",
+        CancellationToken.None);
 }
 
 internal static class TestApiEnvironment

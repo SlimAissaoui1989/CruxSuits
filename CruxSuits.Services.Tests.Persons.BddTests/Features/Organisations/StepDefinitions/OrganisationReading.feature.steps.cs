@@ -1,4 +1,6 @@
 using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.Organisation;
 using Reqnroll;
 using Xunit;
 
@@ -8,36 +10,36 @@ public sealed partial class OrganisationSteps
 {
     [When("the client lists organisations")]
     public async Task WhenClientListsOrganisations() =>
-        _response = await _client.GetAsync(OrganisationsUrl);
+        _response = await Client.GetAsync(OrganisationsUrl, TestAuthenticationMode.User);
 
     [When("the client requests the existing organisation by ID")]
     public async Task WhenClientRequestsExistingOrganisation() =>
-        _response = await _client.GetAsync(OrganisationUrl(_existingOrganisationId));
+        _response = await Client.GetAsync(OrganisationUrl(_existingOrganisationId), TestAuthenticationMode.User);
 
     [When("the client requests an organisation with an unknown ID")]
     public async Task WhenClientRequestsUnknownOrganisation() =>
-        _response = await _client.GetAsync(OrganisationUrl(_unknownOrganisationId));
+        _response = await Client.GetAsync(OrganisationUrl(_unknownOrganisationId), TestAuthenticationMode.User);
 
     [Then("the organisation response includes the existing organisation")]
     public async Task ThenResponseIncludesExistingOrganisation()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Contains(json.RootElement.EnumerateArray(),
-            organisation => organisation.GetProperty("Id").GetGuid() == _existingOrganisationId);
+        var organisations = await _response!.Content.ReadFromJsonAsync<OrganisationResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Contains(organisations!, organisation => organisation.Id == _existingOrganisationId);
     }
 
     [Then("the organisation response is an empty JSON array")]
     public async Task ThenResponseIsEmptyJsonArray()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(0, json.RootElement.GetArrayLength());
+        var organisations = await _response!.Content.ReadFromJsonAsync<OrganisationResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Empty(organisations!);
     }
 
     [Then(@"the organisation response identifies the existing organisation as ""([^""]+)""")]
     public async Task ThenResponseIdentifiesExistingOrganisation(string displayName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(_existingOrganisationId, json.RootElement.GetProperty("Id").GetGuid());
-        Assert.Equal(displayName, json.RootElement.GetProperty("DisplayName").GetString());
+        var organisation = await _response!.Content.ReadFromJsonAsync<OrganisationResponse>(TestContext.Current.CancellationToken);
+        Assert.NotNull(organisation);
+        Assert.Equal(_existingOrganisationId, organisation.Id);
+        Assert.Equal(displayName, organisation.DisplayName);
     }
 }

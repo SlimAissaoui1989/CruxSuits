@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.NaturalPerson;
 using Reqnroll;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Persons.StepDefinitions;
@@ -18,6 +18,8 @@ public sealed partial class NaturalPersonSteps
         UpdatePersonAsync(_unknownNaturalPersonId, "Emma", "Bernard");
 
     private async Task UpdatePersonAsync(Guid id, string firstName, string lastName) =>
-        _response = await _client.PutAsJsonAsync(
-            NaturalPersonUrl(id), new { FirstName = firstName, LastName = lastName }, ApiJsonOptions);
+        _response = await Client.PutAsync(
+            NaturalPersonUrl(id),
+            new UpdateNaturalPersonRequest { FirstName = firstName, LastName = lastName },
+            TestAuthenticationMode.User);
 }

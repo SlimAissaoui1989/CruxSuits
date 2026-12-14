@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.Address;
 using Reqnroll;
 using Xunit;
 
@@ -25,18 +25,26 @@ public sealed partial class AddressSteps
     [Then("the address reflects the requested changes")]
     public async Task ThenAddressReflectsRequestedChanges()
     {
-        using var response = await Client.GetAsync(AddressUrl(_ownerType));
-        response.EnsureSuccessStatusCode();
-        var address = await response.Content.ReadFromJsonAsync<AddressData>();
-        Assert.Equal(_data, address);
+        var address = await Client.GetAsJsonAsync<AddressResponse>(AddressUrl(_ownerType), TestAuthenticationMode.User);
+        Assert.NotNull(address);
+        Assert.Equal(_data.AddressString, address.AddressString);
+        Assert.Equal(_data.PostalCode, address.PostalCode);
+        Assert.Equal(_data.LocalityId, address.LocalityId);
+        Assert.Equal(_data.AddressTypeId, address.AddressTypeId);
     }
 
     private async Task UpdateAddressAsync(string ownerType, AddressData data)
     {
         _data = data;
-        _response = await Client.PutAsJsonAsync(
+        _response = await Client.PutAsync(
             AddressUrl(ownerType),
-            data,
-            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null});
+            new AddressRequest
+            {
+                AddressString = data.AddressString!,
+                PostalCode = data.PostalCode,
+                LocalityId = data.LocalityId,
+                AddressTypeId = data.AddressTypeId
+            },
+            TestAuthenticationMode.User);
     }
 }
