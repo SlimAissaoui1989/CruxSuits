@@ -44,14 +44,14 @@ public sealed partial class CurrencyNamesSteps
     {
         _deletionCurrencyId = currencyId;
         _deletionLanguageId = languageId;
-        _response = await _fixture.Client.DeleteAsync($"/api/v1/Currencies/{currencyId}/names/{languageId}");
+        _response = await _fixture.Client.DeleteAsync($"/api/v1/Currencies/{currencyId}/names/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the translation no longer exists")]
     public async Task ThenTranslationNoLongerExists()
     {
         using var response = await _fixture.Client.GetAsync(
-            $"/api/v1/Currencies/{_deletionCurrencyId}/names/{_deletionLanguageId}");
+            $"/api/v1/Currencies/{_deletionCurrencyId}/names/{_deletionLanguageId}", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

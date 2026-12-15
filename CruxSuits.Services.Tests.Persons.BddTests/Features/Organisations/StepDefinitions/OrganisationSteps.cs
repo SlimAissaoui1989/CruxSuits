@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using System.Text.Json;
+using CruxSuits.Shared.DTOs.Persons.Organisation;
 using CruxSuits.Services.Persons.Tests.BddTests;
 using Reqnroll;
 using Xunit;
@@ -12,19 +12,17 @@ namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Organisations.StepD
 public sealed partial class OrganisationSteps
 {
     private const string OrganisationsUrl = "/api/v1/Organisations";
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
     private readonly Guid _unknownOrganisationId = Guid.NewGuid();
     private Guid _existingOrganisationId;
     private PersonsBddFixture _fixture = null!;
-    private HttpClient _client = null!;
+    private HttpClient Client => _fixture.Client;
     private HttpResponseMessage? _response;
 
     [BeforeScenario("organisations")]
     public async Task StartApi()
     {
         _fixture = new PersonsBddFixture();
-        await _fixture.InitializeAsync();
-        _client = _fixture.Client;
+        await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
     }
 
     [AfterScenario("organisations")]
@@ -40,35 +38,38 @@ public sealed partial class OrganisationSteps
     {
         using var response = await CreateOrganisationAsync(displayName, "Northwind");
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        _existingOrganisationId = json.RootElement.GetProperty("Id").GetGuid();
+        var organisation = await response.Content.ReadFromJsonAsync<OrganisationResponse>(TestContext.Current.CancellationToken);
+        Assert.NotNull(organisation);
+        _existingOrganisationId = organisation.Id;
     }
 
     [Given("no organisations exist")]
     public async Task GivenNoOrganisationsExist()
     {
-        using var response = await _client.GetAsync(OrganisationsUrl);
+        using var response = await Client.GetAsync(OrganisationsUrl, TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(0, json.RootElement.GetArrayLength());
+        var organisations = await response.Content.ReadFromJsonAsync<OrganisationResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Empty(organisations!);
     }
 
     [Then("the organisation response status is (.*)")]
     public async Task ThenOrganisationResponseStatusIs(int status)
     {
-        var body = await _response!.Content.ReadAsStringAsync();
+        var body = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(status == (int)_response.StatusCode, body);
         if (status == (int)HttpStatusCode.NoContent)
             Assert.Empty(body);
     }
 
     private Task<HttpResponseMessage> CreateOrganisationAsync(string displayName, string alternateName) =>
-        _client.PostAsJsonAsync(OrganisationsUrl, new
-        {
-            DisplayName = displayName,
-            AlternateName = alternateName,
-            OrganisationTypeId = 1
-        }, ApiJsonOptions);
+        Client.PostAsync(OrganisationsUrl,
+            new OrganisationRequest
+            {
+                DisplayName = displayName,
+                AlternateName = alternateName,
+                OrganisationTypeId = 1
+            },
+            TestAuthenticationMode.User);
 
     private static string OrganisationUrl(Guid id) => $"{OrganisationsUrl}/{id}";
 }

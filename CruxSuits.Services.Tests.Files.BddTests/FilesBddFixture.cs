@@ -1,15 +1,40 @@
-using CruxSuits.Services.Files.Tests.IntegrationTests;
-using Xunit;
+using CruxSuits.Services.Files.Infrastructure.EntityFramework;
+using CruxSuits.Tests.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CruxSuits.Services.Tests.Files.BddTests;
 
-public sealed class FilesBddFixture : IAsyncLifetime
+internal sealed class FilesBddFixture : TestApiFixture<FilesContext>
 {
-    private readonly FilesServiceIntegrationFixture _integrationFixture = new();
+    private static readonly string StorageParent = Path.GetFullPath(
+        Path.Combine(Path.GetTempPath(), "CruxSuitsFilesBddTests"));
+    private readonly string _storageRoot = Path.Combine(StorageParent, Guid.NewGuid().ToString("N"));
 
-    public HttpClient Client => _integrationFixture.Client;
+    public FilesBddFixture()
+        : base("files", "bdd", databaseProvider: null, localConnectionString: null, factory: new FilesBddApiFactory())
+    {
+    }
 
-    public Task InitializeAsync() => _integrationFixture.InitializeAsync();
+    protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
+    {
+        Directory.CreateDirectory(_storageRoot);
+        EnvironmentVariables["FileStorage__RootPath"] = _storageRoot;
+        return Task.CompletedTask;
+    }
 
-    public Task DisposeAsync() => _integrationFixture.DisposeAsync();
+    public override async Task DisposeAsync()
+    {
+        try
+        {
+            await base.DisposeAsync();
+        }
+        finally
+        {
+            var path = Path.GetFullPath(_storageRoot);
+            if (string.Equals(Path.GetDirectoryName(path), StorageParent, StringComparison.OrdinalIgnoreCase)
+                && Directory.Exists(path))
+                Directory.Delete(path, recursive: true);
+        }
+    }
 }

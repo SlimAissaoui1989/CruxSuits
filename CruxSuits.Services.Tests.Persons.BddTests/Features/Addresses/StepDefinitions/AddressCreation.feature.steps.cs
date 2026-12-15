@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.Address;
 using Reqnroll;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Addresses.StepDefinitions;
@@ -38,8 +38,14 @@ public sealed partial class AddressSteps
 
     [When(@"^the client creates the address for the (person|organisation)$")]
     public async Task WhenCreatingAddress(string ownerType) =>
-        _response = await Client.PostAsJsonAsync(
+        _response = await Client.PostAsync(
             AddressesUrl(ownerType),
-            _data,
-            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null} );
+            new AddressRequest
+            {
+                AddressString = _data.AddressString!,
+                PostalCode = _data.PostalCode,
+                LocalityId = _data.LocalityId,
+                AddressTypeId = _data.AddressTypeId
+            },
+            TestAuthenticationMode.User);
 }

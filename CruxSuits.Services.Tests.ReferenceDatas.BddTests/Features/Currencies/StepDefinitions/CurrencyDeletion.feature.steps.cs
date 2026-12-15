@@ -7,16 +7,16 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Currencies.S
 public sealed partial class CurrenciesControllerSteps
 {
     [When("the client deletes currency \"(.*)\"")]
-    public Task WhenClientDeletesCurrency(string currencyId)
+    public async Task WhenClientDeletesCurrency(string currencyId)
     {
         _deletedCurrencyId = currencyId;
-        return SendAsync(HttpMethod.Delete, $"/api/v1/Currencies/{currencyId}");
+        _response = await _fixture.Client.DeleteAsync($"/api/v1/Currencies/{currencyId}", TestAuthenticationMode.User);
     }
 
     [Then("the deleted currency can no longer be retrieved")]
     public async Task ThenDeletedCurrencyCanNoLongerBeRetrieved()
     {
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{_deletedCurrencyId}");
+        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{_deletedCurrencyId}", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 }

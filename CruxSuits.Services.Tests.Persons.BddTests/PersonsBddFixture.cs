@@ -1,68 +1,18 @@
-using AutoMapper;
-using CruxSuits.Services.Persons.Tests.BddTests;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
-using Xunit;
+using CruxSuits.Tests.Shared;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests;
 
-public sealed class PersonsBddFixture : IAsyncLifetime
+public sealed class PersonsBddFixture : TestApiFixture<PersonContext>
 {
-    private readonly Dictionary<string, string?> _originalEnvironmentValues = new();
-    private bool _databaseCreated;
-    internal NaturalPersonBddApiFactory Factory { get; private set; } = null!;
-    public HttpClient Client { get; private set; } = null!;
-
-    public async Task InitializeAsync()
+    public PersonsBddFixture()
+        : base("persons", "bdd", databaseProvider: null, localConnectionString: null, factory: new PersonsBddApiFactory())
     {
-        SetTestEnvironmentVariable("Jwt__Authority", "https://identity.test.local");
-        SetTestEnvironmentVariable("Jwt__Audience", "cruxsuits-person-bdd-tests");
-        Factory = new NaturalPersonBddApiFactory();
-        Client = Factory.CreateClient(new WebApplicationFactoryClientOptions
-        {
-            BaseAddress = new Uri("https://localhost")
-        });
-
-        await using var scope = Factory.Services.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<PersonContext>();
-        await context.Database.EnsureCreatedAsync();
-        _databaseCreated = true;
     }
 
-    public async Task DisposeAsync()
+    protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
     {
-        Client?.Dispose();
-        try
-        {
-            if (Factory is not null)
-            {
-                try
-                {
-                    if (_databaseCreated)
-                    {
-                        await using var scope = Factory.Services.CreateAsyncScope();
-                        var context = scope.ServiceProvider.GetRequiredService<PersonContext>();
-                        await context.Database.EnsureDeletedAsync();
-                    }
-                }
-                finally
-                {
-                    await Factory.DisposeAsync();
-                }
-            }
-        }
-        finally
-        {
-            foreach (var (name, value) in _originalEnvironmentValues)
-                Environment.SetEnvironmentVariable(name, value);
-        }
-    }
-
-    private void SetTestEnvironmentVariable(string name, string value)
-    {
-        _originalEnvironmentValues[name] = Environment.GetEnvironmentVariable(name);
-        Environment.SetEnvironmentVariable(name, value);
+        EnvironmentVariables["Localization__DefaultLanguageId"] = "en";
+        return Task.CompletedTask;
     }
 }

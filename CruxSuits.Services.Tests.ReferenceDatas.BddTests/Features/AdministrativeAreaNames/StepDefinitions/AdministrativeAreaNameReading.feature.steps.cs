@@ -1,5 +1,7 @@
-using System.Net;
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeAreaName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,8 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Administrati
 
 public sealed partial class AdministrativeAreaNamesSteps
 {
+    private List<AdministrativeAreaNameResponse>? _names;
+
     [Given("administrative area \"(.*)\" does not exist")]
     public async Task GivenAdministrativeAreaDoesNotExist(string administrativeAreaId)
     {
@@ -71,13 +75,13 @@ public sealed partial class AdministrativeAreaNamesSteps
     [When("the client requests all names for administrative area \"(.*)\"")]
     public async Task WhenClientRequestsAllNamesForAdministrativeArea(string administrativeAreaId)
     {
-        _response = await _fixture.Client.GetAsync(NamesUrl(administrativeAreaId));
+        _response = await _fixture.Client.GetAsync(NamesUrl(administrativeAreaId), TestAuthenticationMode.User);
     }
 
     [When("the client requests the name for administrative area \"(.*)\" and language \"(.*)\"")]
     public async Task WhenClientRequestsAdministrativeAreaName(string administrativeAreaId, string languageId)
     {
-        _response = await _fixture.Client.GetAsync($"{NamesUrl(administrativeAreaId)}/{languageId}");
+        _response = await _fixture.Client.GetAsync($"{NamesUrl(administrativeAreaId)}/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the response status is (.*)")]
@@ -91,18 +95,16 @@ public sealed partial class AdministrativeAreaNamesSteps
     [Then("the response contains (.*) administrative area names")]
     public async Task ThenResponseContainsAdministrativeAreaNames(int expectedCount)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedCount, json.RootElement.GetArrayLength());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        _names = JsonSerializer.Deserialize<List<AdministrativeAreaNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedCount, _names!.Count);
     }
 
     [Then("each administrative area name contains its language and name")]
     public async Task ThenEachAdministrativeAreaNameContainsLanguageAndName()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var returnedNames = json.RootElement.EnumerateArray()
-            .Select(name => new ExpectedAdministrativeAreaName(
-                GetString(name, "LanguageId"),
-                GetString(name, "Name")))
+        var returnedNames = _names!
+            .Select(name => new ExpectedAdministrativeAreaName(name.LanguageId, name.Name))
             .ToArray();
 
         foreach (var expectedName in _expectedNames)
@@ -112,7 +114,8 @@ public sealed partial class AdministrativeAreaNamesSteps
     [Then("the response contains the expected name \"(.*)\"")]
     public async Task ThenResponseContainsExpectedAdministrativeAreaName(string expectedName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedName, GetString(json.RootElement, "Name"));
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expectedName,
+            JsonSerializer.Deserialize<AdministrativeAreaNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 }

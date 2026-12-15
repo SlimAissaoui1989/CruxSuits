@@ -1,5 +1,6 @@
 using System.Net;
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.NaturalPerson;
 using Reqnroll;
 using Xunit;
 
@@ -10,45 +11,45 @@ public sealed partial class NaturalPersonSteps
     [Given("no people exist")]
     public async Task GivenNoPeopleExist()
     {
-        using var response = await _client.GetAsync(PersonsUrl);
+        using var response = await Client.GetAsync(PersonsUrl, TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(0, json.RootElement.GetArrayLength());
+        var people = await response.Content.ReadFromJsonAsync<NaturalPersonResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Empty(people!);
     }
 
     [When("the client lists people")]
     public async Task WhenClientListsPeople() =>
-        _response = await _client.GetAsync(PersonsUrl);
+        _response = await Client.GetAsync(PersonsUrl, TestAuthenticationMode.User);
 
     [When("the client requests the existing person by ID")]
     public async Task WhenClientRequestsExistingPerson() =>
-        _response = await _client.GetAsync(NaturalPersonUrl(_existingNaturalPersonId));
+        _response = await Client.GetAsync(NaturalPersonUrl(_existingNaturalPersonId), TestAuthenticationMode.User);
 
     [When("the client requests a person with an unknown ID")]
     public async Task WhenClientRequestsUnknownPerson() =>
-        _response = await _client.GetAsync(NaturalPersonUrl(_unknownNaturalPersonId));
+        _response = await Client.GetAsync(NaturalPersonUrl(_unknownNaturalPersonId), TestAuthenticationMode.User);
 
     [Then("the person response includes the existing person")]
     public async Task ThenResponseIncludesExistingPerson()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Contains(json.RootElement.EnumerateArray(),
-            person => person.GetProperty("Id").GetGuid() == _existingNaturalPersonId);
+        var people = await _response!.Content.ReadFromJsonAsync<NaturalPersonResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Contains(people!, person => person.Id == _existingNaturalPersonId);
     }
 
     [Then("the person response is an empty JSON array")]
     public async Task ThenResponseIsEmptyJsonArray()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(0, json.RootElement.GetArrayLength());
+        var people = await _response!.Content.ReadFromJsonAsync<NaturalPersonResponse[]>(TestContext.Current.CancellationToken);
+        Assert.Empty(people!);
     }
 
     [Then(@"the person response identifies the existing person as ""([^""]+) ([^""]+)""")]
     public async Task ThenResponseIdentifiesExistingPerson(string firstName, string lastName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(_existingNaturalPersonId, json.RootElement.GetProperty("Id").GetGuid());
-        Assert.Equal(firstName, json.RootElement.GetProperty("FirstName").GetString());
-        Assert.Equal(lastName, json.RootElement.GetProperty("LastName").GetString());
+        var person = await _response!.Content.ReadFromJsonAsync<NaturalPersonResponse>(TestContext.Current.CancellationToken);
+        Assert.NotNull(person);
+        Assert.Equal(_existingNaturalPersonId, person.Id);
+        Assert.Equal(firstName, person.FirstName);
+        Assert.Equal(lastName, person.LastName);
     }
 }

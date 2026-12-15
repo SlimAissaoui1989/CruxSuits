@@ -4,6 +4,8 @@
     <EnvironmentVariables>
       <FILES_INTEGRATION_TEST_DATABASE_PROVIDER>Local</FILES_INTEGRATION_TEST_DATABASE_PROVIDER>
       <FILES_INTEGRATION_TEST_CONNECTION_STRING>Server=localhost;Database=master;Integrated Security=True;TrustServerCertificate=True</FILES_INTEGRATION_TEST_CONNECTION_STRING>
+      <TEST_DATABASE_PROVIDER>Local</TEST_DATABASE_PROVIDER>
+      <TEST_DATABASE_CONNECTION_STRING>Server=localhost;Database=master;Integrated Security=True;TrustServerCertificate=True</TEST_DATABASE_CONNECTION_STRING>
     </EnvironmentVariables>
   </RunConfiguration>
 </RunSettings>

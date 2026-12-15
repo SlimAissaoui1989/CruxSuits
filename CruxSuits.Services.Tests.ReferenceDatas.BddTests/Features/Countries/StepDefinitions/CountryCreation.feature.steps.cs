@@ -1,5 +1,7 @@
-using System.Net;
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
 using Reqnroll;
 using Xunit;
 
@@ -8,26 +10,30 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Countries.St
 public sealed partial class CountriesControllerSteps
 {
     [When("the client creates country \"(.*)\" with alpha-3 code \"(.*)\", numeric code \"(.*)\", phone code \"(.*)\" and currency \"(.*)\"")]
-    public Task WhenClientCreatesCountry(string countryId, string alpha3Code, string numericCode, string phoneCode, string currencyId) =>
-        SendAsync(HttpMethod.Post, "/api/v1/Countries", new
+    public async Task WhenClientCreatesCountry(string countryId, string alpha3Code, string numericCode, string phoneCode, string currencyId)
+    {
+        _response = await _fixture.Client.PostAsync("/api/v1/Countries", new
         {
             Id = countryId,
             Alpha3Code = alpha3Code,
             NumericCode = numericCode,
             PhoneCode = phoneCode,
             CurrencyId = currencyId
-        });
+        },
+            TestAuthenticationMode.User);
+    }
 
     [Then("the created country can be retrieved with alpha-3 code \"(.*)\" and numeric code \"(.*)\"")]
     public async Task ThenCreatedCountryCanBeRetrieved(string alpha3Code, string numericCode)
     {
-        using var createdJson = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var countryId = GetString(createdJson.RootElement, "Id");
-        using var detailsResponse = await _fixture.Client.GetAsync($"/api/v1/Countries/{countryId}");
-        Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var createdCountry = JsonSerializer.Deserialize<CountryResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.NotNull(createdCountry);
 
-        using var detailsJson = JsonDocument.Parse(await detailsResponse.Content.ReadAsStringAsync());
-        Assert.Equal(alpha3Code, GetString(detailsJson.RootElement, "Alpha3Code"));
-        Assert.Equal(numericCode, GetString(detailsJson.RootElement, "NumericCode"));
+        var country = await _fixture.Client.GetAsJsonAsync<CountryDetailsResponse>(
+            $"/api/v1/Countries/{createdCountry.Id}", TestAuthenticationMode.User);
+        Assert.NotNull(country);
+        Assert.Equal(alpha3Code, country.Alpha3Code);
+        Assert.Equal(numericCode, country.NumericCode);
     }
 }

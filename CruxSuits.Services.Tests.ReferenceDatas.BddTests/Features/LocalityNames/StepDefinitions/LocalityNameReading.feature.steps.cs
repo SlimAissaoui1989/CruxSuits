@@ -1,5 +1,7 @@
-using System.Net;
 using System.Text.Json;
+using System.Net;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.LocalityName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -72,13 +74,13 @@ public sealed partial class LocalityNamesSteps
     [When("the client requests all names for locality \"(.*)\"")]
     public async Task WhenClientRequestsAllNamesForLocality(string localityId)
     {
-        _response = await _fixture.Client.GetAsync(NamesUrl(localityId));
+        _response = await _fixture.Client.GetAsync(NamesUrl(localityId), TestAuthenticationMode.User);
     }
 
     [When("the client requests the name for locality \"(.*)\" and language \"(.*)\"")]
     public async Task WhenClientRequestsLocalityName(string localityId, string languageId)
     {
-        _response = await _fixture.Client.GetAsync($"{NamesUrl(localityId)}/{languageId}");
+        _response = await _fixture.Client.GetAsync($"{NamesUrl(localityId)}/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the response status is (.*)")]
@@ -92,18 +94,18 @@ public sealed partial class LocalityNamesSteps
     [Then("the response contains (.*) locality names")]
     public async Task ThenResponseContainsLocalityNames(int expectedCount)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedCount, json.RootElement.GetArrayLength());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var names = JsonSerializer.Deserialize<List<LocalityNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedCount, names!.Count);
     }
 
     [Then("each locality name contains its language and name")]
     public async Task ThenEachLocalityNameContainsLanguageAndName()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        var returnedNames = json.RootElement.EnumerateArray()
-            .Select(name => new ExpectedLocalityName(
-                GetString(name, "LanguageId"),
-                GetString(name, "Name")))
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var names = JsonSerializer.Deserialize<List<LocalityNameResponse>>(responseBody, JsonSerializerOptions.Web);
+        var returnedNames = names!
+            .Select(name => new ExpectedLocalityName(name.LanguageId, name.Name))
             .ToArray();
 
         foreach (var expectedName in _expectedNames)
@@ -113,7 +115,8 @@ public sealed partial class LocalityNamesSteps
     [Then("the response contains the expected name \"(.*)\"")]
     public async Task ThenResponseContainsExpectedLocalityName(string expectedName)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(expectedName, GetString(json.RootElement, "Name"));
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var name = JsonSerializer.Deserialize<LocalityNameResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(expectedName, name!.Name);
     }
 }

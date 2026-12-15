@@ -13,6 +13,9 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      TEST_DATABASE_PROVIDER: Docker
+      FILES_INTEGRATION_TEST_DATABASE_PROVIDER: Docker
 
     steps:
       - name: Check out repository
@@ -32,105 +35,62 @@ jobs:
       - name: Build
         run: dotnet build CruxSuits.slnx --configuration Release --no-restore
 
-      - name: Start SQL Server for integration and BDD tests
-        env:
-          FILES_TEST_SQL_PASSWORD: ${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }}
-        run: docker compose -f compose.files-integration.yaml up -d --wait
-
       - name: Run ReferenceDatas unit tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.ReferenceDatas.UnitTests/CruxSuits.Services.Tests.ReferenceDatas.UnitTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.ReferenceDatas.UnitTests/CruxSuits.Services.Tests.ReferenceDatas.UnitTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --logger "trx;LogFileName=referencedatas-unit-tests.trx"
 
       - name: Run ReferenceDatas integration tests
-        env:
-          Localization__DefaultLanguageId: en
-          ConnectionStrings__DefaultConnection: Server=localhost,14333;Initial Catalog=ReferenceDataBddTests;User Id=sa;Password=${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }};Encrypt=False;TrustServerCertificate=True
         run: >-
-          dotnet test CruxSuits.Services.Tests.ReferenceDatas.IntegrationTests/CruxSuits.Services.Tests.ReferenceDatas.IntegrationTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.ReferenceDatas.IntegrationTests/CruxSuits.Services.Tests.ReferenceDatas.IntegrationTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --settings files.docker.runsettings
-          --logger "trx;LogFileName=referencedatas-integration-tests.trx"
 
       - name: Run ReferenceDatas BDD tests
-        env:
-          Jwt__Authority: https://identity.test.local
-          Jwt__Audience: cruxsuits-reference-data-bdd-tests
-          Localization__DefaultLanguageId: en
-          ConnectionStrings__DefaultConnection: Server=localhost,14333;Initial Catalog=ReferenceDataBddTests;User Id=sa;Password=${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }};Encrypt=False;TrustServerCertificate=True
         run: >-
-          dotnet test CruxSuits.Services.Tests.ReferenceDatas.BddTests/CruxSuits.Services.Tests.ReferenceDatas.BddTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.ReferenceDatas.BddTests/CruxSuits.Services.Tests.ReferenceDatas.BddTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --settings files.docker.runsettings
-          --logger "trx;LogFileName=referencedatas-bdd-tests.trx"
 
       - name: Run Files unit tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Files.UnitTests/CruxSuits.Services.Tests.Files.UnitTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Files.UnitTests/CruxSuits.Services.Tests.Files.UnitTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --logger "trx;LogFileName=files-unit-tests.trx"
 
       - name: Run Files integration tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Files.IntegrationTests/CruxSuits.Services.Tests.Files.IntegrationTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Files.IntegrationTests/CruxSuits.Services.Tests.Files.IntegrationTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --settings files.docker.runsettings
-          --logger "trx;LogFileName=files-integration-tests.trx"
 
       - name: Run Files BDD tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Files.BddTests/CruxSuits.Services.Tests.Files.BddTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Files.BddTests/CruxSuits.Services.Tests.Files.BddTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --settings files.docker.runsettings
-          --logger "trx;LogFileName=files-bdd-tests.trx"
 
       - name: Run Shared unit tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Shared.UnitTests/CruxSuits.Services.Tests.Shared.UnitTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Shared.UnitTests/CruxSuits.Services.Tests.Shared.UnitTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --logger "trx;LogFileName=shared-unit-tests.trx"
 
       - name: Run Persons unit tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Persons.UnitTests/CruxSuits.Services.Tests.Persons.UnitTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Persons.UnitTests/CruxSuits.Services.Tests.Persons.UnitTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --logger "trx;LogFileName=persons-unit-tests.trx"
 
       - name: Run Persons integration tests
         run: >-
-          dotnet test CruxSuits.Services.Tests.Persons.IntegrationTests/CruxSuits.Services.Tests.Persons.IntegrationTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Persons.IntegrationTests/CruxSuits.Services.Tests.Persons.IntegrationTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --logger "trx;LogFileName=persons-integration-tests.trx"
 
       - name: Run Persons BDD tests
-        env:
-          Jwt__Authority: https://identity.test.local
-          Jwt__Audience: cruxsuits-person-bdd-tests
-          Localization__DefaultLanguageId: en
-          FILES_TEST_SQL_PASSWORD: ${{ secrets.FILES_TEST_SQL_PASSWORD || 'CruxSuits_Local_Only!2026' }}
         run: >-
-          dotnet test CruxSuits.Services.Tests.Persons.BddTests/CruxSuits.Services.Tests.Persons.BddTests.csproj
+          dotnet test --project CruxSuits.Services.Tests.Persons.BddTests/CruxSuits.Services.Tests.Persons.BddTests.csproj
           --configuration Release
           --no-build
-          --no-restore
-          --settings files.docker.runsettings
-          --logger "trx;LogFileName=persons-bdd-tests.trx"

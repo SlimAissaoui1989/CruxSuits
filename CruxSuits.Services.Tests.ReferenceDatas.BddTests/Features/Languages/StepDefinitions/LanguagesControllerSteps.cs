@@ -68,16 +68,6 @@ public sealed partial class LanguagesControllerSteps
         using var request = new HttpRequestMessage(method, uri);
         if (body is not null)
             request.Content = JsonContent.Create(body, options: new JsonSerializerOptions { PropertyNamingPolicy = null });
-        _response = await _fixture.Client.SendAsync(request);
+        _response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.User);
     }
-
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
-
-    private static bool GetBoolean(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetBoolean();
 }

@@ -1,3 +1,4 @@
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CruxSuits.Shared.Constants;
@@ -27,7 +28,12 @@ public sealed partial class CountriesControllerSteps
             await _fixture.DisposeAsync();
     }
 
-    private async Task SendAsync(HttpMethod method, string uri, object? body = null, string? acceptLanguage = null)
+    private async Task SendAsync(
+        HttpMethod method,
+        string uri,
+        object? body = null,
+        string? acceptLanguage = null,
+        CruxSuits.Tests.Shared.TestAuthenticationMode authenticationMode = TestAuthenticationMode.User)
     {
         _response?.Dispose();
         using var request = new HttpRequestMessage(method, uri);
@@ -35,11 +41,7 @@ public sealed partial class CountriesControllerSteps
             request.Content = JsonContent.Create(body, options: new JsonSerializerOptions { PropertyNamingPolicy = null });
         if (!string.IsNullOrWhiteSpace(acceptLanguage))
             request.Headers.TryAddWithoutValidation(HttpHeaderNames.AcceptLanguage, acceptLanguage);
-        _response = await _fixture.Client.SendAsync(request);
+        _response = await _fixture.Client.SendAsync(request, authenticationMode);
     }
 
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
 }

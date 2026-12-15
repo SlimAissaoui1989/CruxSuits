@@ -24,14 +24,14 @@ public sealed partial class FilesControllerSteps
     [When("an anonymous client downloads the file")]
     [When("an anonymous client downloads it through the public route")]
     [When("an anonymous client downloads the file through the public route")]
-    public Task WhenAnonymousClientDownloadsPublicFile() => PublicDownloadAsync(anonymous: true);
+    public Task WhenAnonymousClientDownloadsPublicFile() => PublicDownloadAsync();
 
     [When("an authorized service downloads it through the internal route")]
     [When("an authorized service downloads the file through the internal route")]
     public Task WhenAuthorizedServiceDownloadsPrivateFile() => InternalDownloadAsync();
 
     [When("a client requests its download")]
-    public Task WhenClientRequestsMissingDownload() => PublicDownloadAsync(anonymous: true);
+    public Task WhenClientRequestsMissingDownload() => PublicDownloadAsync();
 
     [Then("the download response status is (\\d+)")]
     public void ThenDownloadResponseStatusIs(int statusCode) => AssertStatus(statusCode);

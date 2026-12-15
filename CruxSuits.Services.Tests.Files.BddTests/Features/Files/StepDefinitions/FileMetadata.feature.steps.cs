@@ -1,5 +1,6 @@
-using System.Text;
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Files;
+using CruxSuits.Tests.Shared;
 using Reqnroll;
 using Xunit;
 
@@ -45,14 +46,14 @@ public sealed partial class FilesControllerSteps
     [When("an authorized service tries to replace its content during update")]
     public Task WhenAuthorizedServiceTriesToReplaceContent()
     {
-        var payload = JsonSerializer.Serialize(new
+        var payload = JsonContent.Create(new
         {
             Description = "Changed",
             IsPublic = _isPublic,
             IsSavedInDatabase = _isSavedInDatabase,
             Content = Convert.ToBase64String([0x01, 0x02, 0x03])
         });
-        return SendAsync(HttpMethod.Put, $"/api/v1/Files/{_fileId}", new StringContent(payload, Encoding.UTF8, "application/json"));
+        return SendAsync(HttpMethod.Put, $"/api/v1/Files/{_fileId}", TestAuthenticationMode.Service, payload);
     }
 
     [When("an authorized service updates the file")]
@@ -64,9 +65,11 @@ public sealed partial class FilesControllerSteps
     [Then("the new metadata is stored")]
     public async Task ThenNewMetadataIsStored()
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(_description, ReadString(json.RootElement, "Description"));
-        Assert.Equal(_isPublic, ReadBoolean(json.RootElement, "IsPublic"));
+        var updatedFile = await _response!.Content.ReadFromJsonAsync<UploadFileResponse>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(updatedFile);
+        Assert.Equal(_description, updatedFile.Description);
+        Assert.Equal(_isPublic, updatedFile.IsPublic);
     }
 
     [Then("the original content remains downloadable")]

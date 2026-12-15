@@ -42,37 +42,37 @@ public sealed partial class CurrencyNamesSteps
     [When("the client creates a currency name \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesCurrencyName(string name, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             "/api/v1/Currencies/USD/names",
             new { LanguageId = languageId, Name = name },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates another translation for currency \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesDuplicateTranslation(string currencyId, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             $"/api/v1/Currencies/{currencyId}/names",
             new { LanguageId = languageId, Name = "Duplicate" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for currency \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForCurrency(string currencyId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             $"/api/v1/Currencies/{currencyId}/names",
             new { LanguageId = "en", Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for language \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForLanguage(string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             "/api/v1/Currencies/USD/names",
             new { LanguageId = languageId, Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a currency name with a (.*) name")]
@@ -84,7 +84,8 @@ public sealed partial class CurrencyNamesSteps
             LanguageId = "en",
             Name = invalidValue
         };
-        _response = await _fixture.Client.PostAsJsonAsync("/api/v1/Currencies/USD/names", request, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync("/api/v1/Currencies/USD/names", request,
+            TestAuthenticationMode.User);
     }
 
     private CurrencyName? _storedName;

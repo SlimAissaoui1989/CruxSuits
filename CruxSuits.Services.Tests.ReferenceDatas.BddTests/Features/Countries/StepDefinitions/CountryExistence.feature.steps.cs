@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Reqnroll;
 using System.Net.Http.Json;
+using CruxSuits.Tests.Shared;
 using Xunit;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Countries.StepDefinitions;
@@ -7,12 +9,19 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Countries.St
 public sealed partial class CountriesControllerSteps
 {
     [When(@"the client checks whether country ""([^""]*)"" exists")]
-    public Task WhenClientChecksWhetherCountryExists(string id) =>
-        SendAsync(HttpMethod.Get, $"/api/v1/Countries/{id}/exists");
+    public async Task WhenClientChecksWhetherCountryExists(string id)
+    {
+        _response = await _fixture.Client.GetAsync(
+            $"/api/v1/Countries/{id}/exists",
+            authenticationMode: TestAuthenticationMode.Service);
+    }
 
     [Then("the country existence result is (true|false)")]
-    public async Task ThenCountryExistenceResultIs(bool expected) =>
-        Assert.Equal(expected, await _response!.Content.ReadFromJsonAsync<bool>());
+    public async Task ThenCountryExistenceResultIs(bool expected)
+    {
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(expected, JsonSerializer.Deserialize<bool>(responseBody, JsonSerializerOptions.Web));
+    }
 
     [Then("the country existence result is (.*)")]
     public async Task ThenResponseResultIs(bool expectedExists)

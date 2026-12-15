@@ -103,16 +103,7 @@ public sealed partial class CurrenciesControllerSteps
             request.Content = JsonContent.Create(body, options: new JsonSerializerOptions { PropertyNamingPolicy = null });
         if (!string.IsNullOrWhiteSpace(acceptLanguage))
             request.Headers.TryAddWithoutValidation(HttpHeaderNames.AcceptLanguage, acceptLanguage);
-        _response = await _fixture.Client.SendAsync(request);
+        _response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.User);
     }
 
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
-
-    private static byte GetByte(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetByte();
 }

@@ -2,9 +2,8 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
-using Microsoft.AspNetCore.Authentication;
+using CruxSuits.Tests.Shared;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
@@ -16,22 +15,18 @@ using Moq;
 
 namespace CruxSuits.Services.Persons.Tests.IntegrationTests;
 
-internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
+internal sealed class PersonsApiFactory() : TestApiFactory<PersonContext>(null, "persons", "integration")
 {
     private readonly string _databaseName = $"NaturalPersonsIntegrationTests_{Guid.NewGuid():N}";
 
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    protected override void ConfigureAuthentication(TestAuthenticationOptions options)
     {
-        builder.UseEnvironment("Testing");
+        options.UserName = "persons-integration-test";
+    }
+
+    protected override void AfterConfigureWebHost(IWebHostBuilder builder)
+    {
         builder.ConfigureLogging(logging => logging.ClearProviders());
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Jwt:Authority"] = "https://identity.test.local",
-                ["Jwt:Audience"] = "cruxsuits-persons-integration-tests"
-            });
-        });
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<DbContextOptions<PersonContext>>();
@@ -43,15 +38,6 @@ internal sealed class PersonsApiFactory : WebApplicationFactory<PersonContext>
 
             services.AddDbContext<PersonContext>((_, options) => options.UseInMemoryDatabase(_databaseName));
 
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                    options.DefaultChallengeScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                    options.DefaultScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                })
-                .AddScheme<AuthenticationSchemeOptions, IntegrationTestAuthenticationHandler>(
-                    IntegrationTestAuthenticationHandler.SchemeName,
-                    _ => { });
         });
     }
 

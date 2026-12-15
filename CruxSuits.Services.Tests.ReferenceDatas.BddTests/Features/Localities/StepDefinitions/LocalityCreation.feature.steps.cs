@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 using Reqnroll;
 using Xunit;
 
@@ -7,17 +8,17 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Localities.S
 
 public sealed partial class LocalitySteps
 {
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [When("the client creates locality \"([^\"]*)\" in country \"([^\"]*)\" and area \"([^\"]*)\"")]
     public async Task WhenClientCreatesLocality(string code, string countryId, string areaCode) =>
-        _response = await _fixture.Client.PostAsJsonAsync(LocalitiesUrl(countryId, areaCode), new { Code = code }, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync(LocalitiesUrl(countryId, areaCode), new { Code = code }, TestAuthenticationMode.User);
 
     [Then("the locality response identifies \"([^\"]*)\" with code \"([^\"]*)\"")]
     public async Task ThenLocalityResponseIdentifies(string id, string code)
     {
-        using var json = JsonDocument.Parse(await _response!.Content.ReadAsStringAsync());
-        Assert.Equal(id, json.RootElement.GetProperty("Id").GetString());
-        Assert.Equal(code, json.RootElement.GetProperty("Code").GetString());
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var locality = JsonSerializer.Deserialize<LocalityResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(id, locality!.Id);
+        Assert.Equal(code, locality.Code);
     }
 }

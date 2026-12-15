@@ -14,7 +14,7 @@ Feature: Currency reading
     Given the test currency "QXZ" has only an English name "Test currency"
     When the client lists currencies in language "fr"
     Then the currency API response status is 200
-    And the currency list contains currency "QXZ" named "Unknown" with numeric code "998"
+    And the currency list contains currency "QXZ" named "Unknown" with numeric code "993"
 
   # Assumption: requesting a currency ID that does not exist returns HTTP 404.
   Scenario: Return not found for an unknown currency

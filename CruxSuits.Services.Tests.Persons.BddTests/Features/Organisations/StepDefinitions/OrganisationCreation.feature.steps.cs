@@ -1,4 +1,4 @@
-using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Persons.Organisation;
 using Reqnroll;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Organisations.StepDefinitions;
@@ -11,10 +11,8 @@ public sealed partial class OrganisationSteps
 
     [When("the client creates an organisation without a display name")]
     public async Task WhenClientCreatesOrganisationWithoutDisplayName() =>
-        _response = await _client.PostAsJsonAsync(OrganisationsUrl, new
-        {
-            DisplayName = string.Empty,
-            AlternateName = "Northwind",
-            OrganisationTypeId = 1
-        }, ApiJsonOptions);
+        _response = await Client.PostAsync(
+            OrganisationsUrl,
+            new OrganisationRequest { DisplayName = string.Empty, AlternateName = "Northwind", OrganisationTypeId = 1 },
+            TestAuthenticationMode.User);
 }

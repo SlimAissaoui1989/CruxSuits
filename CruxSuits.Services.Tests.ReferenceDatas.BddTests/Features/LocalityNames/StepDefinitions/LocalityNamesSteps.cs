@@ -1,4 +1,4 @@
-using System.Text.Json;
+using CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +18,6 @@ public sealed partial class LocalityNamesSteps
     private ReferenceDatasBddFixture _fixture = null!;
     private HttpResponseMessage? _response;
     private readonly List<ExpectedLocalityName> _expectedNames = [];
-    private static readonly JsonSerializerOptions ApiJsonOptions = new() { PropertyNamingPolicy = null };
 
     [BeforeScenario("locality_names_listing", "locality_name_details", "locality_name_deletion", "locality_name_creation", "locality_name_update")]
     public async Task StartApi()
@@ -52,11 +51,6 @@ public sealed partial class LocalityNamesSteps
         var parts = localityId.Split('-');
         return $"/api/v1/Countries/{parts[0]}/AdministrativeAreas/{parts[1]}/Localities/{parts[2]}/names";
     }
-
-    private static string GetString(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value.GetString()!;
 
     private sealed record ExpectedLocalityName(string LanguageId, string Name);
 }

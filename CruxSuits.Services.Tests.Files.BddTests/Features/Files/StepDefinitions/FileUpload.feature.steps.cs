@@ -1,5 +1,6 @@
 using System.Net;
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Files;
 using Reqnroll;
 using Xunit;
 
@@ -32,13 +33,15 @@ public sealed partial class FilesControllerSteps
     [Then("the upload response contains the original file name \"(.*)\"")]
     public async Task ThenUploadResponseContainsOriginalFileName(string expectedFileName)
     {
-        using var json = JsonDocument.Parse(await _uploadResponse!.Content.ReadAsStringAsync());
-        _fileId = ReadGuid(json.RootElement, "Id");
-        Assert.Equal(expectedFileName, ReadString(json.RootElement, "OriginalFileName"));
+        var createdFile = await _uploadResponse!.Content.ReadFromJsonAsync<UploadFileResponse>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(createdFile);
+        _fileId = createdFile.Id;
+        Assert.Equal(expectedFileName, createdFile.OriginalFileName);
     }
 
     [When("an anonymous client downloads the uploaded file")]
-    public Task WhenAnonymousClientDownloadsUploadedFile() => PublicDownloadAsync(anonymous: true);
+    public Task WhenAnonymousClientDownloadsUploadedFile() => PublicDownloadAsync();
 
     [Then("the downloaded bytes match the uploaded image")]
     public Task ThenDownloadedBytesMatchUploadedImage() => AssertDownloadedBytesAsync();
@@ -46,10 +49,8 @@ public sealed partial class FilesControllerSteps
     [When("I upload an empty file")]
     public async Task WhenIUploadAnEmptyFile()
     {
-        using var multipart = new MultipartFormDataContent();
-        multipart.Add(new ByteArrayContent([]), "File", "empty.jpg");
-        multipart.Add(new StringContent("true"), "IsSavedInDatabase");
-        multipart.Add(new StringContent("true"), "IsPublic");
-        _uploadResponse = await Client.PostAsync("/api/v1/Files", multipart);
+        _fileName = "empty.jpg";
+        _fileBytes = [];
+        _uploadResponse = await UploadRequestAsync(_fileName, _fileBytes, true, true);
     }
 }

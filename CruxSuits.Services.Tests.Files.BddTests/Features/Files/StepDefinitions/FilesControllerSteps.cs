@@ -1,11 +1,10 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Text;
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.Files;
+using CruxSuits.Tests.Shared;
 using Reqnroll;
 using Xunit;
-
-using CruxSuits.Services.Tests.Files.BddTests;
 
 namespace CruxSuits.Services.Tests.Files.BddTests.Features.Files.StepDefinitions;
 
@@ -60,12 +59,16 @@ public sealed partial class FilesControllerSteps
         _isPublic = isPublic;
         _description = description;
 
-        using var response = await UploadRequestAsync(_fileName, _fileBytes, isSavedInDatabase, isPublic, description);
-        var body = await response.Content.ReadAsStringAsync();
+        using var response = await UploadRequestAsync(
+            _fileName, _fileBytes, isSavedInDatabase, isPublic, description);
+        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
         Assert.True(response.StatusCode == HttpStatusCode.Created,
             $"Test setup upload expected 201 but received {(int)response.StatusCode}: {body}");
-        using var json = JsonDocument.Parse(body);
-        _fileId = ReadGuid(json.RootElement, "Id");
+
+        var createdFile = await response.Content.ReadFromJsonAsync<UploadFileResponse>(
+            TestContext.Current.CancellationToken);
+        Assert.NotNull(createdFile);
+        _fileId = createdFile.Id;
     }
 
     private async Task<HttpResponseMessage> UploadRequestAsync(
@@ -75,8 +78,11 @@ public sealed partial class FilesControllerSteps
         bool isPublic,
         string? description = null)
     {
-        using var multipart = CreateUploadContent(fileName, bytes, isSavedInDatabase, isPublic, description);
-        return await Client.PostAsync("/api/v1/Files", multipart);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/Files")
+        {
+            Content = CreateUploadContent(fileName, bytes, isSavedInDatabase, isPublic, description)
+        };
+        return await Client.SendAsync(request, TestAuthenticationMode.Service);
     }
 
     private static MultipartFormDataContent CreateUploadContent(
@@ -97,68 +103,50 @@ public sealed partial class FilesControllerSteps
         return multipart;
     }
 
-    private static StringContent CreateUpdateContent(string? description, bool isPublic, bool isSavedInDatabase)
-    {
-        var payload = JsonSerializer.Serialize(new
-        {
-            Description = description,
-            IsPublic = isPublic,
-            IsSavedInDatabase = isSavedInDatabase
-        });
-        return new StringContent(payload, Encoding.UTF8, "application/json");
-    }
+    private Task PublicDownloadAsync() =>
+        SendAsync(HttpMethod.Get, $"/api/v1/Files/{_fileId}/download", TestAuthenticationMode.Anonymous);
 
-    private Task PublicDownloadAsync(bool anonymous) =>
-        SendAsync(HttpMethod.Get, $"/api/v1/Files/{_fileId}/download", authenticationMode: anonymous ? "anonymous" : null);
+    private Task InternalDownloadAsync() =>
+        SendAsync(HttpMethod.Get, $"/internal/files/{_fileId}/download", TestAuthenticationMode.Service);
 
-    private Task InternalDownloadAsync() => SendAsync(HttpMethod.Get, $"/internal/files/{_fileId}/download");
-
-    private Task PreviewAsync(bool isInternal, bool anonymous)
+    private Task PreviewAsync(bool isInternal)
     {
         var route = isInternal
             ? $"/internal/files/{_fileId}/preview"
             : $"/api/v1/Files/{_fileId}/preview";
-        return SendAsync(HttpMethod.Get, route, authenticationMode: anonymous ? "anonymous" : null);
+        var authenticationMode = isInternal
+            ? TestAuthenticationMode.Service
+            : TestAuthenticationMode.Anonymous;
+
+        return SendAsync(HttpMethod.Get, route, authenticationMode);
     }
 
     private Task UpdateFileAsync(string? description, bool isPublic, bool isSavedInDatabase) =>
-        SendAsync(HttpMethod.Put, $"/api/v1/Files/{_fileId}", CreateUpdateContent(description, isPublic, isSavedInDatabase));
+        SendAsync(
+            HttpMethod.Put,
+            $"/api/v1/Files/{_fileId}",
+            TestAuthenticationMode.Service,
+            JsonContent.Create(new UpdateFileRequest
+                {
+                    Description = description,
+                    IsPublic = isPublic,
+                    IsSavedInDatabase = isSavedInDatabase
+                },
+                options: new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = null}));
 
     private async Task SendAsync(
         HttpMethod method,
         string uri,
-        HttpContent? content = null,
-        string? authenticationMode = null)
+        TestAuthenticationMode authenticationMode,
+        HttpContent? content = null)
     {
         _response?.Dispose();
-        var request = CreateRequest(method, uri, authenticationMode, content);
-        _response = await Client.SendAsync(request);
-        request.Dispose();
-    }
-
-    private Task SendWithAuthenticationAsync(HttpMethod method, string uri, string mode, HttpContent? content)
-    {
-        var request = CreateRequest(method, uri, mode, content);
-        return SendRequestAsync(request);
-    }
-
-    private async Task SendRequestAsync(HttpRequestMessage request)
-    {
-        _response?.Dispose();
-        _response = await Client.SendAsync(request);
-        request.Dispose();
-    }
-
-    private static HttpRequestMessage CreateRequest(HttpMethod method, string uri, string? mode, HttpContent? content)
-    {
-        var request = new HttpRequestMessage(method, uri) { Content = content };
-        if (mode is not null)
-            request.Headers.Add("X-Integration-Test-Auth", mode);
-        return request;
+        using var request = new HttpRequestMessage(method, uri) { Content = content };
+        _response = await Client.SendAsync(request, authenticationMode);
     }
 
     private async Task AssertDownloadedBytesAsync() =>
-        Assert.Equal(_fileBytes, await _response!.Content.ReadAsByteArrayAsync());
+        Assert.Equal(_fileBytes, await _response!.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
 
     private void AssertInlinePreview()
     {
@@ -178,13 +166,4 @@ public sealed partial class FilesControllerSteps
             ".zip" => "application/zip",
             _ => "application/octet-stream"
         };
-
-    private static JsonElement FindProperty(JsonElement element, string propertyName) =>
-        element.EnumerateObject()
-            .Single(property => string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
-            .Value;
-
-    private static string ReadString(JsonElement element, string propertyName) => FindProperty(element, propertyName).GetString()!;
-    private static bool ReadBoolean(JsonElement element, string propertyName) => FindProperty(element, propertyName).GetBoolean();
-    private static Guid ReadGuid(JsonElement element, string propertyName) => FindProperty(element, propertyName).GetGuid();
 }

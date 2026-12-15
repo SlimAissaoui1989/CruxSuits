@@ -1,49 +1,21 @@
-using Microsoft.AspNetCore.Authentication;
+using CruxSuits.Services.Files.Infrastructure.EntityFramework;
+using CruxSuits.Tests.Shared;
+using CruxSuits.Tests.Shared.EntityFramework;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CruxSuits.Services.Files.Tests.IntegrationTests;
 
-internal sealed class FilesApiFactory : WebApplicationFactory<Program>
+internal sealed class FilesApiFactory() : TestApiFactory<FilesContext>(null, "files", "integration")
 {
-    private readonly string _connectionString;
-    private readonly string _fileStorageRoot;
-
-    public FilesApiFactory(string connectionString, string fileStorageRoot)
+    protected override void AfterConfigureWebHost(IWebHostBuilder builder)
     {
-        _connectionString = connectionString;
-        _fileStorageRoot = fileStorageRoot;
-    }
-
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        builder.UseEnvironment("Testing");
-        builder.ConfigureAppConfiguration((_, configuration) =>
-        {
-            configuration.AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["ConnectionStrings:DefaultConnection"] = _connectionString,
-                ["FileStorage:RootPath"] = _fileStorageRoot,
-                ["Jwt:Authority"] = "https://identity.test.local",
-                ["Jwt:Audience"] = "cruxsuits-files-integration-tests"
-            });
-        });
-
         builder.ConfigureTestServices(services =>
-        {
-            services.AddAuthentication(options =>
-                {
-                    options.DefaultAuthenticateScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                    options.DefaultChallengeScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                    options.DefaultScheme = IntegrationTestAuthenticationHandler.SchemeName;
-                })
-                .AddScheme<AuthenticationSchemeOptions, IntegrationTestAuthenticationHandler>(
-                    IntegrationTestAuthenticationHandler.SchemeName,
-                    _ => { });
-        });
+            services.ConfigureDbContext<FilesContext>(options => options.UseSchemaOnlyMigrations()));
     }
+
+    public override Task InitializeServicesAsync(IServiceProvider services, CancellationToken cancellationToken = default) =>
+        services.GetRequiredService<FilesContext>().Database.MigrateAsync(cancellationToken);
 }

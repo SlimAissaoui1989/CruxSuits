@@ -1,4 +1,5 @@
-using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Currency;
 using Reqnroll;
 using Xunit;
 
@@ -20,14 +21,13 @@ public sealed partial class CurrenciesControllerSteps
     public async Task ThenUpdatedCurrencyDetailsContainFields(string currencyId, string numericCode, string symbol, char decimalSeparator, byte minorUnit)
     {
         Assert.Empty(await _response!.Content.ReadAsStringAsync());
-        using var response = await _fixture.Client.GetAsync($"/api/v1/Currencies/{currencyId}");
-        response.EnsureSuccessStatusCode();
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        var currency = json.RootElement;
-        Assert.Equal(currencyId, GetString(currency, "Id"));
-        Assert.Equal(numericCode, GetString(currency, "NumericCode"));
-        Assert.Equal(symbol, GetString(currency, "Symbol"));
-        Assert.Equal(decimalSeparator.ToString(), GetString(currency, "DecimalSeparator"));
-        Assert.Equal(minorUnit, GetByte(currency, "MinorUnit"));
+        var currency = await _fixture.Client.GetAsJsonAsync<CurrencyDetailsResponse>(
+            $"/api/v1/Currencies/{currencyId}", TestAuthenticationMode.User);
+        Assert.NotNull(currency);
+        Assert.Equal(currencyId, currency.Id);
+        Assert.Equal(numericCode, currency.NumericCode);
+        Assert.Equal(symbol, currency.Symbol);
+        Assert.Equal(decimalSeparator, currency.DecimalSeparator);
+        Assert.Equal(minorUnit, currency.MinorUnit);
     }
 }

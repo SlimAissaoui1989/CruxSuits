@@ -1,5 +1,6 @@
-using System.Net.Http.Json;
 using System.Text.Json;
+using System.Net.Http.Json;
+using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeAreaName;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,10 +36,10 @@ public sealed partial class AdministrativeAreaNamesSteps
     {
         var row = updates.Rows.Single();
         _expectedUpdatedName = row["Name"];
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"{NamesUrl(_updateAdministrativeAreaId)}/{_updateLanguageId}",
             new { Name = _expectedUpdatedName },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client updates the translation for administrative area \"(.*)\" and language \"(.*)\"")]
@@ -46,20 +47,21 @@ public sealed partial class AdministrativeAreaNamesSteps
     {
         _updateAdministrativeAreaId = administrativeAreaId;
         _updateLanguageId = languageId;
-        _response = await _fixture.Client.PutAsJsonAsync(
+        _response = await _fixture.Client.PutAsync(
             $"{NamesUrl(administrativeAreaId)}/{languageId}",
             new { Name = "Updated name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [Then("the updated administrative area name can be retrieved")]
     public async Task ThenUpdatedAdministrativeAreaNameCanBeRetrieved()
     {
         Assert.Empty(await _response!.Content.ReadAsStringAsync());
-        using var response = await _fixture.Client.GetAsync($"{NamesUrl(_updateAdministrativeAreaId)}/{_updateLanguageId}");
+        using var response = await _fixture.Client.GetAsync($"{NamesUrl(_updateAdministrativeAreaId)}/{_updateLanguageId}", TestAuthenticationMode.User);
         response.EnsureSuccessStatusCode();
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(_expectedUpdatedName, json.RootElement.GetProperty("Name").GetString());
+        var responseBody = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.Equal(_expectedUpdatedName,
+            JsonSerializer.Deserialize<AdministrativeAreaNameResponse>(responseBody, JsonSerializerOptions.Web)!.Name);
     }
 
     [Then("the administrative area and language remain unchanged")]

@@ -40,11 +40,11 @@ public sealed partial class FilesControllerSteps
 
     [When("an anonymous client previews the image")]
     [When("an anonymous client previews the archive")]
-    public Task WhenAnonymousClientPreviewsFile() => PreviewAsync(isInternal: false, anonymous: true);
+    public Task WhenAnonymousClientPreviewsFile() => PreviewAsync(isInternal: false);
 
     [When("an authorized service previews the image through the internal route")]
     [When("an authorized service previews it through the internal route")]
-    public Task WhenAuthorizedServicePreviewsFile() => PreviewAsync(isInternal: true, anonymous: false);
+    public Task WhenAuthorizedServicePreviewsFile() => PreviewAsync(isInternal: true);
 
     [Then("the preview response status is (\\d+)")]
     public void ThenPreviewResponseStatusIs(int statusCode) => AssertStatus(statusCode);

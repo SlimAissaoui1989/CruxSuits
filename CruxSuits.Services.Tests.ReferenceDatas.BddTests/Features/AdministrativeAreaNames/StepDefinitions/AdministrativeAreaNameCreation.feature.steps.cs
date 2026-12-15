@@ -42,37 +42,37 @@ public sealed partial class AdministrativeAreaNamesSteps
     [When("the client creates an administrative area name \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesAdministrativeAreaName(string name, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl("TN-SF"),
             new { LanguageId = languageId, Name = name },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates another translation for administrative area \"(.*)\" in language \"(.*)\"")]
     public async Task WhenClientCreatesDuplicateTranslation(string administrativeAreaId, string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl(administrativeAreaId),
             new { LanguageId = languageId, Name = "Duplicate" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for administrative area \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForAdministrativeArea(string administrativeAreaId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl(administrativeAreaId),
             new { LanguageId = "en", Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates a translation for language \"(.*)\"")]
     public async Task WhenClientCreatesTranslationForLanguage(string languageId)
     {
-        _response = await _fixture.Client.PostAsJsonAsync(
+        _response = await _fixture.Client.PostAsync(
             NamesUrl("TN-SF"),
             new { LanguageId = languageId, Name = "Test name" },
-            ApiJsonOptions);
+            TestAuthenticationMode.User);
     }
 
     [When("the client creates an administrative area name with a (.*) name")]
@@ -84,7 +84,7 @@ public sealed partial class AdministrativeAreaNamesSteps
             LanguageId = "en",
             Name = invalidValue
         };
-        _response = await _fixture.Client.PostAsJsonAsync(NamesUrl("TN-SF"), request, ApiJsonOptions);
+        _response = await _fixture.Client.PostAsync(NamesUrl("TN-SF"), request, TestAuthenticationMode.User);
     }
 
     private AdministrativeAreaName? _storedName;

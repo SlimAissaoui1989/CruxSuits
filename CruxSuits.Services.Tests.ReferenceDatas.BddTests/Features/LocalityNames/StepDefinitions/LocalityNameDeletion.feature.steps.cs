@@ -44,14 +44,14 @@ public sealed partial class LocalityNamesSteps
     {
         _deletionLocalityId = localityId;
         _deletionLanguageId = languageId;
-        _response = await _fixture.Client.DeleteAsync($"{NamesUrl(localityId)}/{languageId}");
+        _response = await _fixture.Client.DeleteAsync($"{NamesUrl(localityId)}/{languageId}", TestAuthenticationMode.User);
     }
 
     [Then("the translation no longer exists")]
     public async Task ThenTranslationNoLongerExists()
     {
         using var response = await _fixture.Client.GetAsync(
-            $"{NamesUrl(_deletionLocalityId)}/{_deletionLanguageId}");
+            $"{NamesUrl(_deletionLocalityId)}/{_deletionLanguageId}", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

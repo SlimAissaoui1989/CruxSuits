@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using System.Text.Json;
+using CruxSuits.Shared.DTOs.Persons.Organisation;
 using Reqnroll;
 using Xunit;
 
@@ -22,17 +22,21 @@ public sealed partial class OrganisationSteps
     [Then(@"the existing organisation has the name ""([^""]+)""")]
     public async Task ThenExistingOrganisationHasName(string displayName)
     {
-        using var response = await _client.GetAsync(OrganisationUrl(_existingOrganisationId));
+        using var response = await Client.GetAsync(OrganisationUrl(_existingOrganisationId), TestAuthenticationMode.User);
         Assert.Equal(System.Net.HttpStatusCode.OK, response.StatusCode);
-        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
-        Assert.Equal(displayName, json.RootElement.GetProperty("DisplayName").GetString());
+        var organisation = await response.Content.ReadFromJsonAsync<OrganisationResponse>(TestContext.Current.CancellationToken);
+        Assert.NotNull(organisation);
+        Assert.Equal(displayName, organisation.DisplayName);
     }
 
     private async Task UpdateOrganisationAsync(Guid id, string displayName) =>
-        _response = await _client.PutAsJsonAsync(OrganisationUrl(id), new
-        {
-            DisplayName = displayName,
-            AlternateName = "Northwind",
-            OrganisationTypeId = 1
-        }, ApiJsonOptions);
+        _response = await Client.PutAsync(
+            OrganisationUrl(id),
+            new UpdateOrganisationRequest
+            {
+                DisplayName = displayName,
+                AlternateName = "Northwind",
+                OrganisationTypeId = 1
+            },
+            TestAuthenticationMode.User);
 }
