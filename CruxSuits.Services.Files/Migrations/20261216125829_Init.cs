@@ -67,67 +67,10 @@ namespace CruxSuits.Services.Files.Migrations
                     table.PrimaryKey("PK_UploadedFiles", x => x.Id);
                 });
 
-            migrationBuilder.CreateTable(
-                name: "UploadedFileTraces",
-                columns: table => new
-                {
-                    Id = table.Column<long>(type: "bigint", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    DigitalFileId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    OriginalFileName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    SystemFileName = table.Column<string>(type: "nvarchar(255)", maxLength: 255, nullable: false),
-                    FileType = table.Column<string>(type: "nvarchar(100)", maxLength: 100, nullable: false),
-                    Extension = table.Column<string>(type: "nvarchar(10)", maxLength: 10, nullable: false),
-                    Description = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    IsPublic = table.Column<bool>(type: "bit", nullable: false),
-                    IsSavedInDatabase = table.Column<bool>(type: "bit", nullable: false),
-                    UserId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    UserName = table.Column<string>(type: "nvarchar(max)", nullable: false),
-                    ActionDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    ActionType = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    UploadedFileId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    CreatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    CreatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    LastUpdatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    LastUpdatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    LastUpdatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_UploadedFileTraces", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_UploadedFileTraces_UploadedFiles_UploadedFileId",
-                        column: x => x.UploadedFileId,
-                        principalTable: "UploadedFiles",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
             migrationBuilder.CreateIndex(
                 name: "IX_Traces_TableName_TableId",
                 table: "Traces",
                 columns: new[] { "TableName", "TableId" });
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UploadedFileTraces_ActionDate",
-                table: "UploadedFileTraces",
-                column: "ActionDate");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UploadedFileTraces_DigitalFileId",
-                table: "UploadedFileTraces",
-                column: "DigitalFileId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UploadedFileTraces_UploadedFileId",
-                table: "UploadedFileTraces",
-                column: "UploadedFileId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_UploadedFileTraces_UserId",
-                table: "UploadedFileTraces",
-                column: "UserId");
         }
 
         /// <inheritdoc />
@@ -135,9 +78,6 @@ namespace CruxSuits.Services.Files.Migrations
         {
             migrationBuilder.DropTable(
                 name: "Traces");
-
-            migrationBuilder.DropTable(
-                name: "UploadedFileTraces");
 
             migrationBuilder.DropTable(
                 name: "UploadedFiles");

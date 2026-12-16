@@ -21,6 +21,7 @@ Keep the highest-priority ready items near the top. The address locality picker 
 | Feature | Status | Depends on | Next action |
 | --- | --- | --- | --- |
 | [Coordinate geographic record deletion across services](#coordinate-geographic-record-deletion-across-services) | Idea | Identify every service that stores these IDs and agree how each service updates its references | Inventory consumers and define their cleanup rules |
+| [Customize Persons permissions per client account](#customize-persons-permissions-per-client-account) | Blocked | Identities role table and account permissions | Confirm who manages each account's rules and how Persons receives decisions |
 | Address locality picker | Blocked | A merged locality lookup API that can filter by country | Verify the API contract and link its PR |
 
 ## Coordinate geographic record deletion across services
@@ -35,6 +36,21 @@ Keep the highest-priority ready items near the top. The address locality picker 
 - [ ] ReferenceDatas durably records a deletion notification for each affected record, including any child records soft-deleted by a cascade. Each service that stores the affected IDs applies its agreed update and confirms completion only after saving it.
 - [ ] If a required confirmation is missing or a service fails, the record stays soft-deleted and its ID remains reserved. Notifications can be retried safely, and duplicate or delayed notifications cannot modify references to a recreated record.
 - [ ] ReferenceDatas permanently deletes the old record only after every required service has confirmed its update. A user can then create a new record with the same ID, and old references do not resolve to the new record.
+
+## Customize Persons permissions per client account
+
+- **Status** — Blocked
+- **User outcome** — Each ERP client account can configure who may create and who may delete person records independently. Employers and clients can both create records when authorized.
+- **Business context** — Persons provides the common identity record across the ERP. The same person can be a customer, user, worker, or hold several other roles. These relationships alone do not grant access.
+- **Depends on** — Identities defines the role table and owns each account's configurable roles and permission rules. Persons enforces the decision for the caller, active account, requested action, and target at every entry point.
+- **Next action** — Confirm who can manage rules, how target restrictions are expressed, and how Persons receives decisions. Keep current API behavior until requirements are approved.
+
+### Acceptance criteria
+
+- [ ] An account can grant creation without deletion and change either permission without deploying code.
+- [ ] Tests show the same caller can be allowed in one account and denied in another. Changing one account's rules leaves other accounts unaffected.
+- [ ] Every creation and deletion entry point enforces the applicable permission before changing data. Tests cover allowed and denied requests, including people with multiple business roles.
+- [ ] Phone and email verification remain separate from authorization. Verification alone never grants permission to create a record.
 
 ## Feature template
 

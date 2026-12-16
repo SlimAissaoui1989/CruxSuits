@@ -12,6 +12,14 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
         {
         }
 
+        public Task<bool> IsAlpha3CodeAssignedToAnotherCountryAsync(
+            string countryId, string alpha3Code, CancellationToken cancellationToken = default) =>
+            DbSet.AnyAsync(country => country.Id != countryId && country.Alpha3Code == alpha3Code, cancellationToken);
+
+        public Task<bool> IsNumericCodeAssignedToAnotherCountryAsync(
+            string countryId, string numericCode, CancellationToken cancellationToken = default) =>
+            DbSet.AnyAsync(country => country.Id != countryId && country.NumericCode == numericCode, cancellationToken);
+
         public async Task<List<TResult>> GetAllLocalizedAsync<TResult>(
             string languageId,
             CancellationToken cancellationToken = default)

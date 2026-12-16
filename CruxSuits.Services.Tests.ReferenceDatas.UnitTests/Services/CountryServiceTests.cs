@@ -57,14 +57,14 @@ public sealed class CountryServiceTests
     public async Task RemoveAsync_WhenCascadeFails_DoesNotCommit()
     {
         var country = new Country { Id = "TN" };
-        _countryRepository.Setup(repository => repository.GetByIdOrDefaultAsync("TN", CancellationToken.None)).ReturnsAsync(country);
-        _administrativeAreaService.Setup(service => service.RemoveByCountryIdAsync("TN", CancellationToken.None))
+        _countryRepository.Setup(repository => repository.GetByIdOrDefaultAsync("TN", It.IsAny<CancellationToken>())).ReturnsAsync(country);
+        _administrativeAreaService.Setup(service => service.RemoveByCountryIdAsync("TN", It.IsAny<CancellationToken>()))
             .ThrowsAsync(new InvalidOperationException("Cascade failed."));
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.RemoveAsync("TN"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _service.RemoveAsync("TN", TestContext.Current.CancellationToken));
 
-        _administrativeAreaService.Verify(service => service.RemoveByCountryIdAsync("TN", CancellationToken.None), Times.Once);
-        _countryRepository.Verify(repository => repository.RemoveAsync(country, CancellationToken.None), Times.Never);
+        _administrativeAreaService.Verify(service => service.RemoveByCountryIdAsync("TN", It.IsAny<CancellationToken>()), Times.Once);
+        _countryRepository.Verify(repository => repository.RemoveAsync(country, It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -136,7 +136,7 @@ public sealed class CountryServiceTests
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(countries);
 
-        var result = await _service.GetAllAsync("en");
+        var result = await _service.GetAllAsync("en", TestContext.Current.CancellationToken);
 
         Assert.Same(countries, result);
     }
@@ -180,7 +180,7 @@ public sealed class CountryServiceTests
                 It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(options);
 
-        var result = await _service.GetPhoneCodeOptionsAsync("en");
+        var result = await _service.GetPhoneCodeOptionsAsync("en", TestContext.Current.CancellationToken);
 
         Assert.Same(options, result);
     }
@@ -231,7 +231,7 @@ public sealed class CountryServiceTests
             .ReturnsAsync((CountryDetailsResponse?)null);
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Country).Returns(countryRepository.Object);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(countryId));
+        await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(countryId, TestContext.Current.CancellationToken));
         countryRepository.Verify(repository => repository.GetByIdOrDefaultAsync<CountryDetailsResponse>(
             countryId, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -347,7 +347,7 @@ public sealed class CountryServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(countryId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Country?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(countryId, request));
+        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(countryId, request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.GetByIdOrDefaultAsync(countryId, It.IsAny<CancellationToken>()), Times.Once);
         _mapper.Verify(mapper => mapper.Map(It.IsAny<UpdateCountryRequest>(), It.IsAny<Country>()), Times.Never);
@@ -374,7 +374,7 @@ public sealed class CountryServiceTests
         var country = new Country { Id = id, Alpha3Code = alpha3Code, NumericCode = numericCode, CurrencyId = currencyId };
         _mapper.Setup(mapper => mapper.Map<Country>(request)).Returns(country);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.AddAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -394,7 +394,7 @@ public sealed class CountryServiceTests
         _currencyRepository.Setup(repository => repository.GetByIdOrDefaultAsync("ZZZ", It.IsAny<CancellationToken>()))
             .ReturnsAsync((Currency?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.AddAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -411,7 +411,7 @@ public sealed class CountryServiceTests
         _mapper.Setup(mapper => mapper.Map<Country>(request)).Returns(country);
         _countryRepository.Setup(repository => repository.GetByIdOrDefaultAsync("US", It.IsAny<CancellationToken>())).ReturnsAsync(country);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.AddAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -440,7 +440,7 @@ public sealed class CountryServiceTests
             existing.CurrencyId = currencyId;
         });
 
-        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("US", request));
+        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("US", request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -461,10 +461,15 @@ public sealed class CountryServiceTests
         _currencyRepository.Setup(repository => repository.GetByIdOrDefaultAsync("USD", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Currency { Id = "USD" });
         _countryRepository
-            .Setup(repository => repository.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<Country, bool>>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Expression<Func<Country, bool>> predicate, CancellationToken _) => predicate.Compile()(existing) ? existing : null);
+            .Setup(repository => repository.IsAlpha3CodeAssignedToAnotherCountryAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, string code, CancellationToken _) => existing.Id != id && existing.Alpha3Code == code);
+        _countryRepository
+            .Setup(repository => repository.IsNumericCodeAssignedToAnotherCountryAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, string code, CancellationToken _) => existing.Id != id && existing.NumericCode == code);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.AddAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -490,10 +495,15 @@ public sealed class CountryServiceTests
         _currencyRepository.Setup(repository => repository.GetByIdOrDefaultAsync("USD", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Currency { Id = "USD" });
         _countryRepository
-            .Setup(repository => repository.GetFirstOrDefaultAsync(It.IsAny<Expression<Func<Country, bool>>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Expression<Func<Country, bool>> predicate, CancellationToken _) => predicate.Compile()(otherCountry) ? otherCountry : null);
+            .Setup(repository => repository.IsAlpha3CodeAssignedToAnotherCountryAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, string code, CancellationToken _) => otherCountry.Id != id && otherCountry.Alpha3Code == code);
+        _countryRepository
+            .Setup(repository => repository.IsNumericCodeAssignedToAnotherCountryAsync(
+                It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((string id, string code, CancellationToken _) => otherCountry.Id != id && otherCountry.NumericCode == code);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("CA", request));
+        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("CA", request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -511,7 +521,7 @@ public sealed class CountryServiceTests
         _mapper.Setup(mapper => mapper.Map(request, existing)).Callback(() => existing.CurrencyId = "ZZZ");
         _currencyRepository.Setup(repository => repository.GetByIdOrDefaultAsync("ZZZ", It.IsAny<CancellationToken>())).ReturnsAsync((Currency?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("US", request));
+        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync("US", request, TestContext.Current.CancellationToken));
 
         _countryRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Country>(), It.IsAny<CancellationToken>()), Times.Never);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);

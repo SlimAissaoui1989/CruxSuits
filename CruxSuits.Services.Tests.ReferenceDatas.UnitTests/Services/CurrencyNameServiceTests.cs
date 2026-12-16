@@ -25,7 +25,7 @@ public sealed class CurrencyNameServiceTests
         const string currencyId = "ZZZ";
         var context = CreateContext(currencyId, currencyExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(currencyId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(currencyId, Xunit.TestContext.Current.CancellationToken));
 
         context.CurrencyNameRepository.Verify(repository => repository.GetAllAsync<CurrencyNameResponse>(
             It.IsAny<Expression<Func<CurrencyName, bool>>>(),
@@ -46,7 +46,7 @@ public sealed class CurrencyNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var result = await context.Service.GetAllAsync(currencyId);
+        var result = await context.Service.GetAllAsync(currencyId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
         context.CurrencyNameRepository.Verify(repository => repository.GetAllAsync<CurrencyNameResponse>(
@@ -80,7 +80,7 @@ public sealed class CurrencyNameServiceTests
                     ? expectedNames
                     : new List<CurrencyNameResponse>());
 
-        var result = await context.Service.GetAllAsync(currencyId);
+        var result = await context.Service.GetAllAsync(currencyId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedNames, result);
         Assert.Collection(
@@ -125,7 +125,7 @@ public sealed class CurrencyNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedName);
 
-        var result = await context.Service.GetByLanguageAsync(currencyId, languageId);
+        var result = await context.Service.GetByLanguageAsync(currencyId, languageId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedName, result);
         context.CurrencyNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<CurrencyNameResponse>(
@@ -151,7 +151,7 @@ public sealed class CurrencyNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((CurrencyNameResponse?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(currencyId, languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(currencyId, languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.CurrencyNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<CurrencyNameResponse>(
             It.Is<Expression<Func<CurrencyName, bool>>>(predicate =>
@@ -201,7 +201,7 @@ public sealed class CurrencyNameServiceTests
             .ReturnsAsync(entity);
         context.Mapper.Setup(mapper => mapper.Map<CurrencyNameResponse>(entity)).Returns(expected);
 
-        var result = await context.Service.CreateAsync(currencyId, request);
+        var result = await context.Service.CreateAsync(currencyId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result);
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
@@ -228,7 +228,7 @@ public sealed class CurrencyNameServiceTests
         };
         var context = CreateContext(currencyId, currencyExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.CurrencyNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
             It.IsAny<Expression<Func<CurrencyName, bool>>>(),
@@ -256,7 +256,7 @@ public sealed class CurrencyNameServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()), Times.Once);
         context.CurrencyNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
@@ -291,7 +291,7 @@ public sealed class CurrencyNameServiceTests
                 Name = request.Name,
             });
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(currencyId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
             request.LanguageId, It.IsAny<CancellationToken>()), Times.Once);
@@ -343,7 +343,7 @@ public sealed class CurrencyNameServiceTests
             .ReturnsAsync(existing);
         context.Mapper.Setup(mapper => mapper.Map<CurrencyNameResponse>(existing)).Returns(response);
 
-        var result = await context.Service.UpdateAsync(currencyId, languageId, request);
+        var result = await context.Service.UpdateAsync(currencyId, languageId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         Assert.Equal(currencyId, existing.CurrencyId);
@@ -375,7 +375,7 @@ public sealed class CurrencyNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((CurrencyName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(currencyId, languageId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(currencyId, languageId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.CurrencyNameRepository.Verify(repository => repository.UpdateAsync(
             It.IsAny<CurrencyName>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -430,7 +430,7 @@ public sealed class CurrencyNameServiceTests
                 It.IsAny<Expression<Func<CurrencyName, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CurrencyName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(currencyId, languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(currencyId, languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.CurrencyNameRepository.Verify(repository => repository.RemoveAsync(
             It.IsAny<CurrencyName>(), It.IsAny<CancellationToken>()), Times.Never);

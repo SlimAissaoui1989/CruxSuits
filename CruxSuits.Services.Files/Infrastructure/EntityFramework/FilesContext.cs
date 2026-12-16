@@ -47,6 +47,6 @@ namespace CruxSuits.Services.Files.Infrastructure.EntityFramework
 
         public DbSet<UploadedFile> UploadedFiles { get; set; } = null!;
 
-        public DbSet<UploadedFileTrace> UploadedFileTraces { get; set; } = null!;
+        public DbSet<PendingUploadedFileStorageMove> PendingUploadedFileStorageMoves { get; set; } = null!;
     }
 }

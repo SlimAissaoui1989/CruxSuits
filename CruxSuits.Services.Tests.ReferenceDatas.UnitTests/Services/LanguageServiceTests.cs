@@ -145,7 +145,7 @@ public sealed class LanguageServiceTests
                 languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((LanguageDetailsResponse?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(languageId));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(languageId, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _languageRepository.Verify(repository => repository.GetByIdOrDefaultAsync<LanguageDetailsResponse>(
@@ -213,7 +213,7 @@ public sealed class LanguageServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(request.Id, It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingLanguage);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.Conflict, exception.StatusCode);
         _languageRepository.Verify(repository => repository.AddAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -286,7 +286,7 @@ public sealed class LanguageServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(languageId, request));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(languageId, request, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _languageRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -331,7 +331,7 @@ public sealed class LanguageServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(languageId));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(languageId, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _languageRepository.Verify(repository => repository.RemoveAsync(It.IsAny<Language>(), It.IsAny<CancellationToken>()), Times.Never);

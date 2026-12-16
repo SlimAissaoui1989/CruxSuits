@@ -3,6 +3,7 @@ using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
+using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
@@ -52,15 +53,19 @@ public sealed class LocalityService : ILocalityService
     public async Task<LocalityDetailsResponse> CreateAsync(
         string countryId, string areaCode, LocalityRequest request, CancellationToken cancellationToken = default)
     {
+        if (!LocalityCodes.IsValid(request.Code))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Locality code must contain three or four uppercase ASCII letters.");
+
         var administrativeAreaId = await GetExistingAdministrativeAreaIdAsync(countryId, areaCode, cancellationToken);
 
-        if (administrativeAreaId.Length + 1 + request.Code.Length > 11)
+        if (!LocalityCodes.FitsIdentifier(administrativeAreaId, request.Code))
             throw new CxException(CxHttpStatusCode.BadRequest,
                 "The administrative area ID and locality code must form an ID of at most 11 characters.");
 
         var repository = _unitOfWork.Locality;
-        if (await repository.ExistsIncludingDeletedAsync(administrativeAreaId, request.Code, cancellationToken))
-            throw new CxException(CxHttpStatusCode.Conflict);
+        var codeExistsIncludingDeleted = await repository.ExistsIncludingDeletedAsync(administrativeAreaId, request.Code, cancellationToken);
+        if (codeExistsIncludingDeleted)
+            throw new CxException(CxHttpStatusCode.Conflict, "Locality code is already reserved.");
 
         var locality = _mapper.Map<Locality>(request);
         locality.AdministrativeAreaId = administrativeAreaId;

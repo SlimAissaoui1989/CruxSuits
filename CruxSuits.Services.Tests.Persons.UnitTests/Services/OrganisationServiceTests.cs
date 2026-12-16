@@ -61,7 +61,7 @@ public sealed class OrganisationServiceTests
         _repository.Setup(value => value.GetByIdOrDefaultAsync<OrganisationResponse>(_id, CancellationToken.None))
             .ReturnsAsync((OrganisationResponse?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(_id));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(_id, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
     }

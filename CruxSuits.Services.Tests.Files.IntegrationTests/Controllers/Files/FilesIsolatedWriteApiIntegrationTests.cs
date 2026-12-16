@@ -1,8 +1,11 @@
 using System.Net;
-using CruxSuits.Services.Files.Infrastructure.EntityFramework;
 using CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities;
+using CruxSuits.Services.Files.Infrastructure.EntityFramework;
+using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
+using CruxSuits.Services.Files.Infrastructure.Storage;
 using CruxSuits.Tests.Shared;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -80,6 +83,112 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         Assert.NotNull(updatedFile.AbsolutePath);
         Assert.True(File.Exists(updatedFile.AbsolutePath));
         Assert.Equal(FilesApiTestHelpers.TestImageBytes, await File.ReadAllBytesAsync(updatedFile.AbsolutePath!, TestContext.Current.CancellationToken));
+        Assert.Equal(0, await GetPendingMoveCountAsync(_fixture, fileId));
+    }
+
+    [Fact]
+    public async Task Update_DatabaseToDisk_DiskWriteFailureKeepsDatabaseCopyAndRecoveryRetries()
+    {
+        var writer = new ControlledFileStorageWriter { FailWrites = true };
+        var fixture = await CreateFixtureAsync(writer);
+        try
+        {
+            var fileId = await FilesApiTestHelpers.UploadAsync(
+                fixture.Client, FilesApiTestHelpers.TestImageBytes, "disk-write-failure.jpg", true, false);
+
+            using var update = FilesApiTestHelpers.CreateUpdateContent("Pending move", false, false);
+            using var response = await FilesApiTestHelpers.SendAsync(
+                fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, update);
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            var databaseCopy = await GetFileAsync(fixture, fileId);
+            Assert.True(databaseCopy.IsSavedInDatabase);
+            Assert.Equal(FilesApiTestHelpers.TestImageBytes, databaseCopy.Content);
+            Assert.Equal(1, await GetPendingMoveCountAsync(fixture, fileId));
+
+            writer.FailWrites = false;
+            await RecoverPendingMovesAsync(fixture);
+
+            var recoveredFile = await GetFileAsync(fixture, fileId);
+            Assert.False(recoveredFile.IsSavedInDatabase);
+            Assert.Null(recoveredFile.Content);
+            Assert.Equal(FilesApiTestHelpers.TestImageBytes,
+                await File.ReadAllBytesAsync(recoveredFile.AbsolutePath!, TestContext.Current.CancellationToken));
+            Assert.Equal(0, await GetPendingMoveCountAsync(fixture, fileId));
+        }
+        finally
+        {
+            await fixture.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Update_DatabaseToDisk_FinalSaveFailureLeavesPendingCopyForRecovery()
+    {
+        var writer = new ControlledFileStorageWriter();
+        var saveInterceptor = new FailFinalStorageMoveSaveInterceptor();
+        var fixture = await CreateFixtureAsync(writer, saveInterceptor);
+        try
+        {
+            var fileId = await FilesApiTestHelpers.UploadAsync(
+                fixture.Client, FilesApiTestHelpers.TestImageBytes, "final-save-failure.jpg", true, false);
+
+            using var update = FilesApiTestHelpers.CreateUpdateContent("Pending move", false, false);
+            using var response = await FilesApiTestHelpers.SendAsync(
+                fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, update);
+
+            Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
+            var pendingFile = await GetFileAsync(fixture, fileId);
+            Assert.True(pendingFile.IsSavedInDatabase);
+            Assert.Equal(FilesApiTestHelpers.TestImageBytes, pendingFile.Content);
+            Assert.Equal(FilesApiTestHelpers.TestImageBytes,
+                await File.ReadAllBytesAsync(saveInterceptor.DestinationPath!, TestContext.Current.CancellationToken));
+            Assert.Equal(1, await GetPendingMoveCountAsync(fixture, fileId));
+
+            await RecoverPendingMovesAsync(fixture);
+
+            var recoveredFile = await GetFileAsync(fixture, fileId);
+            Assert.False(recoveredFile.IsSavedInDatabase);
+            Assert.Null(recoveredFile.Content);
+            Assert.Equal(0, await GetPendingMoveCountAsync(fixture, fileId));
+        }
+        finally
+        {
+            await fixture.DisposeAsync();
+        }
+    }
+
+    [Fact]
+    public async Task Update_DatabaseToDisk_ConcurrentDeleteWaitsForMoveAndRemovesDiskCopy()
+    {
+        var writer = new ControlledFileStorageWriter { PauseWrites = true };
+        var fixture = await CreateFixtureAsync(writer);
+        try
+        {
+            var fileId = await FilesApiTestHelpers.UploadAsync(
+                fixture.Client, FilesApiTestHelpers.TestImageBytes, "concurrent-delete.jpg", true, false);
+
+            using var updateContent = FilesApiTestHelpers.CreateUpdateContent("Move", false, false);
+            var updateTask = FilesApiTestHelpers.SendAsync(
+                fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, updateContent);
+            await writer.WriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+
+            var deleteTask = fixture.Client.DeleteAsync(
+                $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service);
+            writer.ReleaseWrite.TrySetResult();
+
+            using var updateResponse = await updateTask;
+            using var deleteResponse = await deleteTask;
+            Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
+            Assert.False(await FileExistsInDatabaseAsync(fixture, fileId));
+            Assert.False(File.Exists(writer.LastDestinationPath));
+        }
+        finally
+        {
+            writer.ReleaseWrite.TrySetResult();
+            await fixture.DisposeAsync();
+        }
     }
 
     [Fact]
@@ -160,5 +269,105 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<FilesContext>();
         return await context.UploadedFiles.AnyAsync(file => file.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<FilesServiceIntegrationFixture> CreateFixtureAsync(
+        IFileStorageWriter writer,
+        ISaveChangesInterceptor? saveChangesInterceptor = null)
+    {
+        var fixture = new FilesServiceIntegrationFixture(writer, saveChangesInterceptor);
+        await fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        return fixture;
+    }
+
+    private static async Task<UploadedFile> GetFileAsync(FilesServiceIntegrationFixture fixture, Guid id)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<FilesContext>();
+        return await context.UploadedFiles.AsNoTracking().SingleAsync(
+            file => file.Id == id, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<int> GetPendingMoveCountAsync(FilesServiceIntegrationFixture fixture, Guid id)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<FilesContext>();
+        return await context.PendingUploadedFileStorageMoves.CountAsync(
+            move => move.UploadedFileId == id, TestContext.Current.CancellationToken);
+    }
+
+    private static async Task RecoverPendingMovesAsync(FilesServiceIntegrationFixture fixture)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IUploadedFileRepository>();
+        await repository.RecoverPendingDiskMovesAsync(TestContext.Current.CancellationToken);
+    }
+
+    private static async Task<bool> FileExistsInDatabaseAsync(FilesServiceIntegrationFixture fixture, Guid id)
+    {
+        await using var scope = fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<FilesContext>();
+        return await context.UploadedFiles.AnyAsync(
+            file => file.Id == id, TestContext.Current.CancellationToken);
+    }
+}
+
+internal sealed class ControlledFileStorageWriter : IFileStorageWriter
+{
+    private readonly LocalFileStorageWriter _inner = new();
+
+    public bool FailWrites { get; set; }
+    public bool PauseWrites { get; set; }
+    public string? LastDestinationPath { get; private set; }
+    public TaskCompletionSource WriteStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public TaskCompletionSource ReleaseWrite { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    public async Task WriteAndVerifyAsync(string destinationPath, byte[] content, CancellationToken cancellationToken)
+    {
+        LastDestinationPath = destinationPath;
+        if (FailWrites)
+            throw new IOException("Injected disk write failure.");
+
+        if (PauseWrites)
+        {
+            WriteStarted.TrySetResult();
+            await ReleaseWrite.Task.WaitAsync(cancellationToken);
+        }
+
+        await _inner.WriteAndVerifyAsync(destinationPath, content, cancellationToken);
+    }
+
+    public void DeleteIfExists(string path) => _inner.DeleteIfExists(path);
+}
+
+internal sealed class FailFinalStorageMoveSaveInterceptor : SaveChangesInterceptor
+{
+    private int _shouldFail = 1;
+
+    public string? DestinationPath { get; private set; }
+
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
+    {
+        var context = eventData.Context;
+        var isFinalStorageMove = context?.ChangeTracker.Entries<PendingUploadedFileStorageMove>()
+                .Any(entry => entry.State == EntityState.Deleted) == true
+            && context.ChangeTracker.Entries<UploadedFile>()
+                .Any(entry => entry.State == EntityState.Modified
+                    && !entry.Entity.IsSavedInDatabase
+                    && entry.Entity.Content is null);
+
+        if (isFinalStorageMove && Interlocked.Exchange(ref _shouldFail, 0) == 1)
+        {
+            DestinationPath = context!.ChangeTracker.Entries<PendingUploadedFileStorageMove>()
+                .Single(entry => entry.State == EntityState.Deleted)
+                .Entity.DestinationPath;
+            return ValueTask.FromException<InterceptionResult<int>>(
+                new DbUpdateException("Injected final storage-move save failure."));
+        }
+
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 }

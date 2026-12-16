@@ -4,5 +4,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositori
 {
     public interface IAddressRepository : IPersonRepository<Address, int>
     {
+        Task<List<TResponse>> GetAllForOwnerAsync<TResponse>(Guid ownerId, CancellationToken cancellationToken = default);
     }
 }

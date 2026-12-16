@@ -154,6 +154,62 @@ public sealed class NaturalPersonServiceTests
 
     #region ReferenceIdValidation
 
+    [Fact]
+    public async Task UpdateAsync_InvalidBirthDate_DoesNotMutateTrackedPerson()
+    {
+        var originalBirthDate = new DateOnly(1990, 1, 1);
+        var person = new NaturalPerson
+        {
+            Id = _id,
+            FirstName = "Alice",
+            LastName = "Martin",
+            BirthDate = originalBirthDate,
+            NationalityId = "TN"
+        };
+        var request = new UpdateNaturalPersonRequest
+        {
+            FirstName = "Changed",
+            LastName = "Name",
+            BirthDate = DateOnly.FromDateTime(DateTime.UtcNow)
+        };
+        _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, CancellationToken.None))
+            .ReturnsAsync(person);
+
+        var exception = await Assert.ThrowsAsync<CxException>(() =>
+            _service.UpdateAsync(_id, request, CancellationToken.None));
+
+        Assert.Equal(CxHttpStatusCode.BadRequest, exception.StatusCode);
+        Assert.Equal("Alice", person.FirstName);
+        Assert.Equal("Martin", person.LastName);
+        Assert.Equal(originalBirthDate, person.BirthDate);
+        Assert.Equal("TN", person.NationalityId);
+        _mapper.Verify(mapper => mapper.Map(request, person), Times.Never);
+        _repository.Verify(repository => repository.UpdateAsync(It.IsAny<NaturalPerson>(), CancellationToken.None), Times.Never);
+        _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(CancellationToken.None), Times.Never);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CreateOrUpdate_WhenBirthDateIsToday_RejectsWithoutSaving(bool update)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var person = new NaturalPerson { Id = _id, FirstName = "Alice", LastName = "Martin", BirthDate = today };
+        var createRequest = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin" };
+        var updateRequest = new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin", BirthDate = today };
+        _mapper.Setup(mapper => mapper.Map<NaturalPerson>(createRequest)).Returns(person);
+        _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, CancellationToken.None)).ReturnsAsync(person);
+
+        var exception = await Assert.ThrowsAsync<CxException>(() => update
+            ? _service.UpdateAsync(_id, updateRequest, CancellationToken.None)
+            : _service.CreateAsync(createRequest, CancellationToken.None));
+
+        Assert.Equal(CxHttpStatusCode.BadRequest, exception.StatusCode);
+        _repository.Verify(repository => repository.AddAsync(It.IsAny<NaturalPerson>(), CancellationToken.None), Times.Never);
+        _repository.Verify(repository => repository.UpdateAsync(It.IsAny<NaturalPerson>(), CancellationToken.None), Times.Never);
+        _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(CancellationToken.None), Times.Never);
+    }
+
     // Failure case: verifies an unknown nationality or birth locality prevents a write.
     [Theory]
     [InlineData(false, false)]

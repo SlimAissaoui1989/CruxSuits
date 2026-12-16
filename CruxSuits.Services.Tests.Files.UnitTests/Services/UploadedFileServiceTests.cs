@@ -66,7 +66,7 @@ public sealed class UploadedFileServiceTests
             .ReturnsAsync(entity);
         _mapper.Setup(mapper => mapper.Map<UploadFileResponse>(entity)).Returns(response);
 
-        var result = await _service.UploadAsync(request);
+        var result = await _service.UploadAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         Assert.Equal(_bytes, entity.Content);
@@ -84,12 +84,12 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.GetPublicForDownloadAsync(_entityId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(entity);
 
-        var result = await _service.DownloadAsync(_entityId);
+        var result = await _service.DownloadAsync(_entityId, TestContext.Current.CancellationToken);
 
         Assert.Equal("image/jpeg", result.ContentType);
         Assert.Equal("photo.jpg", result.FileName);
         using var copy = new MemoryStream();
-        await result.Content.CopyToAsync(copy);
+        await result.Content.CopyToAsync(copy, TestContext.Current.CancellationToken);
         Assert.Equal(_bytes, copy.ToArray());
         _repository.Verify(repository => repository.GetPublicForDownloadAsync(_entityId, It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -103,7 +103,7 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.GetPublicForDownloadAsync(_entityId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UploadedFile?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.DownloadAsync(_entityId));
+        await Assert.ThrowsAsync<CxException>(() => _service.DownloadAsync(_entityId, TestContext.Current.CancellationToken));
     }
 
     // Contract check: downloads a private file;
@@ -116,7 +116,7 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.GetPrivateForDownloadAsync(_entityId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(entity);
 
-        var result = await _service.DownloadPrivateAsync(_entityId);
+        var result = await _service.DownloadPrivateAsync(_entityId, TestContext.Current.CancellationToken);
 
         Assert.Equal("application/pdf", result.ContentType);
         Assert.Equal("private.pdf", result.FileName);
@@ -133,7 +133,7 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.GetPrivateForDownloadAsync(_entityId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((UploadedFile?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.DownloadPrivateAsync(_entityId));
+        await Assert.ThrowsAsync<CxException>(() => _service.DownloadPrivateAsync(_entityId, TestContext.Current.CancellationToken));
     }
 
     // Contract check: maps and saves file metadata changes;
@@ -153,7 +153,7 @@ public sealed class UploadedFileServiceTests
         _mapper.Setup(mapper => mapper.Map<UploadedFile>(request)).Returns(existing);
         _mapper.Setup(mapper => mapper.Map<UploadFileResponse>(existing)).Returns(response);
 
-        var result = await _service.UpdateAsync(_entityId, request);
+        var result = await _service.UpdateAsync(_entityId, request, TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         _repository.Verify(repository => repository.UpdateAsync(existing, It.IsAny<CancellationToken>()), Times.Once);
@@ -169,7 +169,7 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_entityId))
             .ReturnsAsync((UploadedFile?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(_entityId, new UpdateFileRequest()));
+        await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(_entityId, new UpdateFileRequest(), TestContext.Current.CancellationToken));
         _repository.Verify(repository => repository.UpdateAsync(It.IsAny<UploadedFile>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 
@@ -184,7 +184,7 @@ public sealed class UploadedFileServiceTests
         _repository.Setup(repository => repository.RemoveAsync(entity, It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
 
-        await _service.RemoveAsync(_entityId);
+        await _service.RemoveAsync(_entityId, TestContext.Current.CancellationToken);
 
         _repository.Verify(repository => repository.RemoveAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -198,7 +198,7 @@ public sealed class UploadedFileServiceTests
     {
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_entityId)).ReturnsAsync((UploadedFile?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(_entityId));
+        await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(_entityId, TestContext.Current.CancellationToken));
         _repository.Verify(repository => repository.RemoveAsync(It.IsAny<UploadedFile>(), It.IsAny<CancellationToken>()), Times.Never);
     }
 }

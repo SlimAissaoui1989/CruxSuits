@@ -30,9 +30,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern
 
         public PersonUnitOfWork(PersonContext context, IMapper mapper, IServiceProvider serviceProvider) : base(context, mapper)
         {
-#if DEBUG
-            context.Database.EnsureCreated();
-#endif
             _serviceProvider = serviceProvider;
         }
 

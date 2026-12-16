@@ -25,7 +25,7 @@ public sealed class AdministrativeAreaNameServiceTests
         const string administrativeAreaId = "TN-ZZ";
         var context = CreateContext(administrativeAreaId, areaExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3)));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), Xunit.TestContext.Current.CancellationToken));
 
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetAllAsync<AdministrativeAreaNameResponse>(
             It.IsAny<Expression<Func<AdministrativeAreaName, bool>>>(),
@@ -46,7 +46,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var result = await context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3));
+        var result = await context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), Xunit.TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetAllAsync<AdministrativeAreaNameResponse>(
@@ -80,7 +80,7 @@ public sealed class AdministrativeAreaNameServiceTests
                     ? expectedNames
                     : new List<AdministrativeAreaNameResponse>());
 
-        var result = await context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3));
+        var result = await context.Service.GetAllAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedNames, result);
         Assert.Collection(
@@ -125,7 +125,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedName);
 
-        var result = await context.Service.GetByLanguageAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId);
+        var result = await context.Service.GetByLanguageAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedName, result);
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<AdministrativeAreaNameResponse>(
@@ -151,7 +151,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((AdministrativeAreaNameResponse?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<AdministrativeAreaNameResponse>(
             It.Is<Expression<Func<AdministrativeAreaName, bool>>>(predicate =>
@@ -201,7 +201,7 @@ public sealed class AdministrativeAreaNameServiceTests
             .ReturnsAsync(entity);
         context.Mapper.Setup(mapper => mapper.Map<AdministrativeAreaNameResponse>(entity)).Returns(expected);
 
-        var result = await context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request);
+        var result = await context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result);
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
@@ -228,7 +228,7 @@ public sealed class AdministrativeAreaNameServiceTests
         };
         var context = CreateContext(administrativeAreaId, areaExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request, Xunit.TestContext.Current.CancellationToken));
 
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
             It.IsAny<Expression<Func<AdministrativeAreaName, bool>>>(),
@@ -256,7 +256,7 @@ public sealed class AdministrativeAreaNameServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()), Times.Once);
         context.AdministrativeAreaNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
@@ -291,7 +291,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 Name = request.Name,
             });
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
             request.LanguageId, It.IsAny<CancellationToken>()), Times.Once);
@@ -343,7 +343,7 @@ public sealed class AdministrativeAreaNameServiceTests
             .ReturnsAsync(existing);
         context.Mapper.Setup(mapper => mapper.Map<AdministrativeAreaNameResponse>(existing)).Returns(response);
 
-        var result = await context.Service.UpdateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, request);
+        var result = await context.Service.UpdateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         Assert.Equal(administrativeAreaId, existing.AdministrativeAreaId);
@@ -375,7 +375,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((AdministrativeAreaName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.AdministrativeAreaNameRepository.Verify(repository => repository.UpdateAsync(
             It.IsAny<AdministrativeAreaName>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -430,7 +430,7 @@ public sealed class AdministrativeAreaNameServiceTests
                 It.IsAny<Expression<Func<AdministrativeAreaName, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((AdministrativeAreaName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(administrativeAreaId.Substring(0, 2), administrativeAreaId.Substring(3), languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.AdministrativeAreaNameRepository.Verify(repository => repository.RemoveAsync(
             It.IsAny<AdministrativeAreaName>(), It.IsAny<CancellationToken>()), Times.Never);

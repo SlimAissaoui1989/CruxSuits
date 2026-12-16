@@ -54,6 +54,7 @@ builder.Services.AddSingleton<LanguageCatalogProvider>();
 builder.Services.AddSingleton<ILanguageCatalogProvider>(services => services.GetRequiredService<LanguageCatalogProvider>());
 builder.Services.AddSingleton<RepairWorker<LanguageCatalogProvider>>();
 builder.Services.AddHostedService(services => services.GetRequiredService<RepairWorker<LanguageCatalogProvider>>());
+builder.Services.AddHostedService<LanguageCatalogReconciliationWorker>();
 
 builder.Services.RemoveAll<ILanguageCatalogCache>();
 builder.Services.AddSingleton<ILanguageCatalogCache, LocalLanguageCatalogCache>();

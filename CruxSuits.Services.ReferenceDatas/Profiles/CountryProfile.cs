@@ -13,7 +13,8 @@ namespace CruxSuits.Services.ReferenceDatas.Profiles
             CreateMap<CountryRequest, Country>();
 
             CreateMap<UpdateCountryRequest, Country>()
-                .ForMember(destination => destination.Id, options => options.Ignore());
+                .ForMember(destination => destination.Id, options => options.Ignore())
+                .ForMember(destination => destination.Names, options => options.Ignore());
 
             CreateMap<Country, CountryResponse>()
                 .ForMember(destination => destination.Name, options => options.MapFrom(source =>

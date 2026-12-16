@@ -96,7 +96,7 @@ public sealed class LanguageCatalogProviderTests
         var refresh = provider.RefreshAsync(_repository.Object, CancellationToken.None);
         publisher.VerifyNoOtherCalls();
         redisWrite.SetResult();
-        await refresh.WaitAsync(TimeSpan.FromSeconds(5));
+        await refresh.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         publisher.Verify(value => value.PublishAsync(LanguageCatalogChanged.ExchangeName,
             It.IsAny<LanguageCatalogChanged>(), CancellationToken.None), Times.Once);
@@ -145,7 +145,7 @@ public sealed class LanguageCatalogProviderTests
         await worker.StartAsync(CancellationToken.None);
         try
         {
-            await published.Task.WaitAsync(TimeSpan.FromSeconds(10));
+            await published.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
             freshRepository.Verify(repository => repository.GetAllAsync<LanguageResponse>(
                 null, It.IsAny<CancellationToken>()), Times.Once);
             _distributedCache.Verify(cache => cache.SetAsync(_options.RedisLanguageKey,
@@ -258,7 +258,7 @@ public sealed class LanguageCatalogProviderTests
         Task olderOperation = olderOperationIsColdLoad
             ? _provider.LoadOnMissAsync(_repository.Object, CancellationToken.None)
             : _provider.RefreshAsync(_repository.Object, CancellationToken.None);
-        await coldWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        await coldWriteStarted.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         var refresh = _provider.RefreshAsync(refreshRepository.Object, CancellationToken.None);
         try
         {
@@ -269,7 +269,7 @@ public sealed class LanguageCatalogProviderTests
             coldWrite.TrySetResult();
         }
 
-        await Task.WhenAll(olderOperation, refresh).WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.WhenAll(olderOperation, refresh).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal(2, writes);
         Assert.Equal(newSnapshot, storedSnapshot);
     }

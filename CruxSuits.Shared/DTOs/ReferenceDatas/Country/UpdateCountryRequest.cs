@@ -15,5 +15,4 @@ public sealed record UpdateCountryRequest
 
     [Required, MaxLength(3)]
     public string CurrencyId { get; set; } = null!;
-    public ICollection<long>? Names { get; set; }
 }

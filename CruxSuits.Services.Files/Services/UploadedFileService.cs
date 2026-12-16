@@ -5,6 +5,7 @@ using CruxSuits.Services.Files.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
 using CruxSuits.Services.Files.DTOs;
 using CruxSuits.Shared.DTOs.Files;
+using CruxSuits.Services.Files.Domain;
 
 namespace CruxSuits.Services.Files.Services
 {
@@ -31,6 +32,7 @@ namespace CruxSuits.Services.Files.Services
 
             var uploadedFile = _mapper.Map<UploadedFile>(request);
             uploadedFile.Content = contentStream.ToArray();
+            UploadedFileRules.RequireContent(uploadedFile.Content);
 
             var savedFile = await _unitofwork.UploadedFile.AddAsync(uploadedFile, cancellationToken);
             await _unitofwork.SaveChangesAsync(cancellationToken);

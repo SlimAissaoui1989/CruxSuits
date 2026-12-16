@@ -50,14 +50,16 @@ public sealed class AddressServiceTests
         var ownAddress = new Address { Id = AddressId, PersonBaseId = owner.Id };
         var otherAddress = new Address { Id = 13, PersonBaseId = other.Id };
         Address[] rows = empty ? [otherAddress] : [ownAddress, otherAddress];
-        _addresses.Setup(repository => repository.GetAllAsync<AddressResponse>(
-                It.IsAny<Expression<Func<Address, bool>>>(), CancellationToken.None))
-            .ReturnsAsync((Expression<Func<Address, bool>> filter, CancellationToken _) =>
-                rows.Where(filter.Compile()).Select(address => new AddressResponse { Id = address.Id, LocalityId = LocalityId }).ToList());
+        _addresses.Setup(repository => repository.GetAllForOwnerAsync<AddressResponse>(
+                _ownerId, CancellationToken.None))
+            .ReturnsAsync(rows.Where(address => address.PersonBaseId == _ownerId)
+                .Select(address => new AddressResponse { Id = address.Id, LocalityId = LocalityId }).ToList());
 
         var result = await _service.GetAllAsync("Persons", _ownerId, "fr", CancellationToken.None);
 
         Assert.Equal(empty ? Array.Empty<int>() : [AddressId], result.Select(address => address.Id));
+        _addresses.Verify(repository => repository.GetAllForOwnerAsync<AddressResponse>(
+            _ownerId, CancellationToken.None), Times.Once);
     }
 
     #endregion
@@ -79,6 +81,47 @@ public sealed class AddressServiceTests
     #endregion
 
     #region CreateAsync
+
+    [Fact]
+    public async Task CreateAsync_LocalityNameLookupFailure_DoesNotStageAddress()
+    {
+        SetupOwner("Persons");
+        SetupAddressType("Persons", allowed: true);
+        var request = new AddressRequest { AddressTypeId = 4, LocalityId = LocalityId };
+        var entity = new Address();
+        _mapper.Setup(mapper => mapper.Map<Address>(request)).Returns(entity);
+        _mapper.Setup(mapper => mapper.Map<AddressResponse>(entity))
+            .Returns(new AddressResponse { LocalityId = LocalityId });
+        _referenceDatas.Setup(client => client.GetLocalityNameAsync(LocalityId, "fr", CancellationToken.None))
+            .ThrowsAsync(new HttpRequestException("Reference Data unavailable"));
+
+        await Assert.ThrowsAsync<HttpRequestException>(() =>
+            _service.CreateAsync("Persons", _ownerId, request, "fr", CancellationToken.None));
+
+        _addresses.Verify(repository => repository.AddAsync(It.IsAny<Address>(), CancellationToken.None), Times.Never);
+        _unitOfWork.Verify(work => work.SaveChangesAsync(CancellationToken.None), Times.Never);
+    }
+
+    [Fact]
+    public async Task CreateAsync_CommitFailure_DoesNotReturnSuccess()
+    {
+        SetupOwner("Persons");
+        SetupAddressType("Persons", allowed: true);
+        var request = new AddressRequest { AddressTypeId = 4, LocalityId = LocalityId };
+        var entity = new Address();
+        _mapper.Setup(mapper => mapper.Map<Address>(request)).Returns(entity);
+        _mapper.Setup(mapper => mapper.Map<AddressResponse>(entity))
+            .Returns(new AddressResponse { LocalityId = LocalityId });
+        _addresses.Setup(repository => repository.AddAsync(entity, CancellationToken.None)).ReturnsAsync(entity);
+        _unitOfWork.Setup(work => work.SaveChangesAsync(CancellationToken.None))
+            .ThrowsAsync(new InvalidOperationException("Commit failed"));
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _service.CreateAsync("Persons", _ownerId, request, "fr", CancellationToken.None));
+
+        _addresses.Verify(repository => repository.AddAsync(entity, CancellationToken.None), Times.Once);
+        _unitOfWork.Verify(work => work.SaveChangesAsync(CancellationToken.None), Times.Once);
+    }
 
     // Success case: verifies the new address is attached to the requested owner and saved.
     [Theory]

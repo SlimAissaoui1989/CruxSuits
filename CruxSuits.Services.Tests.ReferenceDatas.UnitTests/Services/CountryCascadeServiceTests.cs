@@ -61,18 +61,18 @@ public sealed class CountryCascadeServiceTests
         };
         var otherLocality = new Locality { Id = "US-NY-NYC", AdministrativeAreaId = "US-NY", Code = "NYC" };
         context.AddRange(country, otherCountry, area, oldArea, otherArea, locality, underOldArea, oldLocality, otherLocality);
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var mapper = Mock.Of<IMapper>();
         var localityService = new LocalityService(work.Object, mapper);
         var areaService = new AdministrativeAreaService(work.Object, mapper, localityService);
         var countryService = new CountryService(work.Object, mapper, areaService);
-        await countryService.RemoveAsync(country.Id);
+        await countryService.RemoveAsync(country.Id, TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 
-        var countries = await context.Countries.IgnoreQueryFilters().ToListAsync();
-        var areas = await context.AdministrativeAreas.IgnoreQueryFilters().ToListAsync();
-        var localities = await context.Localities.IgnoreQueryFilters().ToListAsync();
+        var countries = await context.Countries.IgnoreQueryFilters().ToListAsync(TestContext.Current.CancellationToken);
+        var areas = await context.AdministrativeAreas.IgnoreQueryFilters().ToListAsync(TestContext.Current.CancellationToken);
+        var localities = await context.Localities.IgnoreQueryFilters().ToListAsync(TestContext.Current.CancellationToken);
         foreach (var deleted in new SoftDeleteEntity<string>[]
         {
             countries.Single(item => item.Id == "TN"), areas.Single(item => item.Id == "TN-TU"),

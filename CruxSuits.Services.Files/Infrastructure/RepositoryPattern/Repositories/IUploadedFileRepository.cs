@@ -6,5 +6,7 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories
     {
         Task<UploadedFile?> GetPublicForDownloadAsync(Guid id, CancellationToken cancellationToken = default);
         Task<UploadedFile?> GetPrivateForDownloadAsync(Guid id, CancellationToken cancellationToken = default);
+
+        Task RecoverPendingDiskMovesAsync(CancellationToken cancellationToken = default);
     }
 }

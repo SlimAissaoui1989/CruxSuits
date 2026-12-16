@@ -52,7 +52,7 @@ public sealed class RabbitMqNotificationWorkerTests
             completion.SetException(new InvalidOperationException("Handler failed"));
         else
             completion.SetResult();
-        await delivery.WaitAsync(TimeSpan.FromSeconds(5));
+        await delivery.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
 
         channel.Verify(value => value.BasicAckAsync(1, false, CancellationToken.None), fails ? Times.Never() : Times.Once());
         channel.Verify(value => value.BasicRejectAsync(1, false, CancellationToken.None), fails ? Times.Once() : Times.Never());

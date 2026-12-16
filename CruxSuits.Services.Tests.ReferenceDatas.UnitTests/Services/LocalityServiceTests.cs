@@ -85,7 +85,7 @@ public sealed class LocalityServiceTests
     [InlineData(" b ")]
     public async Task AutocompleteAsync_WhenTrimmedQueryIsTooShort_ReturnsEmptyList(string query)
     {
-        Assert.Empty(await _service.AutocompleteAsync(query, "en"));
+        Assert.Empty(await _service.AutocompleteAsync(query, "en", TestContext.Current.CancellationToken));
         _areas.Verify(repository => repository.AutocompleteAsync(
             It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -101,7 +101,7 @@ public sealed class LocalityServiceTests
             It.IsAny<System.Linq.Expressions.Expression<Func<Locality, bool>>>(), "ar", It.IsAny<CancellationToken>()))
             .ReturnsAsync([expected]);
 
-        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN", "TU", "ar")));
+        Assert.Same(expected, Assert.Single(await _service.GetAllAsync("TN", "TU", "ar", TestContext.Current.CancellationToken)));
         _areas.Verify(areas => areas.GetAllLocalizedAsync<LocalityResponse>(
             It.Is<System.Linq.Expressions.Expression<Func<Locality, bool>>>(filter =>
                 filter.Compile()(new Locality { AdministrativeAreaId = "TN-TU" })
@@ -115,7 +115,7 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task GetAllAsync_WhenAdministrativeAreaIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("TN", "ZZ", "ar"));
+        await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("TN", "ZZ", "ar", TestContext.Current.CancellationToken));
     }
 
     // Contract check: verifies details use the repository-built area ID;
@@ -128,7 +128,7 @@ public sealed class LocalityServiceTests
         _areas.Setup(areas => areas.GetByIdOrDefaultAsync<LocalityDetailsResponse>("TN-TU-BRD", It.IsAny<CancellationToken>()))
             .ReturnsAsync(expected);
 
-        Assert.Same(expected, await _service.GetByCodeAsync("TN", "TU", "BRD"));
+        Assert.Same(expected, await _service.GetByCodeAsync("TN", "TU", "BRD", TestContext.Current.CancellationToken));
     }
 
     // Contract check: verifies details reject a missing area;
@@ -137,7 +137,7 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task GetByCodeAsync_WhenAreaIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.GetByCodeAsync("TN", "TU", "BRD"));
+        await Assert.ThrowsAsync<CxException>(() => _service.GetByCodeAsync("TN", "TU", "BRD", TestContext.Current.CancellationToken));
     }
 
     // Contract check: verifies creation passes the administrative area and short code to the repository;
@@ -153,7 +153,7 @@ public sealed class LocalityServiceTests
         _areas.Setup(areas => areas.AddAsync(entity, It.IsAny<CancellationToken>())).ReturnsAsync(entity);
         _mapper.Setup(mapper => mapper.Map<LocalityDetailsResponse>(entity)).Returns(expected);
 
-        Assert.Same(expected, await _service.CreateAsync("TN", "TU", request));
+        Assert.Same(expected, await _service.CreateAsync("TN", "TU", request, TestContext.Current.CancellationToken));
         Assert.Equal("TN-TU", entity.AdministrativeAreaId);
         Assert.Equal("BRD", entity.Code);
         _areas.Verify(areas => areas.AddAsync(entity, It.IsAny<CancellationToken>()), Times.Once);
@@ -170,7 +170,7 @@ public sealed class LocalityServiceTests
         _administrativeAreas.Setup(areas => areas.GetByIdOrDefaultAsync("TN-ABC", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AdministrativeArea { Id = "TN-ABC" });
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "ABC", new LocalityRequest { Code = "ABCDE" }));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "ABC", new LocalityRequest { Code = "ABCDE" }, TestContext.Current.CancellationToken));
 
         _areas.Verify(areas => areas.AddAsync(It.IsAny<Locality>(), It.IsAny<CancellationToken>()), Times.Never);
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
@@ -193,7 +193,7 @@ public sealed class LocalityServiceTests
         _areas.Setup(areas => areas.AddAsync(locality, It.IsAny<CancellationToken>())).ReturnsAsync(locality);
         _mapper.Setup(mapper => mapper.Map<LocalityDetailsResponse>(locality)).Returns(expected);
 
-        Assert.Same(expected, await _service.CreateAsync("TN", "ABC", request));
+        Assert.Same(expected, await _service.CreateAsync("TN", "ABC", request, TestContext.Current.CancellationToken));
         Assert.Equal(areaId, locality.AdministrativeAreaId);
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
     }
@@ -206,7 +206,7 @@ public sealed class LocalityServiceTests
     {
         _areas.Setup(areas => areas.ExistsIncludingDeletedAsync("TN-TU", "BRD", It.IsAny<CancellationToken>())).ReturnsAsync(true);
 
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "TU", new LocalityRequest { Code = "BRD" }));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "TU", new LocalityRequest { Code = "BRD" }, TestContext.Current.CancellationToken));
 
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -217,7 +217,7 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task CreateAsync_WhenAdministrativeAreaIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "ZZ", new LocalityRequest { Code = "BRD" }));
+        await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync("TN", "ZZ", new LocalityRequest { Code = "BRD" }, TestContext.Current.CancellationToken));
 
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }
@@ -231,7 +231,7 @@ public sealed class LocalityServiceTests
         var area = new Locality { Id = "TN-TU-BRD" };
         _areas.Setup(areas => areas.GetByIdOrDefaultAsync("TN-TU-BRD", It.IsAny<CancellationToken>())).ReturnsAsync(area);
 
-        await _service.RemoveAsync("TN", "TU", "BRD");
+        await _service.RemoveAsync("TN", "TU", "BRD", TestContext.Current.CancellationToken);
 
         _areas.Verify(areas => areas.RemoveAsync(area, It.IsAny<CancellationToken>()), Times.Once);
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -267,7 +267,7 @@ public sealed class LocalityServiceTests
     [Fact]
     public async Task RemoveAsync_WhenAreaIsMissing_ThrowsNotFound()
     {
-        await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync("TN", "TU", "BRD"));
+        await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync("TN", "TU", "BRD", TestContext.Current.CancellationToken));
 
         _work.Verify(work => work.SaveChangesAsync(It.IsAny<CancellationToken>()), Times.Never);
     }

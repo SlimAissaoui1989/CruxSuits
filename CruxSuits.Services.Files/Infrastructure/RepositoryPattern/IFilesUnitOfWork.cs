@@ -7,6 +7,5 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern
     public interface IFilesUnitOfWork : IUnitOfWork
     {
         IUploadedFileRepository UploadedFile { get; }
-        IUploadedFileTraceRepository UploadedFileTrace { get; }
     }
 }

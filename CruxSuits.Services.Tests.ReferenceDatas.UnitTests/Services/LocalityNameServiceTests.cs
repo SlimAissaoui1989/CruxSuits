@@ -25,7 +25,7 @@ public sealed class LocalityNameServiceTests
         const string localityId = "TN-TU-ZZZ";
         var context = CreateContext(localityId, areaExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6)));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), Xunit.TestContext.Current.CancellationToken));
 
         context.LocalityNameRepository.Verify(repository => repository.GetAllAsync<LocalityNameResponse>(
             It.IsAny<Expression<Func<LocalityName, bool>>>(),
@@ -46,7 +46,7 @@ public sealed class LocalityNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var result = await context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6));
+        var result = await context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), Xunit.TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
         context.LocalityNameRepository.Verify(repository => repository.GetAllAsync<LocalityNameResponse>(
@@ -80,7 +80,7 @@ public sealed class LocalityNameServiceTests
                     ? expectedNames
                     : new List<LocalityNameResponse>());
 
-        var result = await context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6));
+        var result = await context.Service.GetAllAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedNames, result);
         Assert.Collection(
@@ -125,7 +125,7 @@ public sealed class LocalityNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(expectedName);
 
-        var result = await context.Service.GetByLanguageAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId);
+        var result = await context.Service.GetByLanguageAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedName, result);
         context.LocalityNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<LocalityNameResponse>(
@@ -151,7 +151,7 @@ public sealed class LocalityNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((LocalityNameResponse?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.LocalityNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync<LocalityNameResponse>(
             It.Is<Expression<Func<LocalityName, bool>>>(predicate =>
@@ -201,7 +201,7 @@ public sealed class LocalityNameServiceTests
             .ReturnsAsync(entity);
         context.Mapper.Setup(mapper => mapper.Map<LocalityNameResponse>(entity)).Returns(expected);
 
-        var result = await context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request);
+        var result = await context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result);
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
@@ -228,7 +228,7 @@ public sealed class LocalityNameServiceTests
         };
         var context = CreateContext(localityId, areaExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request, Xunit.TestContext.Current.CancellationToken));
 
         context.LocalityNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
             It.IsAny<Expression<Func<LocalityName, bool>>>(),
@@ -256,7 +256,7 @@ public sealed class LocalityNameServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()), Times.Once);
         context.LocalityNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
@@ -291,7 +291,7 @@ public sealed class LocalityNameServiceTests
                 Name = request.Name,
             });
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
             request.LanguageId, It.IsAny<CancellationToken>()), Times.Once);
@@ -343,7 +343,7 @@ public sealed class LocalityNameServiceTests
             .ReturnsAsync(existing);
         context.Mapper.Setup(mapper => mapper.Map<LocalityNameResponse>(existing)).Returns(response);
 
-        var result = await context.Service.UpdateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, request);
+        var result = await context.Service.UpdateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         Assert.Equal(localityId, existing.LocalityId);
@@ -375,7 +375,7 @@ public sealed class LocalityNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((LocalityName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.LocalityNameRepository.Verify(repository => repository.UpdateAsync(
             It.IsAny<LocalityName>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -430,7 +430,7 @@ public sealed class LocalityNameServiceTests
                 It.IsAny<Expression<Func<LocalityName, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((LocalityName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(localityId.Substring(0, 2), localityId.Substring(3, 2), localityId.Substring(6), languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.LocalityNameRepository.Verify(repository => repository.RemoveAsync(
             It.IsAny<LocalityName>(), It.IsAny<CancellationToken>()), Times.Never);

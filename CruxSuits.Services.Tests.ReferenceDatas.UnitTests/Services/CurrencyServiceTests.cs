@@ -91,7 +91,7 @@ public sealed class CurrencyServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(currencyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Currency { Id = currencyId });
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.Conflict, exception.StatusCode);
         _currencyRepository.Verify(repository => repository.AddAsync(
@@ -128,10 +128,9 @@ public sealed class CurrencyServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(request.Id, cancellation.Token))
             .ReturnsAsync((Currency?)null);
         _currencyRepository
-            .Setup(repository => repository.GetFirstOrDefaultAsync(
-                It.Is<Expression<Func<Currency, bool>>>(predicate => predicate.Compile()(existingCurrency)),
-                cancellation.Token))
-            .ReturnsAsync(existingCurrency);
+            .Setup(repository => repository.IsNumericCodeAssignedToAnotherCurrencyAsync(
+                request.Id, request.NumericCode, cancellation.Token))
+            .ReturnsAsync(true);
         _mapper.Setup(mapper => mapper.Map<Currency>(request)).Returns(currency);
 
         var exception = await Assert.ThrowsAsync<CxException>(() => _service.CreateAsync(request, cancellation.Token));
@@ -185,7 +184,7 @@ public sealed class CurrencyServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(currencyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Currency?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(currencyId));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.RemoveAsync(currencyId, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _currencyRepository.Verify(repository => repository.RemoveAsync(It.IsAny<Currency>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -276,7 +275,7 @@ public sealed class CurrencyServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(currencyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Currency?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(currencyId, request));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(currencyId, request, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _currencyRepository.Verify(repository => repository.GetByIdOrDefaultAsync(currencyId, It.IsAny<CancellationToken>()), Times.Once);
@@ -324,10 +323,10 @@ public sealed class CurrencyServiceTests
             .ReturnsAsync(existingCurrency);
         _mapper.Setup(mapper => mapper.Map<CurrencyDetailsResponse>(existingCurrency)).Returns(response);
 
-        await _service.UpdateAsync(currencyId, request);
+        await _service.UpdateAsync(currencyId, request, TestContext.Current.CancellationToken);
 
-        _currencyRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
-            It.IsAny<Expression<Func<Currency, bool>>>(), It.IsAny<CancellationToken>()), Times.Once);
+        _currencyRepository.Verify(repository => repository.IsNumericCodeAssignedToAnotherCurrencyAsync(
+            currencyId, numericCode, It.IsAny<CancellationToken>()), Times.Once);
     }
 
     // Failure case: verifies UpdateAsync throws Conflict when another currency already uses the requested numeric code;
@@ -365,12 +364,11 @@ public sealed class CurrencyServiceTests
             existingCurrency.MinorUnit = request.MinorUnit;
         });
         _currencyRepository
-            .Setup(repository => repository.GetFirstOrDefaultAsync(
-                It.IsAny<Expression<Func<Currency, bool>>>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Expression<Func<Currency, bool>> predicate, CancellationToken _) =>
-                predicate.Compile()(otherCurrency) ? otherCurrency : null);
+            .Setup(repository => repository.IsNumericCodeAssignedToAnotherCurrencyAsync(
+                currencyId, duplicateNumericCode, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(true);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(currencyId, request));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(currencyId, request, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.Conflict, exception.StatusCode);
         _currencyRepository.Verify(repository => repository.UpdateAsync(It.IsAny<Currency>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -440,7 +438,7 @@ public sealed class CurrencyServiceTests
                 currencyId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((CurrencyDetailsResponse?)null);
 
-        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(currencyId));
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetByIdAsync(currencyId, TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
 

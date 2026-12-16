@@ -3,6 +3,7 @@ using CruxIT.Library;
 using CruxIT.Library.DataToolkit.EntityFramework.BaseTypes;
 using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
 using CruxIT.Library.Exceptions;
+using CruxSuits.Services.Persons.Domain;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern;
@@ -57,10 +58,9 @@ namespace CruxSuits.Services.Persons.Services
             if (existingPerson is null)
                 throw new CxException(CxHttpStatusCode.NotFound);
 
+            ValidateBirthDate(request.BirthDate);
             await ValidateReferenceIdsAsync(request.NationalityId, request.BirthLocalityId, cancellationToken);
             _mapper.Map(request, existingPerson);
-
-            ValidateBirthDate(existingPerson);
 
             NaturalPerson updatedPerson = await _unitOfWork.NaturalPerson.UpdateAsync(existingPerson, cancellationToken);
 
@@ -78,9 +78,11 @@ namespace CruxSuits.Services.Persons.Services
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
-        private void ValidateBirthDate(NaturalPerson person)
+        private void ValidateBirthDate(NaturalPerson person) => ValidateBirthDate(person.BirthDate);
+
+        private void ValidateBirthDate(DateOnly? birthDate)
         {
-            if (person.BirthDate is { } birthDate && birthDate >= DateOnly.FromDateTime(DateTime.UtcNow))
+            if (!BirthDateRule.IsAllowed(birthDate, DateOnly.FromDateTime(DateTime.UtcNow)))
             {
                 throw new CxException(CxHttpStatusCode.BadRequest, "Birth date must be earlier than today.");
             }

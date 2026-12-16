@@ -5,6 +5,7 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using AutoMapper;
+using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
@@ -42,6 +43,10 @@ public sealed class LanguageService : ILanguageService
 
     public async Task<LanguageResponse> CreateAsync(LanguageRequest request, CancellationToken cancellationToken = default)
     {
+        if (!LanguageFields.IsValidId(request.Id) || !LanguageFields.IsValidName(request.EnglishName)
+            || !LanguageFields.IsValidName(request.NativeName))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Invalid language fields.");
+
         if (await _unitOfWork.Language.GetByIdOrDefaultAsync(request.Id, cancellationToken) is not null)
             throw new CxException(CxHttpStatusCode.Conflict, $"Language '{request.Id}' already exists.");
 
@@ -57,6 +62,9 @@ public sealed class LanguageService : ILanguageService
         UpdateLanguageRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (!LanguageFields.IsValidName(request.EnglishName) || !LanguageFields.IsValidName(request.NativeName))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Invalid language fields.");
+
         var language = await _unitOfWork.Language.GetByIdOrDefaultAsync(id, cancellationToken);
         if (language is null)
             throw new CxException(CxHttpStatusCode.NotFound);

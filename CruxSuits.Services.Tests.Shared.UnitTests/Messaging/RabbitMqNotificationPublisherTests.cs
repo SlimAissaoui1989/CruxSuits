@@ -42,11 +42,11 @@ public sealed class RabbitMqNotificationPublisherTests
             return Task.FromResult(connection.Object);
         });
 
-        var pending = publisher.PublishAsync(Exchange, new { Version = 4 });
+        var pending = publisher.PublishAsync(Exchange, new { Version = 4 }, CancellationToken.None);
         Assert.False(pending.IsCompleted);
         confirms.SetResult();
-        await pending.WaitAsync(TimeSpan.FromSeconds(5));
-        await publisher.PublishAsync(Exchange, new { Version = 4 });
+        await pending.WaitAsync(TimeSpan.FromSeconds(5), CancellationToken.None);
+        await publisher.PublishAsync(Exchange, new { Version = 4 }, CancellationToken.None);
 
         Assert.Equal(1, connections);
         channel.Verify(value => value.BasicPublishAsync(Exchange, "", true, It.IsAny<BasicProperties>(),
@@ -69,8 +69,8 @@ public sealed class RabbitMqNotificationPublisherTests
         await using var publisher = new RabbitMqNotificationPublisher(_ => Task.FromResult(connection.Object));
 
         Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(
-            () => publisher.PublishAsync(Exchange, new { Version = 1 })));
-        await publisher.PublishAsync(Exchange, new { Version = 2 }).WaitAsync(TimeSpan.FromSeconds(5));
+            () => publisher.PublishAsync(Exchange, new { Version = 1 }, CancellationToken.None)));
+        await publisher.PublishAsync(Exchange, new { Version = 2 }, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
     }
 
     [Fact]
@@ -90,9 +90,9 @@ public sealed class RabbitMqNotificationPublisherTests
         var connections = new Queue<IConnection>([oldConnection.Object, newConnection.Object]);
         await using var publisher = new RabbitMqNotificationPublisher(_ => Task.FromResult(connections.Dequeue()));
 
-        await publisher.PublishAsync(Exchange, new { Version = 1 });
+        await publisher.PublishAsync(Exchange, new { Version = 1 }, CancellationToken.None);
         open = false;
-        await publisher.PublishAsync(Exchange, new { Version = 2 });
+        await publisher.PublishAsync(Exchange, new { Version = 2 }, CancellationToken.None);
 
         Assert.Empty(connections);
         oldChannel.Verify(value => value.DisposeAsync(), Times.Once);
@@ -108,9 +108,9 @@ public sealed class RabbitMqNotificationPublisherTests
     public async Task PublishAsync_RejectsBlankExchangeAndDisposedPublisherWithoutConnecting()
     {
         var publisher = new RabbitMqNotificationPublisher(_ => throw new InvalidOperationException("Unexpected connection"));
-        await Assert.ThrowsAsync<ArgumentException>(() => publisher.PublishAsync(" ", new object()));
+        await Assert.ThrowsAsync<ArgumentException>(() => publisher.PublishAsync(" ", new object(), TestContext.Current.CancellationToken));
         await publisher.DisposeAsync();
         await publisher.DisposeAsync();
-        await Assert.ThrowsAsync<ObjectDisposedException>(() => publisher.PublishAsync(Exchange, new object()));
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => publisher.PublishAsync(Exchange, new object(), TestContext.Current.CancellationToken));
     }
 }

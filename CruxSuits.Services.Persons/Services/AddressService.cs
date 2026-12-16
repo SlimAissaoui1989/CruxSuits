@@ -1,5 +1,6 @@
 using AutoMapper;
 using CruxIT.Library.Exceptions;
+using CruxSuits.Services.Persons.Domain;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Shared.ServiceClients;
@@ -12,8 +13,8 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
     public async Task<List<AddressResponse>> GetAllAsync(string personBaseType, Guid personBaseId, string languageId, CancellationToken cancellationToken)
     {
         await GetOwnerAsync(personBaseType, personBaseId, cancellationToken);
-        var addresses = await unitOfWork.Address.GetAllAsync<AddressResponse>(
-            address => address.PersonBaseId == personBaseId, cancellationToken);
+        var addresses = await unitOfWork.Address.GetAllForOwnerAsync<AddressResponse>(
+            personBaseId, cancellationToken);
 
         return await WithLocalityNamesAsync(addresses, languageId, cancellationToken);
     }
@@ -32,8 +33,8 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
 
         var address = mapper.Map<Address>(request);
         address.PersonBaseId = owner.Id;
+        var response = await WithLocalityNameAsync(mapper.Map<AddressResponse>(address), languageId, cancellationToken);
         var created = await unitOfWork.Address.AddAsync(address, cancellationToken);
-        var response = await WithLocalityNameAsync(mapper.Map<AddressResponse>(created), languageId, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return response with { Id = created.Id };
     }
@@ -71,7 +72,7 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
     private async Task<Address> GetOwnedAddressAsync(Guid ownerId, int addressId, CancellationToken cancellationToken)
     {
         var address = await unitOfWork.Address.GetByIdOrDefaultAsync(addressId, cancellationToken);
-        if (address is null || address.PersonBaseId != ownerId)
+        if (address is null || !AddressOwnership.BelongsTo(address.PersonBaseId, ownerId))
             throw new CxException(CxHttpStatusCode.NotFound);
 
         return address;
@@ -80,8 +81,11 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
     private async Task ValidateReferencesAsync(PersonBase owner, AddressRequest request, CancellationToken cancellationToken)
     {
         var type = await unitOfWork.AddressType.GetByIdOrDefaultAsync(request.AddressTypeId, cancellationToken);
-        var allowed = owner is NaturalPerson ? type?.IsNaturalPersonAddressType : type?.IsOrganisationAddressType;
-        if (allowed != true)
+        var eligibility = type is null
+            ? default
+            : new AddressTypeEligibility(type.IsNaturalPersonAddressType, type.IsOrganisationAddressType);
+        var ownerKind = owner is NaturalPerson ? AddressOwnerKind.NaturalPerson : AddressOwnerKind.Organisation;
+        if (!eligibility.Allows(ownerKind))
             throw new CxException(CxHttpStatusCode.BadRequest, "The address type is unavailable for this owner.");
 
         if (!await referenceDatas.LocalityExistsAsync(request.LocalityId, cancellationToken))

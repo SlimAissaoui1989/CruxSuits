@@ -12,6 +12,10 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Rep
         {
         }
 
+        public Task<bool> IsNumericCodeAssignedToAnotherCurrencyAsync(
+            string currencyId, string numericCode, CancellationToken cancellationToken = default) =>
+            DbSet.AnyAsync(currency => currency.Id != currencyId && currency.NumericCode == numericCode, cancellationToken);
+
         public async Task<List<TResult>> GetAllLocalizedAsync<TResult>(
             string languageId,
             CancellationToken cancellationToken = default)

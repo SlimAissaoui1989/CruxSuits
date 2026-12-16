@@ -45,12 +45,12 @@ public sealed class CountryNameRepositoryTests
             Nationality = "Américaine"
         };
 
-        var added = await fixture.Repository.AddAsync(countryName);
-        await fixture.Context.SaveChangesAsync();
+        var added = await fixture.Repository.AddAsync(countryName, TestContext.Current.CancellationToken);
+        await fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Same(countryName, added);
         var persisted = await fixture.Context.CountryNames.SingleAsync(name =>
-            name.CountryId == "US" && name.LanguageId == "fr");
+            name.CountryId == "US" && name.LanguageId == "fr", TestContext.Current.CancellationToken);
         Assert.Equal("États-Unis", persisted.Name);
         Assert.Equal("Américaine", persisted.Nationality);
     }

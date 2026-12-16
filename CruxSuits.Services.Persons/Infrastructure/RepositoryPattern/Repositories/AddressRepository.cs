@@ -8,5 +8,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositori
         public AddressRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
         }
+
+        public Task<List<TResponse>> GetAllForOwnerAsync<TResponse>(Guid ownerId, CancellationToken cancellationToken = default) =>
+            GetAllAsync<TResponse>(address => address.PersonBaseId == ownerId, cancellationToken);
     }
 }

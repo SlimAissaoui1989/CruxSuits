@@ -7,27 +7,39 @@ using CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.Files.Infrastructure.EntityFramework.Interceptors;
 using CruxSuits.Services.Files.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
+using CruxSuits.Services.Files.Infrastructure.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
+using CruxIT.Library.DataToolkit.RepositoryPattern.Repositories;
+using System.Diagnostics;
+using CruxIT.Library.DataToolkit.EntityFramework.Enums;
 
 namespace CruxSuits.Services.Files.Tests.UnitTests.Repositories;
 
 internal sealed class RepositoryFixture : IDisposable
 {
     private readonly Mock<IFilesUnitOfWork> _unitOfWork = new();
-    private readonly Mock<IUploadedFileTraceRepository> _traceRepository = new();
+    private readonly Mock<ITraceRepository> _traceRepository = new();
 
-    public RepositoryFixture()
+    public RepositoryFixture(
+        string? databaseName = null,
+        string? rootPath = null,
+        IFileStorageWriter? fileStorageWriter = null,
+        ISaveChangesInterceptor? saveChangesInterceptor = null)
     {
-        RootPath = Path.Combine(Path.GetTempPath(), "CruxSuitsRepositoryTests", Guid.NewGuid().ToString("N"));
+        DatabaseName = databaseName ?? Guid.NewGuid().ToString("N");
+        RootPath = rootPath ?? Path.Combine(Path.GetTempPath(), "CruxSuitsRepositoryTests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(RootPath);
 
-        var options = new DbContextOptionsBuilder<FilesContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString("N"))
-            .Options;
+        var optionsBuilder = new DbContextOptionsBuilder<FilesContext>()
+            .UseInMemoryDatabase(DatabaseName);
+        if (saveChangesInterceptor is not null)
+            optionsBuilder.AddInterceptors(saveChangesInterceptor);
+        var options = optionsBuilder.Options;
         Context = new FilesContext(options);
         DbSet<UploadedFile> uploadedFilesDbSet = Context.UploadedFiles;
 
@@ -40,12 +52,11 @@ internal sealed class RepositoryFixture : IDisposable
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.DbContext).Returns(Context);
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.CurrentUserName).Returns("test-user");
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.CurrentUserId).Returns(Guid.NewGuid());
-        _unitOfWork.SetupGet(unitOfWork => unitOfWork.UploadedFileTrace).Returns(_traceRepository.Object);
+        _unitOfWork.SetupGet(unitOfWork => unitOfWork.Trace).Returns(_traceRepository.Object);
         _unitOfWork.Setup(unitOfWork => unitOfWork.Set<UploadedFile>()).Returns(uploadedFilesDbSet);
 
         _traceRepository
-            .Setup(repository => repository.AddAsync(It.IsAny<UploadedFileTrace>(), It.IsAny<CancellationToken>()))
-            .Returns((UploadedFileTrace trace, CancellationToken _) => Task.FromResult(trace));
+            .Setup(repository => repository.Add<UploadedFile,Guid>(It.IsAny<UploadedFile>(), It.IsAny<ActionTypes>(), It.IsAny<CancellationToken>()));
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -61,6 +72,8 @@ internal sealed class RepositoryFixture : IDisposable
             configuration,
             environment.Object,
             PendingOperations,
+            fileStorageWriter ?? new LocalFileStorageWriter(),
+            NullLogger<UploadedFileRepository>.Instance,
             Mock.Of<IMapper>());
     }
 
@@ -68,6 +81,7 @@ internal sealed class RepositoryFixture : IDisposable
     public UploadedFileRepository Repository { get; }
     public PendingFileStorageOperations PendingOperations { get; }
     public string RootPath { get; }
+    public string DatabaseName { get; }
 
     public UploadedFile CreateStoredDiskFile(byte[] content, bool isPublic)
     {

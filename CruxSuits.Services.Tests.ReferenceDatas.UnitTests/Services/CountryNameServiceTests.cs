@@ -25,7 +25,7 @@ public sealed class CountryNameServiceTests
         const string countryId = "XX";
         var context = CreateContext(countryId, countryExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(countryId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetAllAsync(countryId, Xunit.TestContext.Current.CancellationToken));
 
         context.CountryNameRepository.Verify(repository => repository.GetAllAsync<CountryNameResponse>(
             It.IsAny<Expression<Func<CountryName, bool>>>(),
@@ -46,7 +46,7 @@ public sealed class CountryNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        var result = await context.Service.GetAllAsync(countryId);
+        var result = await context.Service.GetAllAsync(countryId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Empty(result);
         context.CountryNameRepository.Verify(repository => repository.GetAllAsync<CountryNameResponse>(
@@ -80,7 +80,7 @@ public sealed class CountryNameServiceTests
                     ? expectedNames
                     : new List<CountryNameResponse>());
 
-        var result = await context.Service.GetAllAsync(countryId);
+        var result = await context.Service.GetAllAsync(countryId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedNames, result);
         Assert.Collection(
@@ -129,7 +129,7 @@ public sealed class CountryNameServiceTests
                     ? [expectedName]
                     : []);
 
-        var result = await context.Service.GetByLanguageAsync(countryId, languageId);
+        var result = await context.Service.GetByLanguageAsync(countryId, languageId, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expectedName, result);
         context.CountryNameRepository.Verify(repository => repository.GetAllAsync<CountryNameResponse>(
@@ -155,7 +155,7 @@ public sealed class CountryNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(countryId, languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.GetByLanguageAsync(countryId, languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.CountryNameRepository.Verify(repository => repository.GetAllAsync<CountryNameResponse>(
             It.Is<Expression<Func<CountryName, bool>>>(predicate =>
@@ -208,7 +208,7 @@ public sealed class CountryNameServiceTests
             .ReturnsAsync(entity);
         context.Mapper.Setup(mapper => mapper.Map<CountryNameResponse>(entity)).Returns(expected);
 
-        var result = await context.Service.CreateAsync(countryId, request);
+        var result = await context.Service.CreateAsync(countryId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result);
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
@@ -237,7 +237,7 @@ public sealed class CountryNameServiceTests
         };
         var context = CreateContext(countryId, countryExists: false);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.CountryNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
             It.IsAny<Expression<Func<CountryName, bool>>>(),
@@ -266,7 +266,7 @@ public sealed class CountryNameServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()))
             .ReturnsAsync((Language?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(languageId, It.IsAny<CancellationToken>()), Times.Once);
         context.CountryNameRepository.Verify(repository => repository.GetFirstOrDefaultAsync(
@@ -303,7 +303,7 @@ public sealed class CountryNameServiceTests
                 Nationality = request.Nationality
             });
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.CreateAsync(countryId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.LanguageRepository.Verify(repository => repository.GetByIdOrDefaultAsync(
             request.LanguageId, It.IsAny<CancellationToken>()), Times.Once);
@@ -362,7 +362,7 @@ public sealed class CountryNameServiceTests
             .ReturnsAsync(existing);
         context.Mapper.Setup(mapper => mapper.Map<CountryNameResponse>(existing)).Returns(response);
 
-        var result = await context.Service.UpdateAsync(countryId, languageId, request);
+        var result = await context.Service.UpdateAsync(countryId, languageId, request, Xunit.TestContext.Current.CancellationToken);
 
         Assert.Same(response, result);
         Assert.Equal(countryId, existing.CountryId);
@@ -395,7 +395,7 @@ public sealed class CountryNameServiceTests
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync((CountryName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(countryId, languageId, request));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.UpdateAsync(countryId, languageId, request, Xunit.TestContext.Current.CancellationToken));
 
         context.CountryNameRepository.Verify(repository => repository.UpdateAsync(
             It.IsAny<CountryName>(), It.IsAny<CancellationToken>()), Times.Never);
@@ -450,7 +450,7 @@ public sealed class CountryNameServiceTests
                 It.IsAny<Expression<Func<CountryName, bool>>>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CountryName?)null);
 
-        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(countryId, languageId));
+        await Assert.ThrowsAsync<CxException>(() => context.Service.RemoveAsync(countryId, languageId, Xunit.TestContext.Current.CancellationToken));
 
         context.CountryNameRepository.Verify(repository => repository.RemoveAsync(
             It.IsAny<CountryName>(), It.IsAny<CancellationToken>()), Times.Never);

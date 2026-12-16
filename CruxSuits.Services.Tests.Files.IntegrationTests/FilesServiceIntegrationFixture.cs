@@ -1,5 +1,7 @@
 using CruxSuits.Services.Files.Infrastructure.EntityFramework;
 using CruxSuits.Tests.Shared;
+using CruxSuits.Services.Files.Infrastructure.Storage;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Xunit;
 
 [assembly: AssemblyFixture(typeof(CruxSuits.Services.Files.Tests.IntegrationTests.FilesServiceIntegrationFixture))]
@@ -13,7 +15,19 @@ public sealed class FilesServiceIntegrationFixture : TestApiFixture<FilesContext
     private readonly string _storageRoot = Path.Combine(StorageParent, Guid.NewGuid().ToString("N"));
 
     public FilesServiceIntegrationFixture()
-        : base("files", "integration", databaseProvider: null, localConnectionString: null, factory: new FilesApiFactory())
+        : this(null, null)
+    {
+    }
+
+    internal FilesServiceIntegrationFixture(
+        IFileStorageWriter? fileStorageWriter,
+        ISaveChangesInterceptor? saveChangesInterceptor)
+        : base(
+            "files",
+            "integration",
+            databaseProvider: null,
+            localConnectionString: null,
+            factory: new FilesApiFactory(fileStorageWriter, saveChangesInterceptor))
     {
     }
 

@@ -20,8 +20,22 @@ internal sealed class ReferenceDatasApiFactory() : TestApiFactory<ReferenceDataC
     protected override void AfterConfigureWebHost(IWebHostBuilder builder)
     {
         builder.ConfigureTestServices(services =>
-            services.ConfigureDbContext<ReferenceDataContext>(option => option.UseSchemaOnlyMigrations())
-        );
+        {
+            services.ConfigureDbContext<ReferenceDataContext>(option => option.UseSchemaOnlyMigrations());
+
+            var languageCatalog = new Mock<ILanguageCatalogCache>();
+            languageCatalog
+                .Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" },
+                    new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
+                    new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" }
+                });
+
+            services.RemoveAll<ILanguageCatalogCache>();
+            services.AddSingleton(languageCatalog.Object);
+        });
     }
 
     public override async Task InitializeServicesAsync(IServiceProvider services, CancellationToken cancellationToken = default)

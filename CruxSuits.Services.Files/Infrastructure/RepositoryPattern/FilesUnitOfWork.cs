@@ -10,21 +10,14 @@ namespace CruxSuits.Services.Files.Infrastructure.RepositoryPattern
     {
         private readonly IServiceProvider _serviceProvider;
         private IUploadedFileRepository? _uploadedFile;
-        private IUploadedFileTraceRepository? _uploadedFileTrace;
 
         public FilesUnitOfWork(FilesContext context, IMapper mapper, IServiceProvider serviceProvider)
             : base(context, mapper)
         {
-#if DEBUG
-            context.Database.EnsureCreated();
-#endif
             _serviceProvider = serviceProvider;
         }
 
         public IUploadedFileRepository UploadedFile =>
             _uploadedFile ??= _serviceProvider.GetRequiredService<IUploadedFileRepository>();
-
-        public IUploadedFileTraceRepository UploadedFileTrace =>
-            _uploadedFileTrace ??= _serviceProvider.GetRequiredService<IUploadedFileTraceRepository>();
     }
 }

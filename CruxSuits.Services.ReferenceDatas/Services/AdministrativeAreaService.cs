@@ -3,6 +3,7 @@ using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Shared.DTOs.ReferenceDatas.AdministrativeArea;
+using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
@@ -44,6 +45,9 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
     public async Task<AdministrativeAreaDetailsResponse> CreateAsync(
         string countryId, AdministrativeAreaRequest request, CancellationToken cancellationToken = default)
     {
+        if (!AdministrativeAreaCodes.IsValid(request.Code))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Administrative area code must contain two or three uppercase ASCII letters.");
+
         await EnsureCountryExistsAsync(countryId, cancellationToken);
 
         var repository = _unitOfWork.AdministrativeArea;

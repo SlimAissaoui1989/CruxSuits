@@ -7,6 +7,8 @@ using CruxSuits.Services.Files.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Files.Infrastructure.RepositoryPattern.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using CruxSuits.Services.Files.Infrastructure.Storage;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -29,7 +31,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         var entity = RepositoryFixture.CreateEntity(content: null, isPublic: true, isSavedInDatabase: true);
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _fixture.Repository.AddAsync(entity));
+            () => _fixture.Repository.AddAsync(entity, TestContext.Current.CancellationToken));
 
         Assert.Equal("File content is required.", exception.Message);
     }
@@ -42,7 +44,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var entity = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
 
-        var result = await _fixture.Repository.AddAsync(entity);
+        var result = await _fixture.Repository.AddAsync(entity, TestContext.Current.CancellationToken);
 
         Assert.Same(entity, result);
         Assert.NotEqual(Guid.Empty, entity.Id);
@@ -62,7 +64,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var entity = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: false);
 
-        await _fixture.Repository.AddAsync(entity);
+        await _fixture.Repository.AddAsync(entity, TestContext.Current.CancellationToken);
 
         Assert.Null(entity.Content);
         Assert.Equal(_content.LongLength, entity.SizeInBytes);
@@ -71,11 +73,11 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         Assert.EndsWith(".jpg.pending", Directory.GetFiles(Path.GetDirectoryName(entity.AbsolutePath)!).Single());
         Assert.False(File.Exists(entity.AbsolutePath));
 
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         _fixture.PendingOperations.Publish(_fixture.Context.ContextId.InstanceId);
 
         Assert.True(File.Exists(entity.AbsolutePath));
-        Assert.Equal(_content, await File.ReadAllBytesAsync(entity.AbsolutePath));
+        Assert.Equal(_content, await File.ReadAllBytesAsync(entity.AbsolutePath, TestContext.Current.CancellationToken));
     }
 
     // Contract check: handles cancellation while staging disk content;
@@ -105,7 +107,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         stored.Id = Guid.NewGuid();
         stored.OriginalFileName = "original.jpg";
         _fixture.Context.UploadedFiles.Add(stored);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var update = RepositoryFixture.CreateEntity([7, 7, 7], isPublic: true, isSavedInDatabase: true);
         update.Id = stored.Id;
@@ -113,7 +115,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         update.Description = "Updated";
         update.IsPublic = true;
 
-        var result = await _fixture.Repository.UpdateAsync(update);
+        var result = await _fixture.Repository.UpdateAsync(update, TestContext.Current.CancellationToken);
 
         Assert.Same(stored, result);
         Assert.Equal("Updated", stored.Description);
@@ -131,13 +133,13 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var oldDiskFile = _fixture.CreateStoredDiskFile(_content, isPublic: true);
         _fixture.Context.UploadedFiles.Add(oldDiskFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var oldPath = oldDiskFile.AbsolutePath!;
         var update = RepositoryFixture.CreateEntity(null, isPublic: true, isSavedInDatabase: true);
         update.Id = oldDiskFile.Id;
         update.Description = "Moved to database";
 
-        var result = await _fixture.Repository.UpdateAsync(update);
+        var result = await _fixture.Repository.UpdateAsync(update, TestContext.Current.CancellationToken);
 
         Assert.Same(oldDiskFile, result);
         Assert.True(oldDiskFile.IsSavedInDatabase);
@@ -145,38 +147,103 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         Assert.Equal(_content, oldDiskFile.Content);
         Assert.True(File.Exists(oldPath));
 
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         _fixture.PendingOperations.Publish(_fixture.Context.ContextId.InstanceId);
 
         Assert.False(File.Exists(oldPath));
     }
 
-    // Contract check: moves database content to disk;
-    // A pass confirms the bytes are staged and become available on disk after publication;
-    // Failure means the disk move lost content or published it incorrectly.
+    // Contract check: moves database content to disk only after the disk copy is verified;
+    // A pass confirms database content is cleared only after the final disk-backed record is saved;
+    // Failure means the original bytes were lost or the temporary move record was left behind.
     [Fact]
-    public async Task UpdateAsync_WhenMovingDatabaseFileToDisk_StagesAndPublishesContent()
+    public async Task UpdateAsync_WhenMovingDatabaseFileToDisk_VerifiesDiskCopyBeforeFinalizing()
     {
         var existing = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
         existing.Id = Guid.NewGuid();
         _fixture.Context.UploadedFiles.Add(existing);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var update = RepositoryFixture.CreateEntity(null, isPublic: true, isSavedInDatabase: false);
         update.Id = existing.Id;
         update.Description = "Stored on disk";
 
-        await _fixture.Repository.UpdateAsync(update);
+        await _fixture.Repository.UpdateAsync(update, TestContext.Current.CancellationToken);
 
         Assert.False(existing.IsSavedInDatabase);
         Assert.Null(existing.Content);
         Assert.NotNull(existing.AbsolutePath);
-        Assert.True(File.Exists(existing.AbsolutePath + ".pending"));
-
-        await _fixture.Context.SaveChangesAsync();
-        _fixture.PendingOperations.Publish(_fixture.Context.ContextId.InstanceId);
-
         Assert.True(File.Exists(existing.AbsolutePath));
-        Assert.Equal(_content, await File.ReadAllBytesAsync(existing.AbsolutePath));
+        Assert.Equal(_content, await File.ReadAllBytesAsync(existing.AbsolutePath, TestContext.Current.CancellationToken));
+        Assert.Empty(_fixture.Context.PendingUploadedFileStorageMoves);
+    }
+
+    // Contract check: keeps the database copy when writing the disk copy fails and retries from durable pending data;
+    // A pass confirms the original remains downloadable until a fresh repository completes the move;
+    // Failure means disk failure lost the source bytes or restart recovery cannot finish the move.
+    [Fact]
+    public async Task UpdateAsync_WhenDiskWriteFails_RestartRecoveryFinishesFromPendingCopy()
+    {
+        using var firstProcess = new RepositoryFixture(fileStorageWriter: new FailingFileStorageWriter());
+        var original = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
+        firstProcess.Context.UploadedFiles.Add(original);
+        await firstProcess.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+        var update = CreateDatabaseToDiskUpdate(original.Id);
+
+        await Assert.ThrowsAsync<IOException>(
+            () => firstProcess.Repository.UpdateAsync(update, TestContext.Current.CancellationToken));
+
+        var stillDatabaseStored = await firstProcess.Context.UploadedFiles.AsNoTracking()
+            .SingleAsync(file => file.Id == original.Id, TestContext.Current.CancellationToken);
+        Assert.True(stillDatabaseStored.IsSavedInDatabase);
+        Assert.Equal(_content, stillDatabaseStored.Content);
+        Assert.Equal(1, await firstProcess.Context.PendingUploadedFileStorageMoves.CountAsync(
+            move => move.UploadedFileId == original.Id, TestContext.Current.CancellationToken));
+
+        using var restartedProcess = new RepositoryFixture(firstProcess.DatabaseName, firstProcess.RootPath);
+        await restartedProcess.Repository.RecoverPendingDiskMovesAsync(TestContext.Current.CancellationToken);
+
+        var movedFile = await restartedProcess.Context.UploadedFiles.AsNoTracking()
+            .SingleAsync(file => file.Id == original.Id, TestContext.Current.CancellationToken);
+        Assert.False(movedFile.IsSavedInDatabase);
+        Assert.Null(movedFile.Content);
+        Assert.Equal(_content, await File.ReadAllBytesAsync(movedFile.AbsolutePath!, TestContext.Current.CancellationToken));
+        Assert.Equal(0, await restartedProcess.Context.PendingUploadedFileStorageMoves.CountAsync(
+            move => move.UploadedFileId == original.Id, TestContext.Current.CancellationToken));
+    }
+
+    // Contract check: retains a recoverable pending move when the final database save fails;
+    // A pass confirms the database bytes and pending record survive while the verified disk copy exists;
+    // Failure means a failed final commit can leave the file unavailable or unrecoverable.
+    [Fact]
+    public async Task UpdateAsync_WhenFinalSaveFails_PreservesPendingCopyForRecovery()
+    {
+        var saveInterceptor = new FailFinalStorageMoveSaveInterceptor();
+        using var firstProcess = new RepositoryFixture(saveChangesInterceptor: saveInterceptor);
+        var original = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
+        firstProcess.Context.UploadedFiles.Add(original);
+        await firstProcess.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
+
+        await Assert.ThrowsAsync<DbUpdateException>(
+            () => firstProcess.Repository.UpdateAsync(
+                CreateDatabaseToDiskUpdate(original.Id), TestContext.Current.CancellationToken));
+
+        var stillDatabaseStored = await firstProcess.Context.UploadedFiles.AsNoTracking()
+            .SingleAsync(file => file.Id == original.Id, TestContext.Current.CancellationToken);
+        Assert.True(stillDatabaseStored.IsSavedInDatabase);
+        Assert.Equal(_content, stillDatabaseStored.Content);
+        Assert.Equal(_content, await File.ReadAllBytesAsync(saveInterceptor.DestinationPath!, TestContext.Current.CancellationToken));
+        Assert.Equal(1, await firstProcess.Context.PendingUploadedFileStorageMoves.CountAsync(
+            move => move.UploadedFileId == original.Id, TestContext.Current.CancellationToken));
+
+        using var restartedProcess = new RepositoryFixture(firstProcess.DatabaseName, firstProcess.RootPath);
+        await restartedProcess.Repository.RecoverPendingDiskMovesAsync(TestContext.Current.CancellationToken);
+
+        var movedFile = await restartedProcess.Context.UploadedFiles.AsNoTracking()
+            .SingleAsync(file => file.Id == original.Id, TestContext.Current.CancellationToken);
+        Assert.False(movedFile.IsSavedInDatabase);
+        Assert.Null(movedFile.Content);
+        Assert.Equal(0, await restartedProcess.Context.PendingUploadedFileStorageMoves.CountAsync(
+            move => move.UploadedFileId == original.Id, TestContext.Current.CancellationToken));
     }
 
     // Contract check: updates a missing file;
@@ -188,7 +255,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         var missing = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
         missing.Id = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<CxException>(() => _fixture.Repository.UpdateAsync(missing));
+        await Assert.ThrowsAsync<CxException>(() => _fixture.Repository.UpdateAsync(missing, TestContext.Current.CancellationToken));
     }
 
     // Contract check: handles missing disk content during an update;
@@ -199,12 +266,12 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var existing = _fixture.CreateStoredDiskFile(_content, isPublic: true);
         _fixture.Context.UploadedFiles.Add(existing);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         File.Delete(existing.AbsolutePath!);
         var update = RepositoryFixture.CreateEntity(null, isPublic: true, isSavedInDatabase: true);
         update.Id = existing.Id;
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => _fixture.Repository.UpdateAsync(update));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _fixture.Repository.UpdateAsync(update, TestContext.Current.CancellationToken));
 
         Assert.False(existing.IsSavedInDatabase);
     }
@@ -218,9 +285,9 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         var entity = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
         entity.Id = Guid.NewGuid();
         _fixture.Context.UploadedFiles.Add(entity);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        await _fixture.Repository.RemoveAsync(entity);
+        await _fixture.Repository.RemoveAsync(entity, TestContext.Current.CancellationToken);
 
         Assert.Equal(EntityState.Deleted, _fixture.Context.Entry(entity).State);
         Assert.Empty(Directory.GetFiles(_fixture.RootPath, "*", SearchOption.AllDirectories));
@@ -234,10 +301,10 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var entity = _fixture.CreateStoredDiskFile(_content, isPublic: true);
         _fixture.Context.UploadedFiles.Add(entity);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         var path = entity.AbsolutePath!;
 
-        await _fixture.Repository.RemoveAsync(entity);
+        await _fixture.Repository.RemoveAsync(entity, TestContext.Current.CancellationToken);
 
         Assert.Equal(EntityState.Deleted, _fixture.Context.Entry(entity).State);
         Assert.True(File.Exists(path));
@@ -254,7 +321,7 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         var missing = RepositoryFixture.CreateEntity(_content, isPublic: true, isSavedInDatabase: true);
         missing.Id = Guid.NewGuid();
 
-        await Assert.ThrowsAsync<CxException>(() => _fixture.Repository.RemoveAsync(missing));
+        await Assert.ThrowsAsync<CxException>(() => _fixture.Repository.RemoveAsync(missing, TestContext.Current.CancellationToken));
     }
 
     // Contract check: filters public downloads by visibility;
@@ -268,10 +335,10 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         privateFile.Id = Guid.NewGuid();
         privateFile.IsPublic = false;
         _fixture.Context.UploadedFiles.AddRange(publicFile, privateFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var result = await _fixture.Repository.GetPublicForDownloadAsync(publicFile.Id);
-        var denied = await _fixture.Repository.GetPublicForDownloadAsync(privateFile.Id);
+        var result = await _fixture.Repository.GetPublicForDownloadAsync(publicFile.Id, TestContext.Current.CancellationToken);
+        var denied = await _fixture.Repository.GetPublicForDownloadAsync(privateFile.Id, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.Equal(_content, result.Content);
@@ -286,9 +353,9 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var privateFile = RepositoryFixture.CreateEntity(_content, isPublic: false, isSavedInDatabase: true);
         _fixture.Context.UploadedFiles.Add(privateFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var result = await _fixture.Repository.GetPrivateForDownloadAsync(privateFile.Id);
+        var result = await _fixture.Repository.GetPrivateForDownloadAsync(privateFile.Id, TestContext.Current.CancellationToken);
 
         Assert.NotNull(result);
         Assert.False(result.IsPublic);
@@ -303,17 +370,17 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     {
         var diskFile = _fixture.CreateStoredDiskFile(_content, isPublic: true);
         _fixture.Context.UploadedFiles.Add(diskFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        var result = await _fixture.Repository.GetPublicForDownloadAsync(diskFile.Id);
+        var result = await _fixture.Repository.GetPublicForDownloadAsync(diskFile.Id, TestContext.Current.CancellationToken);
 
         Assert.Equal(_content, result!.Content);
 
         var brokenDatabaseFile = RepositoryFixture.CreateEntity(null, isPublic: true, isSavedInDatabase: true);
         _fixture.Context.UploadedFiles.Add(brokenDatabaseFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _fixture.Repository.GetPublicForDownloadAsync(brokenDatabaseFile.Id));
+            () => _fixture.Repository.GetPublicForDownloadAsync(brokenDatabaseFile.Id, TestContext.Current.CancellationToken));
     }
 
     // Contract check: handles missing file paths and missing physical files;
@@ -329,12 +396,12 @@ public sealed class UploadedFileRepositoryTests : IDisposable
         missingFile.Id = Guid.NewGuid();
         File.Delete(missingFile.AbsolutePath!);
         _fixture.Context.UploadedFiles.Add(missingFile);
-        await _fixture.Context.SaveChangesAsync();
+        await _fixture.Context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _fixture.Repository.GetPrivateForDownloadAsync(missingPath.Id));
+            () => _fixture.Repository.GetPrivateForDownloadAsync(missingPath.Id, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<InvalidOperationException>(
-            () => _fixture.Repository.GetPrivateForDownloadAsync(missingFile.Id));
+            () => _fixture.Repository.GetPrivateForDownloadAsync(missingFile.Id, TestContext.Current.CancellationToken));
     }
 
     // Contract check: checks the unsupported list operation;
@@ -343,11 +410,63 @@ public sealed class UploadedFileRepositoryTests : IDisposable
     [Fact]
     public async Task GetAllAsync_IsNotImplemented()
     {
-        await Assert.ThrowsAsync<NotImplementedException>(() => _fixture.Repository.GetAllAsync());
+        await Assert.ThrowsAsync<NotImplementedException>(() => _fixture.Repository.GetAllAsync(cancellationToken: TestContext.Current.CancellationToken));
+    }
+
+    private static UploadedFile CreateDatabaseToDiskUpdate(Guid id)
+    {
+        var update = RepositoryFixture.CreateEntity(null, isPublic: true, isSavedInDatabase: false);
+        update.Id = id;
+        update.Description = "Moved to disk";
+        return update;
     }
 
     public void Dispose()
     {
         _fixture.Dispose();
+    }
+}
+
+internal sealed class FailingFileStorageWriter : IFileStorageWriter
+{
+    public Task WriteAndVerifyAsync(string destinationPath, byte[] content, CancellationToken cancellationToken) =>
+        Task.FromException(new IOException("Injected disk write failure."));
+
+    public void DeleteIfExists(string path)
+    {
+        if (File.Exists(path))
+            File.Delete(path);
+    }
+}
+
+internal sealed class FailFinalStorageMoveSaveInterceptor : SaveChangesInterceptor
+{
+    private int _shouldFail = 1;
+
+    public string? DestinationPath { get; private set; }
+
+    public override ValueTask<InterceptionResult<int>> SavingChangesAsync(
+        DbContextEventData eventData,
+        InterceptionResult<int> result,
+        CancellationToken cancellationToken = default)
+    {
+        var context = eventData.Context;
+        var isFinalMoveSave = context?.ChangeTracker.Entries<PendingUploadedFileStorageMove>()
+                .Any(entry => entry.State == EntityState.Deleted) == true
+            && context.ChangeTracker.Entries<UploadedFile>()
+                .Any(entry => entry.State == EntityState.Modified
+                    && !entry.Entity.IsSavedInDatabase
+                    && entry.Entity.Content is null);
+
+        if (isFinalMoveSave && Interlocked.Exchange(ref _shouldFail, 0) == 1)
+        {
+            DestinationPath = context!.ChangeTracker.Entries<PendingUploadedFileStorageMove>()
+                .Single(entry => entry.State == EntityState.Deleted)
+                .Entity.DestinationPath;
+            return ValueTask.FromException<InterceptionResult<int>>(
+                new DbUpdateException("Injected final storage-move save failure."));
+        }
+
+        return base.SavingChangesAsync(eventData, result, cancellationToken);
     }
 }

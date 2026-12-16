@@ -27,7 +27,7 @@ public sealed class LanguageRequestResolverTests
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "en");
         var request = CreateRequest("de-DE, en;q=0.5");
 
-        var result = await resolver.ResolveAsync(request);
+        var result = await resolver.ResolveAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal("de", result);
         languageCache.Verify(cache => cache.GetAsync(It.IsAny<CancellationToken>()), Times.Once);
@@ -45,7 +45,7 @@ public sealed class LanguageRequestResolverTests
             .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "de");
 
-        var result = await resolver.ResolveAsync(CreateRequest(null));
+        var result = await resolver.ResolveAsync(CreateRequest(null), TestContext.Current.CancellationToken);
 
         Assert.Equal("de", result);
     }
@@ -63,7 +63,7 @@ public sealed class LanguageRequestResolverTests
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "en");
 
         var exception = await Assert.ThrowsAsync<CxException>(
-            () => resolver.ResolveAsync(CreateRequest("en;q=0, fr;q=0")));
+            () => resolver.ResolveAsync(CreateRequest("en;q=0, fr;q=0"), TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotAcceptable, exception.StatusCode);
     }
@@ -80,7 +80,7 @@ public sealed class LanguageRequestResolverTests
             .ReturnsAsync((IReadOnlyList<LanguageResponse>)[]);
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "fr");
 
-        var result = await resolver.ResolveAsync(CreateRequest("de-DE"));
+        var result = await resolver.ResolveAsync(CreateRequest("de-DE"), TestContext.Current.CancellationToken);
 
         Assert.Equal("fr", result);
     }
@@ -97,7 +97,7 @@ public sealed class LanguageRequestResolverTests
             .ReturnsAsync((IReadOnlyList<LanguageResponse>)[CreateLanguage("fr"), CreateLanguage("ar")]);
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "en");
 
-        var result = await resolver.ResolveAsync(CreateRequest("de-DE"));
+        var result = await resolver.ResolveAsync(CreateRequest("de-DE"), TestContext.Current.CancellationToken);
 
         Assert.Equal("fr", result);
     }
@@ -146,7 +146,7 @@ public sealed class LanguageRequestResolverTests
             .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: " en ");
 
-        var result = await resolver.ResolveAsync(CreateRequest(null));
+        var result = await resolver.ResolveAsync(CreateRequest(null), TestContext.Current.CancellationToken);
 
         Assert.Equal("en", result);
     }
@@ -164,7 +164,7 @@ public sealed class LanguageRequestResolverTests
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "fr");
 
         var exception = await Assert.ThrowsAsync<CxException>(
-            () => resolver.ResolveAsync(CreateRequest("fr;q=0")));
+            () => resolver.ResolveAsync(CreateRequest("fr;q=0"), TestContext.Current.CancellationToken));
 
         Assert.Equal(CxHttpStatusCode.NotAcceptable, exception.StatusCode);
     }

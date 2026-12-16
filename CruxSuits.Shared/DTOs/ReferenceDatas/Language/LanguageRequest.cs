@@ -4,7 +4,7 @@ namespace CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 
 public sealed record LanguageRequest
 {
-    [Required, MaxLength(10)]
+    [Required, MaxLength(2)]
     public string Id { get; set; } = null!;
 
     [Required, MaxLength(100)]

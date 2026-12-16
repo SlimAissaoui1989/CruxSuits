@@ -26,7 +26,7 @@ public sealed class LanguageCatalogCacheTests
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var staleRead = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
-        redis.SetupSequence(cache => cache.GetAsync(CacheKey, CancellationToken.None))
+        redis.SetupSequence(cache => cache.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
             .Returns(() =>
             {
                 started.SetResult();
@@ -36,15 +36,15 @@ public sealed class LanguageCatalogCacheTests
         using var memory = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateCache(redis.Object, memory);
 
-        var pending = cache.GetAsync();
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        var pending = cache.GetAsync(TestContext.Current.CancellationToken);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         cache.InvalidateLocal();
         staleRead.SetResult(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("en")));
 
-        var result = await pending.WaitAsync(TimeSpan.FromSeconds(5));
+        var result = await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         Assert.Equal("fr", Assert.Single(result!).Id);
         Assert.Same(result, cache.GetFromMemory());
-        redis.Verify(value => value.GetAsync(CacheKey, CancellationToken.None), Times.Exactly(2));
+        redis.Verify(value => value.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Exactly(2));
     }
 
     // Success case: verifies a Redis snapshot is cached in local memory and reused;
@@ -60,8 +60,8 @@ public sealed class LanguageCatalogCacheTests
         using var memoryCache = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateCache(distributedCache.Object, memoryCache);
 
-        var firstResult = await cache.GetAsync();
-        var secondResult = await cache.GetAsync();
+        var firstResult = await cache.GetAsync(TestContext.Current.CancellationToken);
+        var secondResult = await cache.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(new[] { "en", "fr" }, firstResult!.Select(language => language.Id));
         Assert.Same(firstResult, secondResult);
@@ -80,7 +80,7 @@ public sealed class LanguageCatalogCacheTests
         using var memoryCache = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateCache(distributedCache.Object, memoryCache);
 
-        var result = await cache.GetAsync();
+        var result = await cache.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(result);
     }
@@ -97,7 +97,7 @@ public sealed class LanguageCatalogCacheTests
         using var memoryCache = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateCache(distributedCache.Object, memoryCache);
 
-        var result = await cache.GetAsync();
+        var result = await cache.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.Null(result);
     }
@@ -123,11 +123,11 @@ public sealed class LanguageCatalogCacheTests
         cache.CacheLocally(original);
 
         now = startedAt + ttl - TimeSpan.FromSeconds(1);
-        Assert.Same(original, await cache.GetAsync());
+        Assert.Same(original, await cache.GetAsync(TestContext.Current.CancellationToken));
         redis.Verify(value => value.GetAsync(CacheKey, CancellationToken.None), Times.Never);
 
         now = startedAt + ttl + TimeSpan.FromSeconds(1);
-        var current = await cache.GetAsync();
+        var current = await cache.GetAsync(CancellationToken.None);
 
         Assert.Equal("fr", Assert.Single(current!).Id);
         Assert.Same(current, cache.GetFromMemory());
@@ -146,7 +146,7 @@ public sealed class LanguageCatalogCacheTests
         cache.CacheLocally(languages);
 
         Assert.Same(languages, cache.GetFromMemory());
-        Assert.Same(languages, await cache.GetAsync());
+        Assert.Same(languages, await cache.GetAsync(TestContext.Current.CancellationToken));
     }
 
     // Verifies a zero local cache lifetime disables local storage.
@@ -183,7 +183,7 @@ public sealed class LanguageCatalogCacheTests
         using var memoryCache = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateEndpointCache(distributedCache.Object, memoryCache, handler);
 
-        var result = await cache.GetAsync();
+        var result = await cache.GetAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(["en", "fr"], result!.Select(language => language.Id));
         Assert.Equal(1, handler.LanguageRequests);
@@ -199,7 +199,7 @@ public sealed class LanguageCatalogCacheTests
         using var handler = new LanguageEndpointHandler();
         var cache = CreateEndpointCache(redis.Object, memoryCache, handler);
 
-        var result = await cache.GetAsync();
+        var result = await cache.GetAsync(CancellationToken.None);
 
         Assert.Empty(result!);
         Assert.Same(result, cache.GetFromMemory());
@@ -213,7 +213,7 @@ public sealed class LanguageCatalogCacheTests
         using var handler = new LanguageEndpointHandler(HttpStatusCode.ServiceUnavailable);
         var cache = CreateEndpointCache(Mock.Of<IDistributedCache>(), memoryCache, handler);
 
-        Assert.Null(await cache.GetAsync());
+        Assert.Null(await cache.GetAsync(TestContext.Current.CancellationToken));
         Assert.Equal(1, handler.LanguageRequests);
         Assert.Null(cache.GetFromMemory());
     }

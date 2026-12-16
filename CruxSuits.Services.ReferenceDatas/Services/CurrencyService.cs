@@ -5,6 +5,7 @@ using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Currency;
+using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
@@ -38,15 +39,17 @@ public sealed class CurrencyService : ICurrencyService
 
     public async Task<CurrencyResponse> CreateAsync(CurrencyRequest request, CancellationToken cancellationToken = default)
     {
+        if (!CurrencyFields.IsValidId(request.Id) || !CurrencyFields.IsValidNumericCode(request.NumericCode)
+            || !CurrencyFields.IsValidSymbol(request.Symbol) || !CurrencyFields.IsValidSeparator(request.DecimalSeparator))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Invalid currency fields.");
+
         if (await _unitOfWork.Currency.GetByIdOrDefaultAsync(request.Id, cancellationToken) is not null)
             throw new CxException(CxHttpStatusCode.Conflict, $"Currency '{request.Id}' already exists.");
 
         var currency = Mapper.Map<Currency>(request);
 
-        var duplicateNumericCode = await _unitOfWork.Currency.GetFirstOrDefaultAsync(
-            existing => existing.Id != currency.Id && existing.NumericCode == currency.NumericCode,
-            cancellationToken);
-        if (duplicateNumericCode is not null)
+        if (await _unitOfWork.Currency.IsNumericCodeAssignedToAnotherCurrencyAsync(
+            currency.Id, currency.NumericCode, cancellationToken))
             throw new CxException(CxHttpStatusCode.Conflict,
                 $"NumericCode '{currency.NumericCode}' is already assigned to another currency.");
 
@@ -60,14 +63,16 @@ public sealed class CurrencyService : ICurrencyService
         UpdateCurrencyRequest request,
         CancellationToken cancellationToken = default)
     {
+        if (!CurrencyFields.IsValidNumericCode(request.NumericCode)
+            || !CurrencyFields.IsValidSymbol(request.Symbol) || !CurrencyFields.IsValidSeparator(request.DecimalSeparator))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Invalid currency fields.");
+
         var existingCurrency = await _unitOfWork.Currency.GetByIdOrDefaultAsync(id, cancellationToken);
         if (existingCurrency is null)
             throw new CxException(CxHttpStatusCode.NotFound);
 
-        var duplicateNumericCode = await _unitOfWork.Currency.GetFirstOrDefaultAsync(
-            existing => existing.Id != id && existing.NumericCode == request.NumericCode,
-            cancellationToken);
-        if (duplicateNumericCode is not null)
+        if (await _unitOfWork.Currency.IsNumericCodeAssignedToAnotherCurrencyAsync(
+            id, request.NumericCode, cancellationToken))
             throw new CxException(CxHttpStatusCode.Conflict,
                 $"NumericCode '{request.NumericCode}' is already assigned to another currency.");
 

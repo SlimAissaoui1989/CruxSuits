@@ -1,6 +1,7 @@
 using CruxIT.Library.DataToolkit.EntityFramework.BaseTypes;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities
 {
@@ -25,6 +26,7 @@ namespace CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities
         [MaxLength(2048)]
         public string? AbsolutePath { get; set; }
 
+        [JsonIgnore]
         [Column(TypeName = "varbinary(max)")]
         public byte[]? Content { get; set; }
 

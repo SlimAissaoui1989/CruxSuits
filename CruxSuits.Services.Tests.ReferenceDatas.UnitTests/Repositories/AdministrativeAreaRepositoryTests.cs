@@ -32,17 +32,17 @@ public sealed class AdministrativeAreaRepositoryTests
         var repository = new AdministrativeAreaRepository(unitOfWork.Object, Mock.Of<IMapper>());
 
         var area = new AdministrativeArea { CountryId = "TN", Code = "SF" };
-        await repository.AddAsync(area);
-        await context.SaveChangesAsync();
+        await repository.AddAsync(area, TestContext.Current.CancellationToken);
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal("TN-SF", area.Id);
-        Assert.True(await context.AdministrativeAreas.AnyAsync(existing => existing.Id == area.Id));
+        Assert.True(await context.AdministrativeAreas.AnyAsync(existing => existing.Id == area.Id, TestContext.Current.CancellationToken));
 
         area.IsDeleted = true;
-        await context.SaveChangesAsync();
+        await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        Assert.False(await context.AdministrativeAreas.AnyAsync(existing => existing.Id == area.Id));
-        Assert.True(await repository.ExistsIncludingDeletedAsync("TN", "SF"));
-        Assert.False(await repository.ExistsIncludingDeletedAsync("FR", "SF"));
+        Assert.False(await context.AdministrativeAreas.AnyAsync(existing => existing.Id == area.Id, TestContext.Current.CancellationToken));
+        Assert.True(await repository.ExistsIncludingDeletedAsync("TN", "SF", TestContext.Current.CancellationToken));
+        Assert.False(await repository.ExistsIncludingDeletedAsync("FR", "SF", TestContext.Current.CancellationToken));
     }
 }

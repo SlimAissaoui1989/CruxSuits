@@ -5,6 +5,7 @@ using CruxIT.Library.Exceptions;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
+using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services
 {
@@ -79,13 +80,13 @@ namespace CruxSuits.Services.ReferenceDatas.Services
 
         private async Task ValidateCountryAsync(Country country, bool isUpdate, CancellationToken cancellationToken)
         {
-            if (country.Id is not { Length: 2 } || !country.Id.All(char.IsAsciiLetter))
+            if (!CountryCodes.IsValidId(country.Id))
                 throw new CxException(CxHttpStatusCode.BadRequest, "Country ID must contain exactly two ASCII letters.");
 
-            if (country.Alpha3Code is not { Length: 3 } || !country.Alpha3Code.All(char.IsAsciiLetter))
+            if (!CountryCodes.IsValidAlpha3(country.Alpha3Code))
                 throw new CxException(CxHttpStatusCode.BadRequest, "Alpha3Code must contain exactly three ASCII letters.");
 
-            if (country.NumericCode is not { Length: 3 } || !country.NumericCode.All(char.IsAsciiDigit))
+            if (!CountryCodes.IsValidNumeric(country.NumericCode))
                 throw new CxException(CxHttpStatusCode.BadRequest, "NumericCode must contain exactly three ASCII digits.");
 
             if (string.IsNullOrWhiteSpace(country.CurrencyId))
@@ -97,17 +98,13 @@ namespace CruxSuits.Services.ReferenceDatas.Services
             if (await _unitOfWork.Currency.GetByIdOrDefaultAsync(country.CurrencyId, cancellationToken) is null)
                 throw new CxException(CxHttpStatusCode.BadRequest, $"Currency '{country.CurrencyId}' does not exist.");
 
-            var duplicateAlpha3Code = await _unitOfWork.Country.GetFirstOrDefaultAsync(
-                existing => existing.Id != country.Id && existing.Alpha3Code == country.Alpha3Code,
-                cancellationToken);
-            if (duplicateAlpha3Code is not null)
+            if (await _unitOfWork.Country.IsAlpha3CodeAssignedToAnotherCountryAsync(
+                country.Id, country.Alpha3Code, cancellationToken))
                 throw new CxException(CxHttpStatusCode.Conflict,
                     $"Alpha3Code '{country.Alpha3Code}' is already assigned to another country.");
 
-            var duplicateNumericCode = await _unitOfWork.Country.GetFirstOrDefaultAsync(
-                existing => existing.Id != country.Id && existing.NumericCode == country.NumericCode,
-                cancellationToken);
-            if (duplicateNumericCode is not null)
+            if (await _unitOfWork.Country.IsNumericCodeAssignedToAnotherCountryAsync(
+                country.Id, country.NumericCode, cancellationToken))
                 throw new CxException(CxHttpStatusCode.Conflict,
                     $"NumericCode '{country.NumericCode}' is already assigned to another country.");
         }

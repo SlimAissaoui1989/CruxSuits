@@ -12,15 +12,15 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace CruxSuits.Services.Files.Migrations
 {
     [DbContext(typeof(FilesContext))]
-    [Migration("20261117152735_Init")]
-    partial class Init
+    [Migration("20261216141444_AddPendingUploadedFileStorageMoves")]
+    partial class AddPendingUploadedFileStorageMoves
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -102,6 +102,28 @@ namespace CruxSuits.Services.Files.Migrations
                     b.ToTable("Traces");
                 });
 
+            modelBuilder.Entity("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.PendingUploadedFileStorageMove", b =>
+                {
+                    b.Property<Guid>("UploadedFileId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DestinationPath")
+                        .IsRequired()
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)");
+
+                    b.HasKey("UploadedFileId");
+
+                    b.ToTable("PendingUploadedFileStorageMoves");
+                });
+
             modelBuilder.Entity("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.UploadedFile", b =>
                 {
                     b.Property<Guid>("Id")
@@ -170,103 +192,13 @@ namespace CruxSuits.Services.Files.Migrations
                     b.ToTable("UploadedFiles");
                 });
 
-            modelBuilder.Entity("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.UploadedFileTrace", b =>
+            modelBuilder.Entity("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.PendingUploadedFileStorageMove", b =>
                 {
-                    b.Property<long>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bigint");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
-
-                    b.Property<DateTime>("ActionDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("ActionType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
-
-                    b.Property<DateTime>("CreatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("CreatedUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("CreatedUserName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<Guid>("DigitalFileId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("Extension")
-                        .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("nvarchar(10)");
-
-                    b.Property<string>("FileType")
-                        .IsRequired()
-                        .HasMaxLength(100)
-                        .HasColumnType("nvarchar(100)");
-
-                    b.Property<bool>("IsPublic")
-                        .HasColumnType("bit");
-
-                    b.Property<bool>("IsSavedInDatabase")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LastUpdatedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid?>("LastUpdatedUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("LastUpdatedUserName")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("OriginalFileName")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<string>("SystemFileName")
-                        .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
-
-                    b.Property<Guid?>("UploadedFileId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("UserName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("ActionDate");
-
-                    b.HasIndex("DigitalFileId");
-
-                    b.HasIndex("UploadedFileId");
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("UploadedFileTraces");
-                });
-
-            modelBuilder.Entity("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.UploadedFileTrace", b =>
-                {
-                    b.HasOne("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.UploadedFile", "UploadedFile")
+                    b.HasOne("CruxSuits.Services.Files.Infrastructure.EntityFramework.Entities.UploadedFile", null)
                         .WithMany()
                         .HasForeignKey("UploadedFileId")
-                        .OnDelete(DeleteBehavior.Restrict);
-
-                    b.Navigation("UploadedFile");
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }
