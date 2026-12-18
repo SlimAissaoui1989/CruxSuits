@@ -1,8 +1,12 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
+using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Services.Shared.ServiceClients;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxSuits.Tests.Shared;
+using CruxSuits.Tests.Shared.EntityFramework;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -23,8 +27,21 @@ internal sealed class PersonsBddApiFactory() : TestApiFactory<PersonContext>(nul
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {
+
+            services.ConfigureDbContext<PersonContext>(option => option.UseSchemaOnlyMigrations());
             services.RemoveAll<IReferenceDatasClient>();
             services.AddSingleton(CreateReferenceDatasClientMock().Object);
+
+            var languageCatalog = new Mock<ILanguageCatalogCache>();
+            languageCatalog.Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" },
+                    new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
+                    new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" }
+                });
+            services.RemoveAll<ILanguageCatalogCache>();
+            services.AddSingleton(languageCatalog.Object);
         });
     }
 
@@ -32,7 +49,7 @@ internal sealed class PersonsBddApiFactory() : TestApiFactory<PersonContext>(nul
         IServiceProvider services,
         CancellationToken cancellationToken = default)
     {
-        await services.GetRequiredService<PersonContext>().Database.EnsureCreatedAsync(cancellationToken);
+        await services.GetRequiredService<PersonContext>().Database.MigrateAsync(cancellationToken);
     }
 
     private static Mock<IReferenceDatasClient> CreateReferenceDatasClientMock()

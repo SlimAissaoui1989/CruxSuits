@@ -52,7 +52,7 @@ public class TestApiFixture<TEntryPoint>
     public HttpClient Client =>
         _client ?? throw new InvalidOperationException("Initialize the test API fixture before accessing its client.");
 
-    protected virtual Dictionary<string, string?> EnvironmentVariables { get; set; } = new();
+    protected virtual Dictionary<string, string?> EnvironmentVariables { get; set; } = [];
 
     protected virtual Task BeforeDatabaseInitializeAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 

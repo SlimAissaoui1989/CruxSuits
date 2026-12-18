@@ -10,6 +10,11 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
         {
             builder.HasIndex(i => i.EMailAddress).IsUnique();
 
+            builder.HasOne(email => email.EMailType)
+                .WithMany()
+                .HasForeignKey(email => email.EMailTypeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
             builder.HasData(new EMail
             {
                 Id = 1,

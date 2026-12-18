@@ -17,7 +17,9 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
 
         public ICollection<EMail>? Emails { get; set; }
 
-        public ICollection<IBAN>? IBANs { get; set; }
+        public ICollection<BankAccount>? BankAccounts { get; set; }
+
+        public ICollection<Website>? Websites { get; set; }
 
         public ICollection<Guid>? FileIds { get; set; }
     }

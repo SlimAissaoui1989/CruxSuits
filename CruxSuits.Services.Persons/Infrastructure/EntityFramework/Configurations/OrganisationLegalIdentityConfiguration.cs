@@ -9,7 +9,8 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<OrganisationLegalIdentity> builder)
         {
-            builder.HasIndex(x => x.FullNumber).IsUnique();
+            builder.HasIndex(x => new { x.CountryId, x.OrganisationLegalIdentityTypeId, x.IdentificationNumber })
+                .IsUnique();
             builder.Property(x => x.OrganisationId).HasColumnName("CompanyId");
             builder.Property(x => x.OrganisationLegalIdentityTypeId).HasColumnName("CompanyLegalIdentityTypeId");
             builder.Property(x => x.Files)

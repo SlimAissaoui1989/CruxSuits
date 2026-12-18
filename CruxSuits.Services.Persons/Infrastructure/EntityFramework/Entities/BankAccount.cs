@@ -4,10 +4,10 @@ using System.Diagnostics.Metrics;
 
 namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
 {
-    public class IBAN : EntityIdentityIntKey
+    public class BankAccount : EntityIdentityIntKey
     {
         [MaxLength(20)]
-        public string Number { get; set; } = null!;
+        public string Iban { get; set; } = null!;
 
         [MaxLength(50)]
         public string BankName { get; set; } = null!;
@@ -16,8 +16,12 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
 
         public Guid PersonBaseId { get; set; }
 
+        public int? BankAccountTypeId { get; set; }
+
 
         public PersonBase? PersonBase { get; set; }
+
+        public BankAccountType? BankAccountType { get; set; }
 
         public ICollection<Guid>? Files { get; set; }
     }

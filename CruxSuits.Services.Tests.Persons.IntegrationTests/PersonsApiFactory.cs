@@ -3,6 +3,7 @@ using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxSuits.Tests.Shared;
+using CruxSuits.Tests.Shared.EntityFramework;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -29,25 +30,46 @@ internal sealed class PersonsApiFactory() : TestApiFactory<PersonContext>(null, 
         builder.ConfigureLogging(logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>
         {
-            services.RemoveAll<DbContextOptions<PersonContext>>();
-            services.RemoveAll<DbContextOptions>();
-            services.RemoveAll<IDbContextOptionsConfiguration<PersonContext>>();
-            services.RemoveAll<PersonContext>();
+            //services.RemoveAll<DbContextOptions<PersonContext>>();
+            //services.RemoveAll<DbContextOptions>();
+            //services.RemoveAll<IDbContextOptionsConfiguration<PersonContext>>();
+            //services.RemoveAll<PersonContext>();
 
             AddMockedReferenceDatasClient(services);
 
-            services.AddDbContext<PersonContext>((_, options) => options.UseInMemoryDatabase(_databaseName));
+            var languageCatalog = new Mock<ILanguageCatalogCache>();
+            languageCatalog.Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
+                .ReturnsAsync(new[]
+                {
+                    new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" },
+                    new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
+                    new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" }
+                });
+            services.RemoveAll<ILanguageCatalogCache>();
+            services.AddSingleton(languageCatalog.Object);
+
+            services.ConfigureDbContext<PersonContext>(option => option.UseSchemaOnlyMigrations());
+
+
+            //services.AddDbContext<PersonContext>((_, options) => options.UseInMemoryDatabase(_databaseName));
 
         });
     }
 
-    private void AddMockedReferenceDatasClient(IServiceCollection services)
+    public async override Task InitializeServicesAsync(IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        await services.GetRequiredService<PersonContext>().Database.MigrateAsync(cancellationToken);
+    }
+
+    private static void AddMockedReferenceDatasClient(IServiceCollection services)
     {
         Mock<IReferenceDatasClient> referenceDatasClient = new();
         referenceDatasClient.Setup(client => client.CountryExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         referenceDatasClient.Setup(client => client.LocalityExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
+        referenceDatasClient.Setup(client => client.LocalityExistsAsync("ZZ-ZZ-ZZZ", It.IsAny<CancellationToken>()))
+            .ReturnsAsync(false);
         referenceDatasClient.Setup(client => client.GetLocalityNameAsync(
                 It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string localityId, string languageId, CancellationToken _) =>

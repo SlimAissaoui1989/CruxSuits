@@ -7,20 +7,29 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
     public class OrganisationLegalIdentity : EntityIdentityIntKey
     {
         [MaxLength(100)]
-        public string FullNumber { get; set; } = null!;
+        public string IdentificationNumber { get; set; } = null!;
 
-        [MaxLength(80)]
-        public string Number { get; set; } = null!;
+        [MaxLength(2)]
+        public string CountryId { get; set; } = null!;
+
+        [MaxLength(250)]
+        public string? IssuingAuthority { get; set; }
 
         public Guid OrganisationId { get; set; }
 
         public string OrganisationLegalIdentityTypeId { get; set; } = null!;
 
-        public DateOnly? IssuedDate { get; set; }
+        public DateOnly? IssueDate { get; set; }
 
-        public DateOnly? ExpiredDate { get; set; }
+        public DateOnly? ExpirationDate { get; set; }
 
-        public bool? IsExpired { get; set; }
+        [NotMapped]
+        public bool IsExpired => ExpirationDate.HasValue && ExpirationDate.Value < DateOnly.FromDateTime(DateTime.UtcNow);
+
+        public bool IsRevoked { get; set; }
+
+        [MaxLength(255)]
+        public string? Note { get; set; }
 
 
         public Organisation? Organisation { get; set; }

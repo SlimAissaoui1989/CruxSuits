@@ -1,29 +1,53 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 using Microsoft.Extensions.DependencyInjection;
-using CruxSuits.Tests.Shared.EntityFramework;
+using CruxSuits.Tests.Shared;
 using Xunit;
 
 [assembly: AssemblyFixture(typeof(CruxSuits.Services.Persons.Tests.IntegrationTests.PersonsIntegrationFixture))]
 
 namespace CruxSuits.Services.Persons.Tests.IntegrationTests;
 
-public sealed class PersonsIntegrationFixture()
-    : DbContextApiFixture<PersonContext>(new PersonsApiFactory()), IAsyncLifetime
+public sealed class PersonsIntegrationFixture : TestApiFixture<PersonContext>, IAsyncLifetime
 {
+    private readonly bool _seedAddressTypes;
+
+    public PersonsIntegrationFixture() : this(true)
+    {
+    }
+
+    internal PersonsIntegrationFixture(bool seedAddressTypes)
+        : base("persons", "integration", databaseProvider: null, localConnectionString: null, factory: new PersonsApiFactory())
+    {
+        _seedAddressTypes = seedAddressTypes;
+    }
+
     ValueTask IAsyncLifetime.InitializeAsync() => new(InitializeAsync());
 
     ValueTask IAsyncDisposable.DisposeAsync() => new(DisposeAsync());
 
     public static readonly Guid SeededNaturalPersonId = Guid.Parse("10000000-0000-0000-0000-000000000001");
     public static readonly Guid SeededOrganisationId = Guid.Parse("20000000-0000-0000-0000-000000000001");
+    public static readonly Guid EmptyNaturalPersonId = Guid.Parse("10000000-0000-0000-0000-000000000002");
+    public static readonly Guid EmptyOrganisationId = Guid.Parse("20000000-0000-0000-0000-000000000002");
+
+    public int NaturalPersonAddressId { get; private set; }
+    public int OrganisationAddressId { get; private set; }
+    public int NaturalPersonAddressTypeId { get; private set; }
+    public int OrganisationAddressTypeId { get; private set; }
+    public int SharedAddressTypeId { get; private set; }
+    public int DeletedAddressTypeId { get; private set; }
+
+    protected override string GetDefaultLanguageId() => "en";
 
     protected override async Task AfterInitializeAsync(CancellationToken cancellationToken)
     {
-        await base.AfterInitializeAsync(cancellationToken);
-
         await using var scope = Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<PersonContext>();
+
+        context.Add(new OrganisationType { CreatedDate = DateTime.UtcNow, IsDeleted = false });
+        await context.SaveChangesAsync(cancellationToken);
+
         context.AddRange(
             new NaturalPerson
             {
@@ -42,7 +66,41 @@ public sealed class PersonsIntegrationFixture()
                 OrganisationTypeId = 1,
                 CreatedDate = DateTime.UtcNow,
                 IsDeleted = false
-            });
+            },
+            new NaturalPerson { Id = EmptyNaturalPersonId, FirstName = "Emma", LastName = "Bernard", DisplayName = "Emma Bernard", CreatedDate = DateTime.UtcNow },
+            new Organisation { Id = EmptyOrganisationId, DisplayName = "Empty Organisation", OrganisationTypeId = 1, CreatedDate = DateTime.UtcNow });
         await context.SaveChangesAsync(cancellationToken);
+
+        if (!_seedAddressTypes)
+            return;
+
+        var naturalPersonAddressType = new AddressType { IsNaturalPersonAddressType = true, CreatedDate = DateTime.UtcNow };
+        var organisationAddressType = new AddressType { IsOrganisationAddressType = true, CreatedDate = DateTime.UtcNow };
+        var sharedAddressType = new AddressType { IsNaturalPersonAddressType = true, IsOrganisationAddressType = true, CreatedDate = DateTime.UtcNow };
+        var deletedAddressType = new AddressType { IsNaturalPersonAddressType = true, IsOrganisationAddressType = true, IsDeleted = true, CreatedDate = DateTime.UtcNow };
+        context.AddRange(naturalPersonAddressType, organisationAddressType, sharedAddressType, deletedAddressType);
+        await context.SaveChangesAsync(cancellationToken);
+
+        context.AddRange(
+            new AddressTypeName { AddressTypeId = naturalPersonAddressType.Id, LanguageId = "en", Name = "Home" },
+            new AddressTypeName { AddressTypeId = naturalPersonAddressType.Id, LanguageId = "fr", Name = "Domicile" },
+            new AddressTypeName { AddressTypeId = naturalPersonAddressType.Id, LanguageId = "ar", Name = "المنزل" },
+            new AddressTypeName { AddressTypeId = organisationAddressType.Id, LanguageId = "en", Name = "Registered Office" },
+            new AddressTypeName { AddressTypeId = organisationAddressType.Id, LanguageId = "fr", Name = "Siège social" },
+            new AddressTypeName { AddressTypeId = organisationAddressType.Id, LanguageId = "ar", Name = "المكتب المسجل" },
+            new AddressTypeName { AddressTypeId = sharedAddressType.Id, LanguageId = "en", Name = "Shared address" },
+            new AddressTypeName { AddressTypeId = deletedAddressType.Id, LanguageId = "en", Name = "Deleted address" });
+
+        var naturalPersonAddress = new Address { PersonBaseId = SeededNaturalPersonId, AddressString = "12 Main Street", PostalCode = "1000", LocalityId = "TN-TU-BRD", AddressTypeId = naturalPersonAddressType.Id };
+        var organisationAddress = new Address { PersonBaseId = SeededOrganisationId, AddressString = "24 Office Street", PostalCode = "1000", LocalityId = "TN-TU-BRD", AddressTypeId = organisationAddressType.Id };
+        context.AddRange(naturalPersonAddress, organisationAddress);
+        await context.SaveChangesAsync(cancellationToken);
+
+        NaturalPersonAddressTypeId = naturalPersonAddressType.Id;
+        OrganisationAddressTypeId = organisationAddressType.Id;
+        SharedAddressTypeId = sharedAddressType.Id;
+        DeletedAddressTypeId = deletedAddressType.Id;
+        NaturalPersonAddressId = naturalPersonAddress.Id;
+        OrganisationAddressId = organisationAddress.Id;
     }
 }

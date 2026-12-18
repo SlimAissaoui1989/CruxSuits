@@ -9,6 +9,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
         public override string Id { get; set; } = null!;
 
 
-        public ICollection<long>? Names { get; set; }
+        public ICollection<GenderName>? Names { get; set; }
     }
 }

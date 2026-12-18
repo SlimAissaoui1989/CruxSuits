@@ -8,8 +8,11 @@ namespace CruxSuits.Services.Persons.Infrastructure.RepositoryPattern.Repositori
         where TKey : IEquatable<TKey>
         where TEntity : class, IEntityBase<TKey>
     {
+        protected IMapper ProjectionMapper { get; }
+
         public PersonEntityRepository(IPersonUnitOfWork unitOfWork, IMapper mapper) : base(unitOfWork, mapper)
         {
+            ProjectionMapper = mapper;
         }
     }
 }

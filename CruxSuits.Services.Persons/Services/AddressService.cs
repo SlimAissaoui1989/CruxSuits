@@ -81,7 +81,7 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
     private async Task ValidateReferencesAsync(PersonBase owner, AddressRequest request, CancellationToken cancellationToken)
     {
         var type = await unitOfWork.AddressType.GetByIdOrDefaultAsync(request.AddressTypeId, cancellationToken);
-        var eligibility = type is null
+        var eligibility = type is null || type.IsDeleted
             ? default
             : new AddressTypeEligibility(type.IsNaturalPersonAddressType, type.IsOrganisationAddressType);
         var ownerKind = owner is NaturalPerson ? AddressOwnerKind.NaturalPerson : AddressOwnerKind.Organisation;

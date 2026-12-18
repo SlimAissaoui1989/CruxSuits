@@ -94,7 +94,7 @@ public sealed partial class AddressSteps
             AddressString = data.AddressString!,
             PostalCode = data.PostalCode,
             LocalityId = data.LocalityId,
-            AddressType = await context.AddressTypes.FindAsync([data.AddressTypeId], TestContext.Current.CancellationToken),
+            AddressTypeId = data.AddressTypeId,
             PersonBase = owner
         } : null;
 
@@ -112,7 +112,7 @@ public sealed partial class AddressSteps
     private string AddressUrl(string ownerType) => $"{AddressesUrl(ownerType)}/{_addressId}";
 
     private static AddressData ValidData(string ownerType) =>
-        new("12 Main Street", "1000", "TN-TU-BRD", ownerType == "person" ? 4 : 1);
+        new("12 Main Street", "1000", "TN-TU-BRD", ownerType == "person" ? 1 : 2);
 
     private sealed record AddressData(string? AddressString, string PostalCode, string LocalityId, int AddressTypeId);
 }

@@ -265,6 +265,30 @@ public sealed class AddressServiceTests
         _unitOfWork.Verify(work => work.SaveChangesAsync(CancellationToken.None), Times.Never);
     }
 
+    [Theory]
+    [InlineData("Create", "Persons")]
+    [InlineData("Create", "Organisations")]
+    [InlineData("Update", "Persons")]
+    [InlineData("Update", "Organisations")]
+    public async Task DeletedAddressType_IsUnavailableForNewAssignments(string operation, string ownerType)
+    {
+        SetupAddress(SetupOwner(ownerType));
+        var type = new AddressType
+        {
+            Id = 4,
+            IsNaturalPersonAddressType = true,
+            IsOrganisationAddressType = true,
+            IsDeleted = true
+        };
+        _types.Setup(repository => repository.GetByIdOrDefaultAsync(4, CancellationToken.None))
+            .ReturnsAsync(type);
+
+        var exception = await Assert.ThrowsAsync<CxException>(() => ExecuteAsync(operation, ownerType));
+
+        Assert.Equal(CxHttpStatusCode.BadRequest, exception.StatusCode);
+        _unitOfWork.Verify(work => work.SaveChangesAsync(CancellationToken.None), Times.Never);
+    }
+
     #endregion
 
     private Task ExecuteAsync(string operation, string ownerType) => operation switch

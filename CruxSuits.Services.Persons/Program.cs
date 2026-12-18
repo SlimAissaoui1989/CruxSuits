@@ -26,18 +26,29 @@ builder.Services.AddScoped<IOrganisationTypeNameRepository, OrganisationTypeName
 builder.Services.AddScoped<IOrganisationContactRepository, OrganisationContactRepository>();
 builder.Services.AddScoped<IOrganisationLegalIdentityRepository, OrganisationLegalIdentityRepository>();
 builder.Services.AddScoped<IOrganisationLegalIdentityTypeRepository, OrganisationLegalIdentityTypeRepository>();
+builder.Services.AddScoped<IOrganisationLegalIdentityTypeNameRepository, OrganisationLegalIdentityTypeNameRepository>();
 builder.Services.AddScoped<IEMailRepository, EMailRepository>();
+builder.Services.AddScoped<IWebsiteRepository, WebsiteRepository>();
+builder.Services.AddScoped<IEMailTypeRepository, EMailTypeRepository>();
+builder.Services.AddScoped<IEMailTypeNameRepository, EMailTypeNameRepository>();
 builder.Services.AddScoped<IGenderRepository, GenderRepository>();
-builder.Services.AddScoped<IIBANRepository, IBANRepository>();
+builder.Services.AddScoped<IGenderNameRepository, GenderNameRepository>();
+builder.Services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+builder.Services.AddScoped<IBankAccountTypeRepository, BankAccountTypeRepository>();
+builder.Services.AddScoped<IBankAccountTypeNameRepository, BankAccountTypeNameRepository>();
 builder.Services.AddScoped<INaturalPersonRepository, NaturalPersonRepository>();
+builder.Services.AddScoped<INaturalPersonFiscalProfileRepository, NaturalPersonFiscalProfileRepository>();
 builder.Services.AddScoped<INaturalPersonIdentityRepository, NaturalPersonIdentityRepository>();
 builder.Services.AddScoped<INaturalPersonIdentityTypeRepository, NaturalPersonIdentityTypeRepository>();
+builder.Services.AddScoped<INaturalPersonIdentityTypeNameRepository, NaturalPersonIdentityTypeNameRepository>();
 builder.Services.AddScoped<IPhoneRepository, PhoneRepository>();
 builder.Services.AddScoped<IPhoneTypeRepository, PhoneTypeRepository>();
+builder.Services.AddScoped<IPhoneTypeNameRepository, PhoneTypeNameRepository>();
 builder.Services.AddScoped<IPersonUnitOfWork, PersonUnitOfWork>();
 builder.Services.AddScoped<INaturalPersonService, NaturalPersonService>();
 builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IAddressTypeService, AddressTypeService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddHttpClient<IReferenceDatasClient, ReferenceDatasClient>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
@@ -58,6 +69,7 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<NaturalPersonProfile>();
     cfg.AddProfile<OrganisationProfile>();
     cfg.AddProfile<AddressProfile>();
+    cfg.AddProfile<AddressTypeProfile>();
 });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

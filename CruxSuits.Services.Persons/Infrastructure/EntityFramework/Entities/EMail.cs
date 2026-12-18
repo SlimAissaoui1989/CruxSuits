@@ -12,10 +12,14 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities
 
         public Guid PersonBaseId { get; set; }
 
+        public int? EMailTypeId { get; set; }
+
         [MaxLength(255)]
         public string? Note { get; set; }
 
 
         public PersonBase? PersonBase { get; set; }
+
+        public EMailType? EMailType { get; set; }
     }
 }
