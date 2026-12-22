@@ -3,7 +3,7 @@ using CruxSuits.Services.ReferenceDatas.Controllers;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.Constants;
 using CruxSuits.Shared.DTOs.ReferenceDatas;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Country;

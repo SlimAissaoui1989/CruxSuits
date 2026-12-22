@@ -7,106 +7,89 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
 using CruxSuits.Services.ReferenceDatas.Domain;
 
-namespace CruxSuits.Services.ReferenceDatas.Services
+namespace CruxSuits.Services.ReferenceDatas.Services;
+
+public sealed class CountryService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, IAdministrativeAreaService administrativeAreaService) : ICountryService
 {
-    public sealed class CountryService : ICountryService
+    private readonly IReferenceDataUnitOfWork _unitOfWork = unitOfWork;
+    private readonly IMapper _mapper = mapper;
+
+    private readonly IAdministrativeAreaService _administrativeAreaService = administrativeAreaService;
+
+    public async Task<List<CountryResponse>> GetAllAsync(string languageId, CancellationToken cancellationToken = default)
     {
-        private readonly IReferenceDataUnitOfWork _unitOfWork;
-        private readonly IMapper _mapper;
+        return await _unitOfWork.Country.GetAllLocalizedAsync<CountryResponse>(languageId, cancellationToken);
+    }
 
-        private readonly IAdministrativeAreaService _administrativeAreaService;
+    public async Task<List<CountryPhoneCodeResponse>> GetPhoneCodeOptionsAsync(string languageId, CancellationToken cancellationToken = default)
+    {
+        return await _unitOfWork.Country.GetAllLocalizedAsync<CountryPhoneCodeResponse>(languageId, cancellationToken);
+    }
 
-        public CountryService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, IAdministrativeAreaService administrativeAreaService)
-        {
-            _unitOfWork = unitOfWork;
-            _mapper = mapper;
-            _administrativeAreaService = administrativeAreaService;
-        }
+    public async Task<CountryDetailsResponse> GetByIdAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var country = await _unitOfWork.Country.GetByIdOrDefaultAsync<CountryDetailsResponse>(id, cancellationToken);
+        return country is null ? throw new CxException(CxHttpStatusCode.NotFound) : country;
+    }
 
-        public async Task<List<CountryResponse>> GetAllAsync(string languageId, CancellationToken cancellationToken = default)
-        {
-            return await _unitOfWork.Country.GetAllLocalizedAsync<CountryResponse>(languageId, cancellationToken);
-        }
+    public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default) =>
+        await _unitOfWork.Country.AnyAsync(country => country.Id == id, cancellationToken);
 
-        public async Task<List<CountryPhoneCodeResponse>> GetPhoneCodeOptionsAsync(string languageId, CancellationToken cancellationToken = default)
-        {
-            return await _unitOfWork.Country.GetAllLocalizedAsync<CountryPhoneCodeResponse>(languageId, cancellationToken);
-        }
+    public async Task<CountryResponse> CreateAsync(CountryRequest request, CancellationToken cancellationToken = default)
+    {
+        var country = _mapper.Map<Country>(request);
+        await ValidateCountryAsync(country, isUpdate: false, cancellationToken);
+        var createdCountry = await _unitOfWork.Country.AddAsync(country, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return _mapper.Map<CountryResponse>(createdCountry);
+    }
 
-        public async Task<CountryDetailsResponse> GetByIdAsync(string id, CancellationToken cancellationToken = default)
-        {
-            var country = await _unitOfWork.Country.GetByIdOrDefaultAsync<CountryDetailsResponse>(id, cancellationToken);
-            if (country is null)
-                throw new CxException(CxHttpStatusCode.NotFound);
+    public async Task<CountryResponse> UpdateAsync(string id, UpdateCountryRequest request, CancellationToken cancellationToken = default)
+    {
+        var existingCountry = await _unitOfWork.Country.GetByIdOrDefaultAsync(id, cancellationToken) ?? throw new CxException(CxHttpStatusCode.NotFound);
+        _mapper.Map(request, existingCountry);
+        await ValidateCountryAsync(existingCountry, isUpdate: true, cancellationToken);
+        var updatedCountry = await _unitOfWork.Country.UpdateAsync(existingCountry, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+        return _mapper.Map<CountryResponse>(updatedCountry);
+    }
 
-            return country;
-        }
+    public async Task RemoveAsync(string id, CancellationToken cancellationToken = default)
+    {
+        var country = await _unitOfWork.Country.GetByIdOrDefaultAsync(id, cancellationToken) ?? throw new CxException(CxHttpStatusCode.NotFound);
+        await _administrativeAreaService.RemoveByCountryIdAsync(country.Id, cancellationToken);
+        await _unitOfWork.Country.RemoveAsync(country, cancellationToken);
+        await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
 
-        public async Task<bool> ExistsAsync(string id, CancellationToken cancellationToken = default) =>
-            await _unitOfWork.Country.AnyAsync(country => country.Id == id, cancellationToken);
+    private async Task ValidateCountryAsync(Country country, bool isUpdate, CancellationToken cancellationToken)
+    {
+        if (!CountryCodes.IsValidId(country.Id))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Country ID must contain exactly two ASCII letters.");
 
-        public async Task<CountryResponse> CreateAsync(CountryRequest request, CancellationToken cancellationToken = default)
-        {
-            var country = _mapper.Map<Country>(request);
-            await ValidateCountryAsync(country, isUpdate: false, cancellationToken);
-            var createdCountry = await _unitOfWork.Country.AddAsync(country, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            return _mapper.Map<CountryResponse>(createdCountry);
-        }
+        if (!CountryCodes.IsValidAlpha3(country.Alpha3Code))
+            throw new CxException(CxHttpStatusCode.BadRequest, "Alpha3Code must contain exactly three ASCII letters.");
 
-        public async Task<CountryResponse> UpdateAsync(string id, UpdateCountryRequest request, CancellationToken cancellationToken = default)
-        {
-            var existingCountry = await _unitOfWork.Country.GetByIdOrDefaultAsync(id, cancellationToken);
-            if (existingCountry is null)
-                throw new CxException(CxHttpStatusCode.NotFound);
+        if (!CountryCodes.IsValidNumeric(country.NumericCode))
+            throw new CxException(CxHttpStatusCode.BadRequest, "NumericCode must contain exactly three ASCII digits.");
 
-            _mapper.Map(request, existingCountry);
-            await ValidateCountryAsync(existingCountry, isUpdate: true, cancellationToken);
-            var updatedCountry = await _unitOfWork.Country.UpdateAsync(existingCountry, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-            return _mapper.Map<CountryResponse>(updatedCountry);
-        }
+        if (string.IsNullOrWhiteSpace(country.CurrencyId))
+            throw new CxException(CxHttpStatusCode.BadRequest, "CurrencyId is required.");
 
-        public async Task RemoveAsync(string id, CancellationToken cancellationToken = default)
-        {
-            var country = await _unitOfWork.Country.GetByIdOrDefaultAsync(id, cancellationToken);
-            if (country is null)
-                throw new CxException(CxHttpStatusCode.NotFound);
+        if (!isUpdate && await _unitOfWork.Country.GetByIdOrDefaultAsync(country.Id, cancellationToken) is not null)
+            throw new CxException(CxHttpStatusCode.Conflict, $"Country '{country.Id}' already exists.");
 
-            await _administrativeAreaService.RemoveByCountryIdAsync(country.Id, cancellationToken);
-            await _unitOfWork.Country.RemoveAsync(country, cancellationToken);
-            await _unitOfWork.SaveChangesAsync(cancellationToken);
-        }
+        if (await _unitOfWork.Currency.GetByIdOrDefaultAsync(country.CurrencyId, cancellationToken) is null)
+            throw new CxException(CxHttpStatusCode.BadRequest, $"Currency '{country.CurrencyId}' does not exist.");
 
-        private async Task ValidateCountryAsync(Country country, bool isUpdate, CancellationToken cancellationToken)
-        {
-            if (!CountryCodes.IsValidId(country.Id))
-                throw new CxException(CxHttpStatusCode.BadRequest, "Country ID must contain exactly two ASCII letters.");
+        if (await _unitOfWork.Country.IsAlpha3CodeAssignedToAnotherCountryAsync(
+            country.Id, country.Alpha3Code, cancellationToken))
+            throw new CxException(CxHttpStatusCode.Conflict,
+                $"Alpha3Code '{country.Alpha3Code}' is already assigned to another country.");
 
-            if (!CountryCodes.IsValidAlpha3(country.Alpha3Code))
-                throw new CxException(CxHttpStatusCode.BadRequest, "Alpha3Code must contain exactly three ASCII letters.");
-
-            if (!CountryCodes.IsValidNumeric(country.NumericCode))
-                throw new CxException(CxHttpStatusCode.BadRequest, "NumericCode must contain exactly three ASCII digits.");
-
-            if (string.IsNullOrWhiteSpace(country.CurrencyId))
-                throw new CxException(CxHttpStatusCode.BadRequest, "CurrencyId is required.");
-
-            if (!isUpdate && await _unitOfWork.Country.GetByIdOrDefaultAsync(country.Id, cancellationToken) is not null)
-                throw new CxException(CxHttpStatusCode.Conflict, $"Country '{country.Id}' already exists.");
-
-            if (await _unitOfWork.Currency.GetByIdOrDefaultAsync(country.CurrencyId, cancellationToken) is null)
-                throw new CxException(CxHttpStatusCode.BadRequest, $"Currency '{country.CurrencyId}' does not exist.");
-
-            if (await _unitOfWork.Country.IsAlpha3CodeAssignedToAnotherCountryAsync(
-                country.Id, country.Alpha3Code, cancellationToken))
-                throw new CxException(CxHttpStatusCode.Conflict,
-                    $"Alpha3Code '{country.Alpha3Code}' is already assigned to another country.");
-
-            if (await _unitOfWork.Country.IsNumericCodeAssignedToAnotherCountryAsync(
-                country.Id, country.NumericCode, cancellationToken))
-                throw new CxException(CxHttpStatusCode.Conflict,
-                    $"NumericCode '{country.NumericCode}' is already assigned to another country.");
-        }
+        if (await _unitOfWork.Country.IsNumericCodeAssignedToAnotherCountryAsync(
+            country.Id, country.NumericCode, cancellationToken))
+            throw new CxException(CxHttpStatusCode.Conflict,
+                $"NumericCode '{country.NumericCode}' is already assigned to another country.");
     }
 }

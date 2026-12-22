@@ -2,7 +2,7 @@ using CruxSuits.Services.ReferenceDatas.Controllers;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Services;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

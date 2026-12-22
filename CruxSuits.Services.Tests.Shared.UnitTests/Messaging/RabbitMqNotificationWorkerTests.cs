@@ -1,4 +1,4 @@
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Services.Shared.Messaging;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,21 +12,6 @@ namespace CruxSuits.Services.Shared.Tests.UnitTests.Messaging;
 
 public sealed class RabbitMqNotificationWorkerTests
 {
-    [Fact]
-    public async Task DefaultLanguageHandler_InvalidatesLocalCatalog()
-    {
-        var cache = new Mock<ILanguageCatalogCache>();
-        using var services = new ServiceCollection().AddSingleton(cache.Object).BuildServiceProvider();
-        var registry = new NotificationHandlerRegistry("persons", new NotificationHandlerOverrides());
-        var handler = registry.Find("persons", LanguageCatalogChanged.ExchangeName);
-
-        Assert.NotNull(handler);
-        await handler(services, ReadOnlyMemory<byte>.Empty, CancellationToken.None);
-
-        cache.Verify(value => value.InvalidateLocal(), Times.Once);
-        cache.VerifyNoOtherCalls();
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -39,10 +24,10 @@ public sealed class RabbitMqNotificationWorkerTests
             Assert.Equal("event"u8.ToArray(), body.ToArray());
             return completion.Task;
         });
-        var registry = new NotificationHandlerRegistry("persons", overrides);
+        var registry = new NotificationHandlerRegistry("persons", overrides, [new NotificationSubscription(LanguageCatalogChanged.ExchangeName, (_, _, _) => Task.CompletedTask, _ => Task.CompletedTask)]);
         using var services = new ServiceCollection().BuildServiceProvider();
         using var worker = new RabbitMqNotificationWorker(Options.Create(new RabbitMqOptions()),
-            Mock.Of<ILanguageCatalogCache>(), registry, services.GetRequiredService<IServiceScopeFactory>(),
+            registry, registry, services.GetRequiredService<IServiceScopeFactory>(),
             NullLogger<RabbitMqNotificationWorker>.Instance);
         var channel = new Mock<IChannel>();
         var delivery = worker.HandleNotificationAsync(channel.Object, CreateDelivery(LanguageCatalogChanged.ExchangeName));
@@ -82,8 +67,8 @@ public sealed class RabbitMqNotificationWorkerTests
 
         var overrides = new NotificationHandlerOverrides();
         overrides.Set("persons", LanguageCatalogChanged.ExchangeName, Override);
-        Assert.Throws<ArgumentException>("exchangeName", () => overrides.Set("persons", "persons.only", Override));
-        var registry = new NotificationHandlerRegistry("persons", overrides);
+        overrides.Set("persons", "persons.only", Override);
+        var registry = new NotificationHandlerRegistry("persons", overrides, [new NotificationSubscription(LanguageCatalogChanged.ExchangeName, (_, _, _) => Task.CompletedTask, _ => Task.CompletedTask)]);
         var channel = new Mock<IChannel>();
         var bound = new List<string>();
         channel.Setup(value => value.QueueDeclareAsync("", false, true, true, null, false, false, CancellationToken.None))
@@ -133,6 +118,9 @@ public sealed class RabbitMqNotificationWorkerTests
     }
 
     private static RabbitMqNotificationWorker CreateWorker(NotificationHandlerRegistry registry) =>
-        new(Options.Create(new RabbitMqOptions()), Mock.Of<ILanguageCatalogCache>(), registry,
+        new(Options.Create(new RabbitMqOptions()), registry, registry,
             Mock.Of<IServiceScopeFactory>(), NullLogger<RabbitMqNotificationWorker>.Instance);
 }
+
+
+

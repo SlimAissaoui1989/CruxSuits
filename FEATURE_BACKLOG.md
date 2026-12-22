@@ -23,6 +23,7 @@ Keep the highest-priority ready items near the top. The address locality picker 
 | [Coordinate geographic record deletion across services](#coordinate-geographic-record-deletion-across-services) | Idea | Identify every service that stores these IDs and agree how each service updates its references | Inventory consumers and define their cleanup rules |
 | [Customize Persons permissions per client account](#customize-persons-permissions-per-client-account) | Blocked | Identities role table and account permissions | Confirm who manages each account's rules and how Persons receives decisions |
 | Address locality picker | Blocked | A merged locality lookup API that can filter by country | Verify the API contract and link its PR |
+| [Issue user-context service tokens](#issue-user-context-service-tokens) | Idea | Identity microservice development begins | Design authenticated service-to-service token exchange |
 
 ## Coordinate geographic record deletion across services
 
@@ -51,6 +52,23 @@ Keep the highest-priority ready items near the top. The address locality picker 
 - [ ] Tests show the same caller can be allowed in one account and denied in another. Changing one account's rules leaves other accounts unaffected.
 - [ ] Every creation and deletion entry point enforces the applicable permission before changing data. Tests cover allowed and denied requests, including people with multiple business roles.
 - [ ] Phone and email verification remain separate from authorization. Verification alone never grants permission to create a record.
+
+## Issue user-context service tokens
+
+- **Status** — Idea
+- **User outcome** — An authenticated microservice can call another service with a token that preserves the verified current user's identity context.
+- **Why it matters** — Destination services can apply both service-to-service policy and user-specific authorization without treating a service credential as arbitrary user authority.
+- **Depends on** — Begin Identity microservice development.
+- **First deliverable** — Design an endpoint for authenticated microservices to request a new token using verified current user identity.
+- **Owner or issue link** —
+
+### Acceptance criteria
+
+- [ ] The design validates both the requesting service and the current user's verified identity.
+- [ ] The design binds the issued token to an explicit destination scope and preserves the verified user identity context.
+- [ ] Token lifetime and authorization policy are explicitly decided before implementation.
+- [ ] The design does not permit arbitrary privilege escalation or allow a service to assert an unverified user identity.
+- [ ] Review authenticated request sending in `CatalogCache.GetFromEndpointAsync` as part of designing the Identity flow.
 
 ## Feature template
 

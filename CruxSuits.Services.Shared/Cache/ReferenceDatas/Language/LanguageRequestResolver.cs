@@ -1,3 +1,4 @@
+using CruxSuits.Services.Shared.Catalogs;
 using CruxIT.Library;
 using CruxIT.Library.Exceptions;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
@@ -5,7 +6,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace CruxSuits.Services.Shared.Localization;
+namespace CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 
 public sealed class LanguageRequestResolver : ILanguageRequestResolver
 {
@@ -37,12 +38,11 @@ public sealed class LanguageRequestResolver : ILanguageRequestResolver
         ArgumentNullException.ThrowIfNull(request);
 
         var catalog = await _languageCatalogCache.GetAsync(cancellationToken);
-        var catalogLanguageIds = catalog?
+        var catalogLanguageIds = catalog
             .Select(language => language.Id)
             .Where(languageId => !string.IsNullOrWhiteSpace(languageId))
             .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray()
-            ?? [];
+            .ToArray();
 
         var effectiveDefaultLanguageId = _defaultLanguageId;
         if (catalogLanguageIds.Length > 0

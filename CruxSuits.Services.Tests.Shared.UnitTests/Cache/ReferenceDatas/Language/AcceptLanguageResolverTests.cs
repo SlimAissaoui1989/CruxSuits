@@ -1,9 +1,9 @@
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.Constants;
 using Microsoft.AspNetCore.Http;
 using Xunit;
 
-namespace CruxSuits.Services.Shared.Tests.UnitTests.Localization;
+namespace CruxSuits.Services.Shared.Tests.UnitTests.Cache.ReferenceDatas.Language;
 
 public sealed class AcceptLanguageResolverTests
 {
@@ -226,4 +226,5 @@ public sealed class AcceptLanguageResolverTests
 
     #endregion
 }
+
 

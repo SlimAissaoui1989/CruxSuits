@@ -1,18 +1,18 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
-using Microsoft.Extensions.Options;
+using CruxSuits.Services.Shared.Catalogs;
 using Moq;
 using Xunit;
 
-namespace CruxSuits.Services.Shared.Tests.UnitTests.Localization;
+namespace CruxSuits.Services.Shared.Tests.UnitTests.Cache.ReferenceDatas.Language;
 
 public sealed class LanguageCatalogCacheTests
 {
@@ -21,32 +21,25 @@ public sealed class LanguageCatalogCacheTests
     #region GetAsync
 
     [Fact]
-    public async Task GetAsync_WhenInvalidatedDuringRedisRead_DiscardsStaleSnapshot()
+    public async Task GetAsync_ConcurrentColdReadsShareRedisSnapshot()
     {
         var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        var staleRead = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
         var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
-        redis.SetupSequence(cache => cache.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
-            .Returns(() =>
-            {
-                started.SetResult();
-                return staleRead.Task;
-            })
-            .ReturnsAsync(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("fr")));
+        redis.Setup(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>())).Returns(() => { started.TrySetResult(); return release.Task; });
         using var memory = new MemoryCache(new MemoryCacheOptions());
         var cache = CreateCache(redis.Object, memory);
-
-        var pending = cache.GetAsync(TestContext.Current.CancellationToken);
-        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        cache.InvalidateLocal();
-        staleRead.SetResult(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("en")));
-
-        var result = await pending.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
-        Assert.Equal("fr", Assert.Single(result!).Id);
-        Assert.Same(result, cache.GetFromMemory());
-        redis.Verify(value => value.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        var token = TestContext.Current.CancellationToken;
+        var first = cache.GetAsync(token);
+        await started.Task.WaitAsync(TimeSpan.FromSeconds(5), token);
+        var second = cache.GetAsync(token);
+        release.SetResult(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("en")));
+        var results = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(5), token);
+        Assert.Same(results[0], results[1]);
+        Assert.Equal("en", Assert.Single(results[0]).Id);
+        redis.Verify(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Once);
+        redis.VerifyNoOtherCalls();
     }
-
     // Success case: verifies a Redis snapshot is cached in local memory and reused;
     // A pass confirms warm requests avoid repeated Redis reads;
     // Failure signals the L1 cache is bypassed.
@@ -68,43 +61,34 @@ public sealed class LanguageCatalogCacheTests
         distributedCache.Verify(service => service.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Once);
     }
 
-    // Cache-miss case: verifies GetAsync reports an empty shared cache;
-    // A pass lets the ReferenceData provider load the catalog from its repository;
-    // Failure means a normal miss is confused with stale data.
     [Fact]
-    public async Task GetAsync_WhenRedisMisses_ReturnsNull()
+    public async Task ReadFromRedisAsync_WhenRedisMisses_ReturnsNull()
     {
-        var distributedCache = new Mock<IDistributedCache>();
-        distributedCache.Setup(cache => cache.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
-            .ReturnsAsync((byte[]?)null);
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
-        var cache = CreateCache(distributedCache.Object, memoryCache);
-
-        var result = await cache.GetAsync(TestContext.Current.CancellationToken);
-
+        var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
+        redis.Setup(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>())).ReturnsAsync((byte[]?)null);
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var result = await CreateCache(redis.Object, memory).ReadFromRedisAsync(TestContext.Current.CancellationToken);
         Assert.Null(result);
+        Assert.False(CreateCache(redis.Object, memory).TryGetFromMemory(out _));
+        redis.Verify(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Once);
+        redis.VerifyNoOtherCalls();
     }
 
-    // Failure case: verifies a cold Redis outage does not prevent fallback to the configured default;
-    // A pass confirms the cache reports no catalog when neither Redis nor a local snapshot is available;
-    // Failure signals a cold cache exception leaks into request handling.
     [Fact]
-    public async Task GetAsync_WhenRedisFailsWithoutSnapshot_ReturnsNull()
+    public async Task ReadFromRedisAsync_WhenRedisFailsWithoutSnapshot_ReturnsNull()
     {
-        var distributedCache = new Mock<IDistributedCache>();
-        distributedCache.Setup(cache => cache.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
-            .ThrowsAsync(new InvalidOperationException("Redis unavailable"));
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
-        var cache = CreateCache(distributedCache.Object, memoryCache);
-
-        var result = await cache.GetAsync(TestContext.Current.CancellationToken);
-
+        var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
+        redis.Setup(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>())).ThrowsAsync(new InvalidOperationException("Redis unavailable"));
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var result = await CreateCache(redis.Object, memory).ReadFromRedisAsync(TestContext.Current.CancellationToken);
         Assert.Null(result);
+        Assert.False(CreateCache(redis.Object, memory).TryGetFromMemory(out _));
+        redis.Verify(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Once);
+        redis.VerifyNoOtherCalls();
     }
-
     #endregion
 
-    #region CacheLocally
+    #region Memory cache
 
     [Fact]
     public async Task GetAsync_WhenLocalSnapshotExpires_ReadsCurrentRedisSnapshot()
@@ -114,53 +98,51 @@ public sealed class LanguageCatalogCacheTests
         var startedAt = DateTimeOffset.UtcNow;
         var now = startedAt;
         clock.SetupGet(value => value.UtcNow).Returns(() => now);
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions { Clock = clock.Object });
+        using var memory = new MemoryCache(new MemoryCacheOptions { Clock = clock.Object });
         var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
-        redis.Setup(value => value.GetAsync(CacheKey, CancellationToken.None))
+        redis.SetupSequence(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("en")))
             .ReturnsAsync(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("fr")));
-        var cache = CreateCache(redis.Object, memoryCache, ttl);
-        var original = CreateLanguages("en");
-        cache.CacheLocally(original);
-
+        var cache = CreateCache(redis.Object, memory, ttl);
+        var first = await cache.ReadFromRedisAsync(TestContext.Current.CancellationToken);
+        Assert.Equal("en", Assert.Single(first!).Id);
         now = startedAt + ttl - TimeSpan.FromSeconds(1);
-        Assert.Same(original, await cache.GetAsync(TestContext.Current.CancellationToken));
-        redis.Verify(value => value.GetAsync(CacheKey, CancellationToken.None), Times.Never);
-
+        Assert.True(cache.TryGetFromMemory(out var warm));
+        Assert.Equal("en", Assert.Single(warm).Id);
         now = startedAt + ttl + TimeSpan.FromSeconds(1);
-        var current = await cache.GetAsync(CancellationToken.None);
-
+        var current = await cache.ReadFromRedisAsync(TestContext.Current.CancellationToken);
         Assert.Equal("fr", Assert.Single(current!).Id);
-        Assert.Same(current, cache.GetFromMemory());
-        redis.Verify(value => value.GetAsync(CacheKey, CancellationToken.None), Times.Once);
+        Assert.True(cache.TryGetFromMemory(out var updated));
+        Assert.Equal("fr", Assert.Single(updated).Id);
+        redis.Verify(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Exactly(2));
+        redis.VerifyNoOtherCalls();
     }
 
-    // Verifies an explicit local cache write does not access Redis.
     [Fact]
-    public async Task CacheLocally_WarmsMemoryWithoutAccessingRedis()
+    public void MemoryHit_AvoidsRedis()
     {
+        var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var cache = CreateCache(redis.Object, memory);
         var languages = CreateLanguages("en", "de");
-        var distributedCache = new Mock<IDistributedCache>(MockBehavior.Strict);
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
-        var cache = CreateCache(distributedCache.Object, memoryCache);
-
-        cache.CacheLocally(languages);
-
-        Assert.Same(languages, cache.GetFromMemory());
-        Assert.Same(languages, await cache.GetAsync(TestContext.Current.CancellationToken));
+        memory.Set(CacheKey, languages);
+        Assert.True(cache.TryGetFromMemory(out var snapshot));
+        Assert.Same(languages, snapshot);
+        redis.VerifyNoOtherCalls();
     }
 
-    // Verifies a zero local cache lifetime disables local storage.
     [Fact]
-    public void CacheLocally_WithZeroTtl_DoesNotStoreSnapshot()
+    public async Task ReadFromRedisAsync_WithZeroTtl_DoesNotStoreSnapshot()
     {
-        using var memoryCache = new MemoryCache(new MemoryCacheOptions());
-        var cache = CreateCache(Mock.Of<IDistributedCache>(), memoryCache, TimeSpan.Zero);
-
-        cache.CacheLocally(CreateLanguages("en", "fr"));
-
-        Assert.Null(cache.GetFromMemory());
+        var redis = new Mock<IDistributedCache>(MockBehavior.Strict);
+        redis.Setup(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>())).ReturnsAsync(JsonSerializer.SerializeToUtf8Bytes(CreateLanguages("en", "fr")));
+        using var memory = new MemoryCache(new MemoryCacheOptions());
+        var cache = CreateCache(redis.Object, memory, TimeSpan.Zero);
+        Assert.NotNull(await cache.ReadFromRedisAsync(TestContext.Current.CancellationToken));
+        Assert.False(cache.TryGetFromMemory(out _));
+        redis.Verify(c => c.GetAsync(CacheKey, It.IsAny<CancellationToken>()), Times.Once);
+        redis.VerifyNoOtherCalls();
     }
-
     #endregion
 
     #region Endpoint fallback
@@ -187,7 +169,8 @@ public sealed class LanguageCatalogCacheTests
 
         Assert.Equal(["en", "fr"], result!.Select(language => language.Id));
         Assert.Equal(1, handler.LanguageRequests);
-        Assert.False(memoryCache.TryGetValue(CacheKey, out _));
+        Assert.True(cache.TryGetFromMemory(out var cached));
+        Assert.Same(result, cached);
     }
 
     [Fact]
@@ -202,20 +185,22 @@ public sealed class LanguageCatalogCacheTests
         var result = await cache.GetAsync(CancellationToken.None);
 
         Assert.Empty(result!);
-        Assert.Same(result, cache.GetFromMemory());
+        Assert.True(cache.TryGetFromMemory(out var cached));
+        Assert.Same(result, cached);
         Assert.Equal(0, handler.LanguageRequests);
     }
 
     [Fact]
-    public async Task GetAsync_WhenEndpointReturnsServiceUnavailable_ReturnsNull()
+    public async Task GetAsync_WhenEndpointReturnsServiceUnavailable_ThrowsHttpRequestException()
     {
         using var memoryCache = new MemoryCache(new MemoryCacheOptions());
         using var handler = new LanguageEndpointHandler(HttpStatusCode.ServiceUnavailable);
         var cache = CreateEndpointCache(Mock.Of<IDistributedCache>(), memoryCache, handler);
 
-        Assert.Null(await cache.GetAsync(TestContext.Current.CancellationToken));
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => cache.GetAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, exception.StatusCode);
         Assert.Equal(1, handler.LanguageRequests);
-        Assert.Null(cache.GetFromMemory());
+        Assert.False(cache.TryGetFromMemory(out _));
     }
 
     [Fact]
@@ -228,7 +213,7 @@ public sealed class LanguageCatalogCacheTests
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cache.GetAsync(cancellation.Token));
         Assert.Equal(1, handler.LanguageRequests);
-        Assert.Null(cache.GetFromMemory());
+        Assert.False(cache.TryGetFromMemory(out _));
     }
 
     #endregion
@@ -238,24 +223,11 @@ public sealed class LanguageCatalogCacheTests
     {
         var factory = new Mock<IHttpClientFactory>();
         factory.Setup(value => value.CreateClient(LanguageCatalogCache.EndpointClientName))
-            .Returns(() => new HttpClient(handler, disposeHandler: false)
-            {
-                BaseAddress = new Uri("https://reference.test/")
-            });
-        var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["Identity:TokenEndpoint"] = "https://identity.test/connect/token",
-                ["ServiceClient:ClientId"] = "persons-service",
-                ["ServiceClient:ClientSecret"] = "test-secret"
-            })
-            .Build();
-        return new LanguageCatalogCache(distributedCache, memoryCache,
-            Options.Create(new LanguageCatalogCacheOptions()), NullLogger<LanguageCatalogCache>.Instance,
-            factory.Object, configuration);
-
+            .Returns(() => new HttpClient(handler, disposeHandler: false));
+        var configuration = CreateConfiguration();
+        return new LanguageCatalogCache(memoryCache, distributedCache, factory.Object,
+            NullLogger<LanguageCatalogCache>.Instance, configuration);
     }
-
     private sealed class LanguageEndpointHandler(HttpStatusCode status = HttpStatusCode.OK, Action? cancelRequest = null) : HttpMessageHandler
     {
         public int LanguageRequests { get; private set; }
@@ -286,19 +258,35 @@ public sealed class LanguageCatalogCacheTests
 
     #region TestHelpers
 
-    private static LanguageCatalogCache CreateCache(
+    private static CatalogConsumer<LanguageResponse> CreateCache(
         IDistributedCache distributedCache,
         IMemoryCache memoryCache,
-        TimeSpan? localCacheTtl = null) =>
-        new(
-            distributedCache,
-            memoryCache,
-            Options.Create(new LanguageCatalogCacheOptions
-            {
-                LocalCacheTtl = localCacheTtl ?? TimeSpan.FromMinutes(2)
-            }),
-            NullLogger<LanguageCatalogCache>.Instance);
+        TimeSpan? localCacheTtl = null)
+    {
+        var client = new HttpClient(new FailIfCalledHandler());
+        var cache = new CatalogConsumer<LanguageResponse>(memoryCache, distributedCache, CacheKey,
+            localCacheTtl ?? TimeSpan.FromMinutes(2), NullLogger.Instance, client, CreateConfiguration(), "reference-data.api")
+        {
+            Endpoint = new Uri("https://reference.test/api/v1/Languages")
+        };
+        return cache;
+    }
 
+    private static IConfiguration CreateConfiguration() => new ConfigurationBuilder()
+        .AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["ReferenceDatas:BaseUrl"] = "https://reference.test/",
+            ["Identity:TokenEndpoint"] = "https://identity.test/connect/token",
+            ["ServiceClient:ClientId"] = "persons-service",
+            ["ServiceClient:ClientSecret"] = "test-secret"
+        })
+        .Build();
+
+    private sealed class FailIfCalledHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("Unexpected HTTP request.");
+    }
     private static IReadOnlyList<LanguageResponse> CreateLanguages(params string[] ids) =>
         ids.Select(id => new LanguageResponse
         {
@@ -310,3 +298,11 @@ public sealed class LanguageCatalogCacheTests
 
     #endregion
 }
+
+
+
+
+
+
+
+

@@ -2,24 +2,24 @@ using CruxIT.Library.API;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories;
-using CruxSuits.Services.ReferenceDatas.Localization;
+using CruxSuits.Services.ReferenceDatas.Cache.Language;
 using CruxSuits.Services.ReferenceDatas.Profiles;
 using CruxSuits.Services.ReferenceDatas.Services;
-using CruxSuits.Services.Shared.BackgroundJobs;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using CruxSuits.Services.Shared.Catalogs;
 using CruxSuits.Services.Shared.Messaging;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Services.Shared.ServiceDefaults;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args)
-    .AddCruxSuitsServiceDefaults(serviceScope: "reference-data.api")
-    .AddCruxSuitsLanguageCatalogCache();
+    .AddCruxSuitsServiceDefaults(serviceScope: "reference-data.api");
 
+builder.Services.AddCruxSuitsCatalogCache(builder.Configuration, builder.Environment);
 if (!string.IsNullOrWhiteSpace(builder.Configuration["RabbitMq:ConnectionUri"]))
     builder.Services.AddCruxSuitsRabbitMq(builder.Configuration);
 
@@ -49,15 +49,19 @@ builder.Services.AddScoped<ILanguageService, LanguageService>();
 builder.Services.AddScoped<ILocalityService, LocalityService>();
 builder.Services.AddScoped<ILocalityNameService, LocalityNameService>();
 
-//Localizations
-builder.Services.AddSingleton<LanguageCatalogProvider>();
-builder.Services.AddSingleton<ILanguageCatalogProvider>(services => services.GetRequiredService<LanguageCatalogProvider>());
-builder.Services.AddSingleton<RepairWorker<LanguageCatalogProvider>>();
-builder.Services.AddHostedService(services => services.GetRequiredService<RepairWorker<LanguageCatalogProvider>>());
-builder.Services.AddHostedService<LanguageCatalogReconciliationWorker>();
-
-builder.Services.RemoveAll<ILanguageCatalogCache>();
-builder.Services.AddSingleton<ILanguageCatalogCache, LocalLanguageCatalogCache>();
+builder.Services.AddSingleton<LanguageCatalogOwner>(provider => new LanguageCatalogOwner(
+    provider.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>(),
+    provider.GetRequiredService<Microsoft.Extensions.Caching.Distributed.IDistributedCache>(),
+    LanguageCatalogCacheOptions.RedisLanguageKey,
+    LanguageCatalogCacheOptions.LocalCacheTtl,
+    LanguageCatalogCacheOptions.RedisCacheTtl,
+    provider.GetRequiredService<ILogger<LanguageCatalogOwner>>(),
+    provider.GetRequiredService<IServiceScopeFactory>(),
+    provider.GetService<CruxSuits.Services.Shared.Messaging.INotificationPublisher>(),
+    provider.GetService<CatalogNotificationWorker>()));
+builder.Services.AddSingleton<ILanguageCatalogOwner>(provider => provider.GetRequiredService<LanguageCatalogOwner>());
+builder.Services.AddSingleton<ICatalogCache<LanguageResponse>>(provider => provider.GetRequiredService<LanguageCatalogOwner>());
+builder.Services.AddScoped<ILanguageRequestResolver, LanguageRequestResolver>();
 
 builder.Services.AddAutoMapper(cfg =>
 {

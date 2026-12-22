@@ -1,3 +1,4 @@
+using CruxSuits.Services.Shared.Catalogs;
 using CruxIT.Library.API;
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern;
@@ -7,12 +8,21 @@ using CruxSuits.Services.Persons.Services;
 using CruxSuits.Services.Shared.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using CruxSuits.Services.Shared.ServiceClients;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using CruxSuits.Services.Shared.Messaging;
 
-var builder = WebApplication.CreateBuilder(args)
-    .AddCruxSuitsServiceDefaults(serviceScope: "persons.api")
-    .AddCruxSuitsLanguageCatalogCache()
-    .AddCruxSuitsLanguageCatalogInvalidation("persons");
+var builder = WebApplication.CreateBuilder(args);
+builder.AddCruxSuitsServiceDefaults(serviceScope: "persons.api");
+builder.Services.AddCruxSuitsCatalogCache(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
+builder.Services.AddScoped<ILanguageRequestResolver, LanguageRequestResolver>();
+builder.Services.AddCruxSuitsRabbitMqConsumer(builder.Configuration, "persons", LanguageCatalogChanged.ExchangeName,
+    async (provider, cancellationToken) =>
+    {
+        var cache = provider.GetRequiredService<ILanguageCatalogCache>();
+        if (cache.TryGetFromMemory(out _))
+            await cache.ReadFromRedisAsync(cancellationToken);
+    });
 
 builder.Services.AddDbContext<PersonContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

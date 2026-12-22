@@ -7,10 +7,12 @@ namespace CruxSuits.Services.Shared.BackgroundJobs;
 
 public sealed class RepairWorker<TFeature>(
     IServiceScopeFactory scopeFactory,
-    ILogger<RepairWorker<TFeature>> logger) : BackgroundService
+    ILogger<RepairWorker<TFeature>> logger,
+    IReadOnlyList<TimeSpan>? retryDelays = null) : BackgroundService
 {
-    private static readonly TimeSpan[] RetryDelays =
+    private static readonly TimeSpan[] DefaultRetryDelays =
         [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(30)];
+    private readonly IReadOnlyList<TimeSpan> _retryDelays = retryDelays ?? DefaultRetryDelays;
 
     private readonly Channel<Func<IServiceProvider, CancellationToken, Task<bool>>> _requests =
         Channel.CreateBounded<Func<IServiceProvider, CancellationToken, Task<bool>>>(
@@ -35,7 +37,7 @@ public sealed class RepairWorker<TFeature>(
     private async Task<bool> RetryAsync(
         Func<IServiceProvider, CancellationToken, Task<bool>> repair, CancellationToken cancellationToken)
     {
-        foreach (var delay in RetryDelays)
+        foreach (var delay in _retryDelays)
         {
             await Task.Delay(delay, cancellationToken);
             try

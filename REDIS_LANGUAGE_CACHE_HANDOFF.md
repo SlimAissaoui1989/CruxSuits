@@ -11,10 +11,10 @@
 
 ## Files added
 
-- `CruxSuits.Services.Shared/Localization/ILanguageCatalogCache.cs`
-- `CruxSuits.Services.Shared/Localization/LanguageCatalogCache.cs`
-- `CruxSuits.Services.Shared/Localization/LanguageCatalogCacheOptions.cs`
-- `CruxSuits.Services.Shared/Localization/LanguageCatalogCacheServiceExtensions.cs`
+- `CruxSuits.Services.Shared/Cache/ReferenceDatas/Language/ILanguageCatalogCache.cs`
+- `CruxSuits.Services.Shared/Cache/ReferenceDatas/Language/LanguageCatalogCache.cs`
+- `CruxSuits.Services.Shared/Cache/ReferenceDatas/Language/LanguageCatalogCacheOptions.cs`
+- `CruxSuits.Services.Shared/Cache/ReferenceDatas/Language/LanguageCatalogCacheServiceExtensions.cs`
 - `CruxSuits.Services.ReferenceDatas/Localization/ILanguageCatalogProvider.cs`
 - `CruxSuits.Services.ReferenceDatas/Localization/LanguageCatalogProvider.cs`
 - `CruxSuits.Services.ReferenceDatas/Localization/LanguageCatalogRefreshWorker.cs`

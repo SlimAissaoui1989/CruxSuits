@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Http;
 
-namespace CruxSuits.Services.Shared.Localization;
+namespace CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 
 public interface ILanguageRequestResolver
 {

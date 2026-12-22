@@ -1,4 +1,4 @@
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.Constants;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxIT.Library;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.Configuration;
 using Moq;
 using Xunit;
 
-namespace CruxSuits.Services.Shared.Tests.UnitTests.Localization;
+namespace CruxSuits.Services.Shared.Tests.UnitTests.Cache.ReferenceDatas.Language;
 
 public sealed class LanguageRequestResolverTests
 {
@@ -37,12 +37,12 @@ public sealed class LanguageRequestResolverTests
     // A pass confirms a cache miss does not require a ReferenceData dependency;
     // Failure signals the resolver throws or returns an empty language ID.
     [Fact]
-    public async Task ResolveAsync_WhenCacheMissesAndHeaderIsMissing_UsesConfiguredDefault()
+    public async Task ResolveAsync_WhenCatalogIsEmptyAndHeaderIsMissing_UsesConfiguredDefault()
     {
         var languageCache = new Mock<ILanguageCatalogCache>();
         languageCache
             .Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
+            .ReturnsAsync(Array.Empty<LanguageResponse>());
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "de");
 
         var result = await resolver.ResolveAsync(CreateRequest(null), TestContext.Current.CancellationToken);
@@ -143,7 +143,7 @@ public sealed class LanguageRequestResolverTests
         var languageCache = new Mock<ILanguageCatalogCache>();
         languageCache
             .Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
+            .ReturnsAsync(Array.Empty<LanguageResponse>());
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: " en ");
 
         var result = await resolver.ResolveAsync(CreateRequest(null), TestContext.Current.CancellationToken);
@@ -155,12 +155,12 @@ public sealed class LanguageRequestResolverTests
     // A pass confirms Redis outage does not bypass the client's language exclusion;
     // Failure signals the configured default is returned after the client rejected it.
     [Fact]
-    public async Task ResolveAsync_WhenCacheMissesAndDefaultIsExcluded_ThrowsNotAcceptableException()
+    public async Task ResolveAsync_WhenCatalogIsEmptyAndDefaultIsExcluded_ThrowsNotAcceptableException()
     {
         var languageCache = new Mock<ILanguageCatalogCache>();
         languageCache
             .Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
-            .ReturnsAsync((IReadOnlyList<LanguageResponse>?)null);
+            .ReturnsAsync(Array.Empty<LanguageResponse>());
         var resolver = CreateResolver(languageCache.Object, defaultLanguageId: "fr");
 
         var exception = await Assert.ThrowsAsync<CxException>(
@@ -220,3 +220,4 @@ public sealed class LanguageRequestResolverTests
 
     #endregion
 }
+

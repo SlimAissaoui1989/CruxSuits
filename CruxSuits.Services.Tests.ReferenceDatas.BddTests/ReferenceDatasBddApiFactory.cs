@@ -1,5 +1,6 @@
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using CruxSuits.Services.Shared.Messaging;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxSuits.Tests.Shared;
 using CruxSuits.Tests.Shared.EntityFramework;
@@ -10,6 +11,7 @@ using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Logging;
 using Moq;
 
@@ -42,6 +44,9 @@ internal sealed class ReferenceDatasBddApiFactory()
 
             services.RemoveAll<ILanguageCatalogCache>();
             services.AddSingleton(languageCatalog.Object);
+            services.RemoveAll<IDistributedCache>();
+            services.AddDistributedMemoryCache();
+            services.RemoveAll<INotificationPublisher>();
         });
     }
 

@@ -1,5 +1,5 @@
 using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using CruxSuits.Tests.Shared;

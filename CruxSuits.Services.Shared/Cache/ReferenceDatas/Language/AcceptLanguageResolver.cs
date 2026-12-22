@@ -3,7 +3,7 @@ using System.Net.Http.Headers;
 using CruxSuits.Shared.Constants;
 using Microsoft.AspNetCore.Http;
 
-namespace CruxSuits.Services.Shared.Localization;
+namespace CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 
 public static class AcceptLanguageResolver
 {

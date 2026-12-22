@@ -1,4 +1,4 @@
-namespace CruxSuits.Services.Shared.Localization;
+namespace CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 
 public sealed record LanguageCatalogChanged
 {

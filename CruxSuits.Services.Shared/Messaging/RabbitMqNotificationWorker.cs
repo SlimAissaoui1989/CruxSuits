@@ -1,4 +1,3 @@
-using CruxSuits.Services.Shared.Localization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -10,7 +9,7 @@ namespace CruxSuits.Services.Shared.Messaging;
 
 internal sealed class RabbitMqNotificationWorker(
     IOptions<RabbitMqOptions> rabbitMq,
-    ILanguageCatalogCache catalog,
+    INotificationReconnect reconnect,
     NotificationHandlerRegistry handlers,
     IServiceScopeFactory scopeFactory,
     ILogger<RabbitMqNotificationWorker> logger) : BackgroundService
@@ -35,7 +34,7 @@ internal sealed class RabbitMqNotificationWorker(
             }
             catch (Exception exception)
             {
-                logger.LogWarning(exception, "Could not listen for language catalog changes. Retrying.");
+                logger.LogWarning(exception, "Could not listen for notifications. Retrying.");
             }
 
             await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
@@ -50,7 +49,7 @@ internal sealed class RabbitMqNotificationWorker(
         var unregistered = await StartConsumerAsync(channel, queueName, cancellationToken);
 
         // A reconnect may have missed a notification while this instance was offline.
-        catalog.InvalidateLocal();
+        await reconnect.OnReconnectAsync(cancellationToken);
         await WaitForDisconnectAsync(connection, channel, unregistered, cancellationToken);
     }
 

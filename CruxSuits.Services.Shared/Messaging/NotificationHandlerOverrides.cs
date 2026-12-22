@@ -10,9 +10,6 @@ public sealed class NotificationHandlerOverrides
         ArgumentException.ThrowIfNullOrWhiteSpace(microserviceName);
         ArgumentException.ThrowIfNullOrWhiteSpace(exchangeName);
         ArgumentNullException.ThrowIfNull(handler);
-        if (!NotificationHandlerRegistry.IsRegistered(exchangeName))
-            throw new ArgumentException("The exchange must be registered before its handler can be overridden.", nameof(exchangeName));
-
         if (!_overrides.TryGetValue(microserviceName, out var handlers))
         {
             handlers = new Dictionary<string, NotificationHandler>(StringComparer.Ordinal);

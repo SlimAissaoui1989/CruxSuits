@@ -98,6 +98,9 @@ namespace CruxSuits.Services.Shared.ServiceClients
         }
 
         internal async Task<string> GetServiceAccessTokenAsync(CancellationToken cancellationToken)
+            => await GetServiceAccessTokenAsync("reference-data.api", cancellationToken);
+
+        internal async Task<string> GetServiceAccessTokenAsync(string scope, CancellationToken cancellationToken)
         {
             var tokenEndpoint = _configuration["Identity:TokenEndpoint"];
             var clientId = _configuration["ServiceClient:ClientId"];
@@ -119,7 +122,7 @@ namespace CruxSuits.Services.Shared.ServiceClients
                     ["grant_type"] = "client_credentials",
                     ["client_id"] = clientId,
                     ["client_secret"] = clientSecret,
-                    ["scope"] = "reference-data.api"
+                    ["scope"] = scope
                 })
             };
             using var tokenResponse = await _client.SendAsync(tokenRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);

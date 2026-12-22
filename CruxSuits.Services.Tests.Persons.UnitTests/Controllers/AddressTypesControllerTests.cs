@@ -2,7 +2,7 @@ using CruxIT.Library.Exceptions;
 using CruxSuits.Services.Persons.Controllers;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Persons.Services;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.DTOs.Persons.AddressType;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;

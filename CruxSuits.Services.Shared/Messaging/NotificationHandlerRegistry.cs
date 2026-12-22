@@ -1,35 +1,34 @@
 using System.Collections.Frozen;
-using CruxSuits.Services.Shared.Localization;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace CruxSuits.Services.Shared.Messaging;
 
 public delegate Task NotificationHandler(
     IServiceProvider services, ReadOnlyMemory<byte> body, CancellationToken cancellationToken);
 
-internal sealed class NotificationHandlerRegistry(string microserviceName, NotificationHandlerOverrides overrides)
+public interface INotificationReconnect
 {
-    private static readonly FrozenDictionary<string, NotificationHandler?> DefaultHandlers =
-        new Dictionary<string, NotificationHandler?>(StringComparer.Ordinal)
-        {
-            [LanguageCatalogChanged.ExchangeName] = RemoveLanguageCatalogFromMemoryAsync
-        }.ToFrozenDictionary(StringComparer.Ordinal);
+    Task OnReconnectAsync(CancellationToken cancellationToken);
+}
+
+internal sealed record NotificationSubscription(string Exchange, NotificationHandler Handler,
+    Func<CancellationToken, Task> Reconnect);
+
+internal sealed class NotificationHandlerRegistry(
+    string microserviceName, NotificationHandlerOverrides overrides,
+    IEnumerable<NotificationSubscription>? subscriptions = null) : INotificationReconnect
+{
+    private readonly FrozenDictionary<string, NotificationSubscription> _subscriptions =
+        (subscriptions ?? []).ToFrozenDictionary(subscription => subscription.Exchange, StringComparer.Ordinal);
 
     public string MicroserviceName { get; } = microserviceName;
 
-    public IEnumerable<string> ExchangeNames => DefaultHandlers.Keys;
-
-    internal static bool IsRegistered(string exchangeName) => DefaultHandlers.ContainsKey(exchangeName);
+    public IEnumerable<string> ExchangeNames => _subscriptions.Keys;
 
     public NotificationHandler? Find(string microserviceName, string exchangeName) =>
-        DefaultHandlers.TryGetValue(exchangeName, out var defaultHandler)
-            ? overrides.Find(microserviceName, exchangeName) ?? defaultHandler
+        _subscriptions.TryGetValue(exchangeName, out var subscription)
+            ? overrides.Find(microserviceName, exchangeName) ?? subscription.Handler
             : null;
 
-    private static Task RemoveLanguageCatalogFromMemoryAsync(
-        IServiceProvider services, ReadOnlyMemory<byte> body, CancellationToken cancellationToken)
-    {
-        services.GetRequiredService<ILanguageCatalogCache>().InvalidateLocal();
-        return Task.CompletedTask;
-    }
+    public Task OnReconnectAsync(CancellationToken cancellationToken)
+        => Task.WhenAll(_subscriptions.Values.Select(subscription => subscription.Reconnect(cancellationToken)));
 }

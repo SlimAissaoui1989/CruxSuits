@@ -36,6 +36,8 @@ These are terms used by the current code and contracts. The document does not as
 
 The inspected code also enforces country code formats, country code uniqueness, and an existing currency reference. EF configuration has unique indexes for translated names. Country deletion calls administrative area deletion. Controller policies govern access. Language catalog caching and invalidation are technical mechanisms. These implementation facts are kept separate because the linked scenarios above do not establish every detail of them.
 
+The owner has confirmed a future cross-service deletion protocol for referenced catalog records such as countries and localities. Reference Data must notify dependent services, wait for their saved-reference updates and confirmations, and physically delete the old record only after every required confirmation. Persons has confirmed that affected nationality, birth-locality, and address-locality references will become `null`. The current Reference Data deletion endpoints only perform their existing database deletion behavior; the notification, confirmation, and physical-purge protocol is not implemented.
+
 ## Country update pilot
 
 The extracted country rules cover code formats during creation and update. `Domain/CountryCodes.cs` checks the two-letter ID, three-letter alpha-3 code, and three-digit numeric code. Domain checks also mirror the existing request rules for administrative area and locality codes, currency fields, and language fields. Application services translate invalid values into API errors. Uniqueness and referenced-record existence still depend on repository state and remain in application orchestration.
@@ -64,7 +66,7 @@ The existing PUT requests act as full updates of the fields they expose. Country
 
 `UpdateCountryRequest` contains only country fields. Country name updates have their own endpoint and service. The country update mapping explicitly leaves the `Country.Names` collection unchanged.
 
-Country deletion coordinates descendant administrative area and locality deletion before one Unit of Work save. Language changes refresh the language catalog cache after saving. These operations have different coordination and failure behavior from ordinary field updates. The service keeps their existing public endpoints and internal methods. No new deletion notification or cross-service acknowledgment is assumed.
+Country deletion coordinates descendant administrative area and locality deletion before one Unit of Work save. Language changes refresh the language catalog cache after saving. These operations have different coordination and failure behavior from ordinary field updates. The service keeps their existing public endpoints and internal methods. The confirmed future cross-service deletion protocol is separate from the current delete implementation.
 
 The currency update request contains currency fields only. Its mapping preserves the currency ID and existing translated-name collection. The language update request contains language fields only, and its mapping preserves the language ID. Focused mapping tests protect these boundaries. The current contracts do not combine a currency or language field update with a separate translation edit. Geographic catalog creation and deletion are already distinct internal methods. No additional operation was introduced for them without a confirmed difference in business intent.
 
@@ -72,9 +74,9 @@ The currency update request contains currency fields only. Its mapping preserves
 
 The language create, update, and delete workflows are the only inspected Reference Data writes that also change an external resource. They save to SQL Server first, then rebuild the language snapshot from the database, write it to Redis, and, when configured, publish a `LanguageCatalogChanged` notification. Other catalog writes use the database only. The service does not call another service as part of these writes. Persons calls Reference Data for reads and existence checks, which are outside these transaction boundaries.
 
-A language write is committed when `SaveChangesAsync` succeeds. Cache publication and notification are later effects. A failed database save prevents refresh. A failed Redis write is logged and queued for bounded in-process repair. A failed RabbitMQ publication is logged. The write response can still succeed because SQL Server is the source of truth. A missed notification leaves another service's local cache stale until its configured local TTL expires and it reads Redis again.
+A language write is committed when `SaveChangesAsync` succeeds. `LanguageService` then reads the current database catalog and calls `LanguageCatalogOwner.RefreshAsync`. That method publishes the snapshot to the configured distributed cache, reads it back, updates local memory, and queues a notification. A failed database save prevents refresh. A cache write or readback failure propagates after the database commit, so the HTTP write can fail even though the language change was saved. A broker failure is retried by `CatalogNotificationWorker` up to its in-memory limit; that work is lost on process restart. The worker does not retry failed cache publication.
 
-`LanguageCatalogReconciliationWorker` refreshes the Redis snapshot from the database at startup and every two minutes. This restores a missed in-process repair after a restart. It also retries after later failures without storing a durable per-change task. Each attempt rereads the current database catalog, so repeating it is safe for a snapshot. Duplicate invalidation notifications only evict local cache entries. Redis and RabbitMQ do not share the SQL transaction. A cross-instance race could still publish an older snapshot after a newer one, and a broker failure is not durably retried. A stronger guarantee would need an approved reliability decision and additional coordination.
+The current code has no startup or periodic database-to-cache reconciliation worker. A cache miss can reload the database catalog, but an already-present stale distributed snapshot is not repaired by restart alone. Duplicate invalidation notifications only evict local cache entries. SQL Server, the distributed cache, and the broker do not share a transaction. A cross-instance race could still publish an older snapshot after a newer one. Durable repair and delivery guarantees need an approved reliability decision.
 
 ## Architecture decisions
 
@@ -83,7 +85,7 @@ A language write is committed when `SaveChangesAsync` succeeds. Cache publicatio
 | REF-ADR-001 | Keep Reference Data as one logical catalog context within its existing service project. | Proposed | Current catalog workflows share service infrastructure; no requirement establishes another deployment boundary. |
 | REF-ADR-002 | Keep EF entities as persistence models and extract only confirmed code and locality reservation rules. | Proposed | Avoid assigning aggregate status based on class names or foreign keys. |
 | REF-ADR-003 | Throw `CxException` with conflict status directly from the locality registration rule. | Superseded | The simple existence check and conflict response now live in `LocalityService`; the rule class was removed. |
-| REF-ADR-004 | Reconcile the language cache from SQL Server at startup and periodically. | Proposed | The documented language cache handoff calls for priming and periodic recovery. |
+| REF-ADR-004 | Reconcile the language cache from SQL Server at startup and periodically. | Superseded | The current implementation uses refresh after writes and cache-miss loading; it has no reconciliation worker. Recovery guarantees remain undecided. |
 | REF-ADR-005 | Leave translated-name aggregate membership and durable broker delivery undecided. | Deferred | Required consistency and delivery guarantees have not been established. |
 | REF-ADR-006 | Limit language IDs to two characters at the create API boundary and in the domain check. | Approved | Explicitly requested to align the DTO with the EF entity limit. |
 
@@ -97,11 +99,11 @@ Proposed entries describe current implementation choices or recommendations. The
 | Shared localization infrastructure | Resolves requested language and distributes or invalidates language catalog cache data. |
 | Gateway | Routes requests at solution level. No Reference Data domain ownership is implied. |
 
-The planned cross-service deletion acknowledgment workflow in `FEATURE_BACKLOG.md` is a future requirement. It is not described here as implemented behavior.
+The cross-service deletion acknowledgment workflow in `FEATURE_BACKLOG.md` is a confirmed future requirement at the protocol level. Its record scope, delivery contract, and physical-purge mechanics are not yet implemented.
 
 ## Open business questions
 
-1. Can a country, locality, currency, or language be deleted while another service stores its ID? What must those services do before deletion is considered complete?
+1. Which catalog types beyond countries and localities participate in the confirmed deletion protocol, which services hold each ID, and what precise reference update must each service make before confirming?
 2. May a soft-deleted catalog ID be reused? Current locality creation rejects reuse, while the backlog discusses eventual reuse after coordinated deletion.
 3. What should a localized lookup return when the requested translation is absent? Is there a fallback language?
 4. Are country-currency and geographic parent relationships historical facts or current catalog assignments that may change freely?

@@ -3,16 +3,15 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
-using CruxSuits.Services.Shared.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Caching.Distributed;
-using Microsoft.Extensions.Options;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.DependencyInjection.Extensions;
 using CruxSuits.Tests.Shared;
 using Xunit;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers.Languages;
 
@@ -64,8 +63,6 @@ public sealed class LanguagesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         {
             builder.ConfigureTestServices(services =>
             {
-                services.RemoveAll<ILanguageCatalogCache>();
-                services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
                 services.RemoveAll<IDistributedCache>();
                 services.AddDistributedMemoryCache();
             });
@@ -74,11 +71,11 @@ public sealed class LanguagesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         using var client = _fixture.CreateClientWithTestEnvironment(factory);
 
         var cache = factory.Services.GetRequiredService<IDistributedCache>();
-        var cacheKey = factory.Services.GetRequiredService<IOptions<LanguageCatalogCacheOptions>>().Value.RedisLanguageKey;
+        var cacheKey = LanguageCatalogCacheOptions.RedisLanguageKey;
 
         async Task<LanguageResponse[]> ReadSharedSnapshotAsync()
         {
-            var bytes = await cache.GetAsync(cacheKey);
+            var bytes = await cache.GetAsync(cacheKey, TestContext.Current.CancellationToken);
             Assert.NotNull(bytes);
             var snapshot = JsonSerializer.Deserialize<LanguageResponse[]>(bytes, JsonOptions);
             Assert.NotNull(snapshot);

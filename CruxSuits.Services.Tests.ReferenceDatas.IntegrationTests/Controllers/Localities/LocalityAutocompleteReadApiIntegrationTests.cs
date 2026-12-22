@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
-using CruxSuits.Services.ReferenceDatas.Localization;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Locality;
+using CruxSuits.Services.ReferenceDatas.Cache.Language;
 using Microsoft.Extensions.DependencyInjection;
 using CruxSuits.Tests.Shared;
 using Xunit;
@@ -35,9 +35,9 @@ public sealed class LocalityAutocompleteReadApiIntegrationTests
     public async Task Autocomplete_MatchesPartialNamesAndReturnsLocalizedContext()
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
-        var catalog = scope.ServiceProvider.GetRequiredService<ILanguageCatalogProvider>();
-        var repository = scope.ServiceProvider.GetRequiredService<CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories.ILanguageRepository>();
-        await catalog.RefreshAsync(repository, TestContext.Current.CancellationToken);
+        var catalog = scope.ServiceProvider.GetRequiredService<ILanguageCatalogOwner>();
+        var snapshot = await catalog.GetFromDataSourceAsync(TestContext.Current.CancellationToken);
+        await catalog.RefreshAsync(snapshot, TestContext.Current.CancellationToken);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, $"{Url}?q=bar%2C%20tunis%20tunisia");
         request.Headers.AcceptLanguage.ParseAdd("ar");

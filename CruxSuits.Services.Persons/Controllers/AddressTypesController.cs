@@ -1,7 +1,7 @@
 using CruxIT.Library.API.Controller;
 using CruxSuits.Services.Persons.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.Persons.Services;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.DTOs.Persons.AddressType;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;

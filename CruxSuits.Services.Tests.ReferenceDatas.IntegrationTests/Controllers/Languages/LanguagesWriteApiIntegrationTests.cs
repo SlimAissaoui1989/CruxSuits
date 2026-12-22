@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
-using CruxSuits.Services.Shared.Localization;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.TestHost;
