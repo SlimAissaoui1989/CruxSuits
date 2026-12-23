@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
+using CruxSuits.Services.Persons.Infrastructure.EntityFramework;
 using CruxSuits.Shared.DTOs.Persons.NaturalPerson;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using CruxSuits.Services.Persons.Tests.BddTests;
 using Reqnroll;
 using Xunit;
@@ -15,21 +18,28 @@ public sealed partial class NaturalPersonSteps
     private readonly Guid _unknownNaturalPersonId = Guid.NewGuid();
     private Guid _existingNaturalPersonId;
     private PersonsBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpClient Client => _fixture.Client;
     private HttpResponseMessage? _response;
 
     [BeforeScenario("persons")]
-    public async Task StartApi()
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new PersonsBddFixture();
-        await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new PersonsBddFixture();
+            await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        }
+        else
+            _fixture = await PersonsBddFixture.GetSharedAsync();
     }
 
     [AfterScenario("persons")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

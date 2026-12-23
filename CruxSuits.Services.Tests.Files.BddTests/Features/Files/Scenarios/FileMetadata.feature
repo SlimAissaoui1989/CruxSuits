@@ -27,6 +27,7 @@ Feature: File metadata
     Then the update response status is 400
     And the original content remains downloadable
 
+  @shared_db
   Scenario: Return not found when updating a missing file
     Given no file exists for the requested identifier
     When an authorized service updates the file

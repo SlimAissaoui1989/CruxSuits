@@ -6,24 +6,30 @@ using Xunit;
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Localities.StepDefinitions;
 
 [Binding]
-[Scope(Tag = "localities")]
 public sealed partial class LocalitySteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
 
     [BeforeScenario("localities")]
-    public async Task StartApi()
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new ReferenceDatasBddFixture();
-        await _fixture.InitializeAsync();
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new ReferenceDatasBddFixture();
+            await _fixture.InitializeAsync();
+        }
+        else
+            _fixture = await ReferenceDatasBddFixture.GetSharedAsync();
     }
 
     [AfterScenario("localities")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

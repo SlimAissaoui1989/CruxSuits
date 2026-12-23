@@ -6,7 +6,6 @@ Feature: File service authorization
     Given a file exists
     When a client with "<credential>" credentials performs the protected operation "<operation>"
     Then the response status is <status>
-
     Examples:
       | credential | operation       | status |
       | anonymous  | upload          | 401    |

@@ -1,12 +1,12 @@
 using System.Text.Json;
 using System.Net;
-using System.Net.Http.Json;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Country;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Xunit;
+using Microsoft.EntityFrameworkCore;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Countries.StepDefinitions;
 
@@ -17,6 +17,17 @@ public sealed partial class CountriesControllerSteps
     {
         await using var scope = _fixture.Factory.Services.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        if (!_ownsFixture)
+        {
+            var country = await context.Countries.SingleAsync(item => item.Id == countryId);
+            var countryName = await context.CountryNames.SingleAsync(item => item.CountryId == countryId && item.LanguageId == "en");
+            Assert.Equal("QXZ", country.Alpha3Code);
+            Assert.Equal("997", country.NumericCode);
+            Assert.Equal("+999", country.PhoneCode);
+            Assert.Equal(name, countryName.Name);
+            Assert.Equal("Testlander", countryName.Nationality);
+            return;
+        }
         context.Countries.Add(new Country
         {
             Id = countryId,

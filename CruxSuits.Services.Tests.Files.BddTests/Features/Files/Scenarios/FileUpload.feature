@@ -12,6 +12,7 @@ Feature: File upload
     Then the download response status is 200
     And the downloaded bytes match the uploaded image
 
+  @shared_db
   Scenario: Reject an empty uploaded file
     Given the Files API is available
     When I upload an empty file

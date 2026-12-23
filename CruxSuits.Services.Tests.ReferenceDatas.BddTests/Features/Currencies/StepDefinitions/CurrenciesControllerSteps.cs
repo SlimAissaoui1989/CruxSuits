@@ -16,21 +16,28 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Currencies.S
 public sealed partial class CurrenciesControllerSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
     private string? _deletedCurrencyId;
 
-    [BeforeScenario("currencies_controller")]
-    public async Task StartApi()
+    [BeforeScenario("currencies")]
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new ReferenceDatasBddFixture();
-        await _fixture.InitializeAsync();
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new ReferenceDatasBddFixture();
+            await _fixture.InitializeAsync();
+        }
+        else
+            _fixture = await ReferenceDatasBddFixture.GetSharedAsync();
     }
 
-    [AfterScenario("currencies_controller")]
+    [AfterScenario("currencies")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

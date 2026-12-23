@@ -1,5 +1,5 @@
-# Assumption: a future Currency controller will use the @currencies_controller tag.
-@currencies_controller
+# Assumption: a future Currency controller will use the @currencies tag.
+@currencies
 Feature: Currency deletion
   Currencies can be removed from the reference data catalog.
 
@@ -11,6 +11,8 @@ Feature: Currency deletion
     And the deleted currency can no longer be retrieved
 
   # Assumption: deleting a currency ID that does not exist returns HTTP 404.
+
+  @shared_db
   Scenario: Return not found for an unknown currency
     When the client deletes currency "ZZZ"
     Then the currency API response status is 404

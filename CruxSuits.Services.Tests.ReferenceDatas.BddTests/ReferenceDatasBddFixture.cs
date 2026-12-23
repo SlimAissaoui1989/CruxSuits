@@ -1,6 +1,7 @@
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Tests.Shared;
+using Reqnroll;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,7 +9,24 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests;
 
 public sealed class ReferenceDatasBddFixture : TestApiFixture<ReferenceDataContext>
 {
-    public ReferenceDatasBddFixture()
+    private static readonly Lazy<Task<ReferenceDatasBddFixture>> SharedFixture = new(async () =>
+    {
+        var fixture = new ReferenceDatasBddFixture(shared: true);
+        try
+        {
+            await fixture.InitializeAsync();
+            return fixture;
+        }
+        catch
+        {
+            await fixture.DisposeAsync();
+            throw;
+        }
+    }, LazyThreadSafetyMode.ExecutionAndPublication);
+
+    private readonly bool _shared;
+
+    public ReferenceDatasBddFixture(bool shared = false)
         : base(
             "reference-data",
             "bdd",
@@ -16,6 +34,15 @@ public sealed class ReferenceDatasBddFixture : TestApiFixture<ReferenceDataConte
             localConnectionString: null,
             factory: new ReferenceDatasBddApiFactory())
     {
+        _shared = shared;
+    }
+
+    public static Task<ReferenceDatasBddFixture> GetSharedAsync() => SharedFixture.Value;
+
+    public static async Task DisposeSharedAsync()
+    {
+        if (SharedFixture.IsValueCreated)
+            await (await SharedFixture.Value).DisposeAsync();
     }
 
     protected override Task BeforeInitializeAsync(CancellationToken cancellationToken)
@@ -65,6 +92,16 @@ public sealed class ReferenceDatasBddFixture : TestApiFixture<ReferenceDataConte
             new LocalityName { LocalityId = "TN-SF-SFX", LanguageId = "en", Name = "Sfax" },
             new LocalityName { LocalityId = "TN-TU-BRD", LanguageId = "fr", Name = "Le Bardo" },
             new LocalityName { LocalityId = "TN-TU-BRD", LanguageId = "ar", Name = "باردو" });
+
+        if (_shared)
+        {
+            var createdDate = DateTime.UtcNow;
+            context.AddRange(
+                new Language { Id = "QX", EnglishName = "Test language", NativeName = "Test", IsRightToLeft = false, CreatedDate = createdDate, IsDeleted = false },
+                new Country { Id = "QX", Alpha3Code = "QXZ", NumericCode = "997", PhoneCode = "+999", CurrencyId = "USD", CreatedDate = createdDate, IsDeleted = false },
+                new CountryName { CountryId = "QX", LanguageId = "en", Name = "Testland", Nationality = "Testlander" },
+                new CurrencyName { CurrencyId = "QXZ", LanguageId = "en", Name = "Test currency" });
+        }
         await context.SaveChangesAsync(cancellationToken);
     }
 }

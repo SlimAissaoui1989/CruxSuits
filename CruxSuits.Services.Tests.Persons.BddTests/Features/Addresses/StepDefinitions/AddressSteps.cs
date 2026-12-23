@@ -6,6 +6,7 @@ using CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 using Xunit;
+using Microsoft.EntityFrameworkCore;
 
 namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Addresses.StepDefinitions;
 
@@ -14,29 +15,37 @@ namespace CruxSuits.Services.Persons.Tests.BddTests.Features.Addresses.StepDefin
 public sealed partial class AddressSteps
 {
     private PersonsBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
     private readonly Guid _unknownOwnerId = Guid.NewGuid();
     private Guid _ownerId;
 
     private int _addressId = int.MaxValue;
     private string _ownerType = "person";
-    private AddressData _data = ValidData("person");
+    private AddressData _data = null!;
     private HttpClient Client => _fixture.Client;
 
     public AddressSteps() => _ownerId = _unknownOwnerId;
 
     [BeforeScenario("addresses")]
-    public async Task StartApi()
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new PersonsBddFixture();
-        await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new PersonsBddFixture();
+            await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        }
+        else
+            _fixture = await PersonsBddFixture.GetSharedAsync();
+        _data = ValidData("person");
     }
 
     [AfterScenario("addresses")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 
@@ -111,8 +120,9 @@ public sealed partial class AddressSteps
 
     private string AddressUrl(string ownerType) => $"{AddressesUrl(ownerType)}/{_addressId}";
 
-    private static AddressData ValidData(string ownerType) =>
-        new("12 Main Street", "1000", "TN-TU-BRD", ownerType == "person" ? 1 : 2);
+    private AddressData ValidData(string ownerType) =>
+        new("12 Main Street", "1000", "TN-TU-BRD",
+            ownerType == "person" ? _ownsFixture ? 1 : 4 : _ownsFixture ? 2 : 1);
 
     private sealed record AddressData(string? AddressString, string PostalCode, string LocalityId, int AddressTypeId);
 }

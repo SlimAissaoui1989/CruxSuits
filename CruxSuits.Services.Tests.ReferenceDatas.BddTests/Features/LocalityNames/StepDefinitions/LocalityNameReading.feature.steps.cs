@@ -61,6 +61,17 @@ public sealed partial class LocalityNamesSteps
             .Where(name => name.LocalityId == localityId && languageIds.Contains(name.LanguageId))
             .ToListAsync();
 
+        if (!_ownsFixture)
+        {
+            foreach (var expectedName in _expectedNames)
+            {
+                var existingName = existingNames.SingleOrDefault(name => name.LanguageId == expectedName.LanguageId);
+                Assert.NotNull(existingName);
+                Assert.Equal(expectedName.Name, existingName.Name);
+            }
+            return;
+        }
+
         foreach (var expectedName in _expectedNames)
         {
             var existingName = existingNames.SingleOrDefault(name => name.LanguageId == expectedName.LanguageId);

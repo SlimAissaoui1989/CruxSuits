@@ -11,29 +11,36 @@ using Xunit;
 namespace CruxSuits.Services.Persons.Tests.BddTests.Features.AddressTypes.StepDefinitions;
 
 [Binding]
-[Scope(Tag = "address_types")]
+[Scope(Tag = "addressTypes")]
 public sealed partial class AddressTypeSteps
 {
     private const string AddressTypesUrl = "/api/v1/AddressTypes";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private PersonsBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpClient Client => _fixture.Client;
     private HttpResponseMessage? _response;
     private int _addressTypeId = int.MaxValue;
     private AddressTypeRequest _request = new();
 
-    [BeforeScenario("address_types")]
-    public async Task StartApi()
+    [BeforeScenario("addressTypes")]
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new PersonsBddFixture(seedAddressTypes: false);
-        await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new PersonsBddFixture(seedAddressTypes: false);
+            await _fixture.InitializeAsync(TestContext.Current.CancellationToken);
+        }
+        else
+            _fixture = await PersonsBddFixture.GetSharedAsync();
     }
 
-    [AfterScenario("address_types")]
+    [AfterScenario("addressTypes")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

@@ -9,24 +9,30 @@ using Xunit;
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.AdministrativeAreas.StepDefinitions;
 
 [Binding]
-[Scope(Tag = "administrative_areas")]
 public sealed partial class AdministrativeAreaSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
 
-    [BeforeScenario("administrative_areas")]
-    public async Task StartApi()
+    [BeforeScenario("administrativeAreas")]
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new ReferenceDatasBddFixture();
-        await _fixture.InitializeAsync();
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new ReferenceDatasBddFixture();
+            await _fixture.InitializeAsync();
+        }
+        else
+            _fixture = await ReferenceDatasBddFixture.GetSharedAsync();
     }
 
-    [AfterScenario("administrative_areas")]
+    [AfterScenario("administrativeAreas")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

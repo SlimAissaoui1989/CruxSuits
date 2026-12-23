@@ -1,4 +1,4 @@
-@countries_controller
+@countries
 Feature: Country deletion
   Countries can be removed from the reference data catalog.
 
@@ -8,6 +8,7 @@ Feature: Country deletion
     Then the country API response status is 204
     And the deleted country can no longer be retrieved
 
+  @shared_db
   Scenario: Return not found when deleting an unknown country
     When the client deletes country "ZZ"
     Then the country API response status is 404

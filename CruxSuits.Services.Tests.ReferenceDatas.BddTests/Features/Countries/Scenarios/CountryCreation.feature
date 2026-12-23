@@ -1,4 +1,4 @@
-@countries_controller
+@countries
 Feature: Country creation
   Countries can be added to the reference data catalog.
 

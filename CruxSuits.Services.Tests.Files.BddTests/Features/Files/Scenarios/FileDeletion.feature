@@ -14,6 +14,7 @@ Feature: File deletion
     Then the delete response status is 204
     And the file can no longer be downloaded
 
+  @shared_db
   Scenario: Return not found when deleting a missing file
     Given no file exists for the requested identifier
     When an authorized service deletes the file

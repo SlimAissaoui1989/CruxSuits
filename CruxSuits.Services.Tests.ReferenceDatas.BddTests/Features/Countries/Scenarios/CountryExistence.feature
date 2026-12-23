@@ -1,11 +1,11 @@
-@countries_controller
+@countries
 Feature: Country existence
 
+  @shared_db
   Scenario Outline: Check whether a country ID exists
     When the client checks whether country "<id>" exists
     Then the country API response status is 200
     And the country existence result is <expected>
-
     Examples:
       | id | expected |
       | US | true |

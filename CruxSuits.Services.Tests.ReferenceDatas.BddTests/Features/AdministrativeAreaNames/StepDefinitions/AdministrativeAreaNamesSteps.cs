@@ -8,29 +8,32 @@ using Xunit;
 namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.AdministrativeAreaNames.StepDefinitions;
 
 [Binding]
-[Scope(Tag = "administrative_area_names_listing")]
-[Scope(Tag = "administrative_area_name_details")]
-[Scope(Tag = "administrative_area_name_deletion")]
-[Scope(Tag = "administrative_area_name_creation")]
-[Scope(Tag = "administrative_area_name_update")]
+[Scope(Tag = "administrativeAreaNames")]
 public sealed partial class AdministrativeAreaNamesSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
     private readonly List<ExpectedAdministrativeAreaName> _expectedNames = [];
 
-    [BeforeScenario("administrative_area_names_listing", "administrative_area_name_details", "administrative_area_name_deletion", "administrative_area_name_creation", "administrative_area_name_update")]
-    public async Task StartApi()
+    [BeforeScenario("administrativeAreaNames")]
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new ReferenceDatasBddFixture();
-        await _fixture.InitializeAsync();
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new ReferenceDatasBddFixture();
+            await _fixture.InitializeAsync();
+        }
+        else
+            _fixture = await ReferenceDatasBddFixture.GetSharedAsync();
     }
 
-    [AfterScenario("administrative_area_names_listing", "administrative_area_name_details", "administrative_area_name_deletion", "administrative_area_name_creation", "administrative_area_name_update")]
+    [AfterScenario("administrativeAreaNames")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 

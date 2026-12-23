@@ -14,21 +14,29 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.BddTests.Features.Languages.St
 public sealed partial class LanguagesControllerSteps
 {
     private ReferenceDatasBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
+
     private string? _deletedLanguageId;
 
-    [BeforeScenario("languages_controller")]
-    public async Task StartApi()
+    [BeforeScenario("languages")]
+    public async Task StartApi(ScenarioContext scenarioContext)
     {
-        _fixture = new ReferenceDatasBddFixture();
-        await _fixture.InitializeAsync();
+        _ownsFixture = !scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal);
+        if (_ownsFixture)
+        {
+            _fixture = new ReferenceDatasBddFixture();
+            await _fixture.InitializeAsync();
+        }
+        else
+            _fixture = await ReferenceDatasBddFixture.GetSharedAsync();
     }
 
-    [AfterScenario("languages_controller")]
+    [AfterScenario("languages")]
     public async Task StopApi()
     {
         _response?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
     }
 
@@ -60,14 +68,5 @@ public sealed partial class LanguagesControllerSteps
             IsDeleted = false
         });
         await context.SaveChangesAsync();
-    }
-
-    private async Task SendAsync(HttpMethod method, string uri, object? body = null)
-    {
-        _response?.Dispose();
-        using var request = new HttpRequestMessage(method, uri);
-        if (body is not null)
-            request.Content = JsonContent.Create(body, options: new JsonSerializerOptions { PropertyNamingPolicy = null });
-        _response = await _fixture.Client.SendAsync(request, TestAuthenticationMode.User);
     }
 }

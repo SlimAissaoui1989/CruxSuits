@@ -11,12 +11,22 @@ namespace CruxSuits.Services.Tests.Files.BddTests.Features.Files.StepDefinitions
 [Binding]
 public sealed partial class FilesControllerSteps
 {
-    private static readonly byte[] TestImageBytes =
-    [
-        0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46,
-        0x49, 0x46, 0x00, 0x01, 0x01, 0x00, 0x00, 0x01
-    ];
-    private static readonly byte[] TestArchiveBytes = [0x01, 0x02, 0x03];
+    private static readonly Lazy<Task<FilesBddFixture>> SharedFixture = new(async () =>
+    {
+        var fixture = new FilesBddFixture(seedSharedFiles: true);
+        try
+        {
+            await fixture.InitializeAsync();
+            return fixture;
+        }
+        catch
+        {
+            await fixture.DisposeAsync();
+            throw;
+        }
+    }, LazyThreadSafetyMode.ExecutionAndPublication);
+    private static readonly byte[] TestImageBytes = FilesBddFixture.TestImageBytes;
+    private static readonly byte[] TestArchiveBytes = FilesBddFixture.TestArchiveBytes;
 
     private string _fileName = "bdd-file.jpg";
     private byte[] _fileBytes = TestImageBytes;
@@ -25,16 +35,23 @@ public sealed partial class FilesControllerSteps
     private bool _isSavedInDatabase = true;
     private string? _description;
     private FilesBddFixture _fixture = null!;
+    private bool _ownsFixture;
     private HttpResponseMessage? _response;
     private HttpResponseMessage? _uploadResponse;
 
     private HttpClient Client => _fixture.Client;
 
     [BeforeScenario("files")]
-    public async Task StartFilesService()
+    public async Task StartFilesService(ScenarioContext scenarioContext)
     {
-        _fixture = new FilesBddFixture();
-        await _fixture.InitializeAsync();
+        if (scenarioContext.ScenarioInfo.Tags.Contains("shared_db", StringComparer.Ordinal))
+            _fixture = await SharedFixture.Value;
+        else
+        {
+            _fixture = new FilesBddFixture();
+            _ownsFixture = true;
+            await _fixture.InitializeAsync();
+        }
     }
 
     [AfterScenario("files")]
@@ -42,8 +59,15 @@ public sealed partial class FilesControllerSteps
     {
         _response?.Dispose();
         _uploadResponse?.Dispose();
-        if (_fixture is not null)
+        if (_ownsFixture && _fixture is not null)
             await _fixture.DisposeAsync();
+    }
+
+    [AfterTestRun]
+    public static async Task StopSharedFixture()
+    {
+        if (SharedFixture.IsValueCreated && SharedFixture.Value.IsCompletedSuccessfully)
+            await (await SharedFixture.Value).DisposeAsync();
     }
 
     private async Task CreateFileAsync(
@@ -58,6 +82,13 @@ public sealed partial class FilesControllerSteps
         _isSavedInDatabase = isSavedInDatabase;
         _isPublic = isPublic;
         _description = description;
+
+        if (!_ownsFixture)
+        {
+            Assert.True(isSavedInDatabase && description is null);
+            _fileId = _fixture.GetSharedFileId(_fileName, isPublic);
+            return;
+        }
 
         using var response = await UploadRequestAsync(
             _fileName, _fileBytes, isSavedInDatabase, isPublic, description);
@@ -85,23 +116,9 @@ public sealed partial class FilesControllerSteps
         return await Client.SendAsync(request, TestAuthenticationMode.Service);
     }
 
-    private static MultipartFormDataContent CreateUploadContent(
-        string fileName,
-        byte[] bytes,
-        bool isSavedInDatabase,
-        bool isPublic,
-        string? description = null)
-    {
-        var multipart = new MultipartFormDataContent();
-        var file = new ByteArrayContent(bytes);
-        file.Headers.ContentType = new MediaTypeHeaderValue(GetContentType(fileName));
-        multipart.Add(file, "File", fileName);
-        multipart.Add(new StringContent(isSavedInDatabase.ToString()), "IsSavedInDatabase");
-        multipart.Add(new StringContent(isPublic.ToString()), "IsPublic");
-        if (description is not null)
-            multipart.Add(new StringContent(description), "Description");
-        return multipart;
-    }
+    private static MultipartFormDataContent CreateUploadContent(string fileName, byte[] bytes,
+        bool isSavedInDatabase, bool isPublic, string? description = null) =>
+        FilesBddFixture.CreateUploadContent(fileName, bytes, isSavedInDatabase, isPublic, description);
 
     private Task PublicDownloadAsync() =>
         SendAsync(HttpMethod.Get, $"/api/v1/Files/{_fileId}/download", TestAuthenticationMode.Anonymous);
@@ -157,13 +174,4 @@ public sealed partial class FilesControllerSteps
     private void AssertStatus(int statusCode) =>
         Assert.Equal((HttpStatusCode)statusCode, _response!.StatusCode);
 
-    private static string GetContentType(string fileName) =>
-        Path.GetExtension(fileName).ToLowerInvariant() switch
-        {
-            ".jpg" or ".jpeg" => "image/jpeg",
-            ".png" => "image/png",
-            ".pdf" => "application/pdf",
-            ".zip" => "application/zip",
-            _ => "application/octet-stream"
-        };
 }
