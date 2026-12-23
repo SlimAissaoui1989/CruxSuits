@@ -89,13 +89,29 @@ public sealed class AdministrativeAreaNameService : IAdministrativeAreaNameServi
     {
         var administrativeAreaId = await GetExistingAreaIdAsync(countryId, areaCode, cancellationToken);
         var administrativeAreaName = await _unitOfWork.AdministrativeAreaName.GetFirstOrDefaultAsync(
-            MatchesTranslation(administrativeAreaId, languageId),
-            cancellationToken);
-        if (administrativeAreaName is null)
-            throw new CxException(CxHttpStatusCode.NotFound);
+            MatchesTranslation(administrativeAreaId, languageId), cancellationToken)
+            ?? throw new CxException(CxHttpStatusCode.NotFound);
 
-        await _unitOfWork.AdministrativeAreaName.RemoveAsync(administrativeAreaName, cancellationToken);
+        await StageRemovalAsync(administrativeAreaName, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+    private async Task StageRemovalAsync(AdministrativeAreaName administrativeAreaName, CancellationToken cancellationToken)
+    {            
+        await _unitOfWork.AdministrativeAreaName.RemoveAsync(administrativeAreaName, cancellationToken);
+    }
+
+    public async Task RemoveByAdministrativeAreaIdAsync(string administrativeAreaId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.AdministrativeAreaName.GetAllAsync(name => name.AdministrativeAreaId == administrativeAreaId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
+    }
+
+    public async Task RemoveByLanguageIdAsync(string languageId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.AdministrativeAreaName.GetAllAsync(name => name.LanguageId == languageId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
     }
 
     private static Expression<Func<AdministrativeAreaName, bool>> MatchesTranslation(string administrativeAreaId, string languageId) =>

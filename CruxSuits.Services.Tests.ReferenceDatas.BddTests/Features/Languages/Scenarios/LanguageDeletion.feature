@@ -10,6 +10,7 @@ Feature: Language deletion
     When the client deletes language "QX"
     Then the language API response status is 204
     And the deleted language can no longer be retrieved
+    And the language translations were removed and its deletion event was recorded
 
   @shared_db
   Scenario: Return not found when deleting an unknown language

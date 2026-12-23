@@ -46,6 +46,31 @@ public sealed class CountryNamesControllerTests
 
     #region GetAll
 
+    [Fact]
+    public async Task GetCatalog_ReturnsOkWithAllNames()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var service = new Mock<ICountryNameService>();
+        var names = new List<CountryNameResponse> { new() { CountryId = "TN", LanguageId = "fr", Name = "Tunisie" } };
+        service.Setup(value => value.GetAllAsync(cancellation.Token)).ReturnsAsync(names);
+
+        var result = await CreateController(service.Object).GetCatalog(cancellation.Token);
+
+        Assert.Same(names, Assert.IsType<OkObjectResult>(result).Value);
+        service.Verify(value => value.GetAllAsync(cancellation.Token), Times.Once);
+    }
+
+    [Fact]
+    public void GetCatalog_RequiresServiceToServicePolicy()
+    {
+        var action = typeof(CountryNamesController).GetMethod(nameof(CountryNamesController.GetCatalog));
+
+        Assert.NotNull(action);
+        Assert.Contains(action.GetCustomAttributes(typeof(Microsoft.AspNetCore.Authorization.AuthorizeAttribute), false)
+                .Cast<Microsoft.AspNetCore.Authorization.AuthorizeAttribute>(),
+            attribute => attribute.Policy == "ServiceToService");
+    }
+
     // Success case: verifies GetAll returns ok with all names for country;
     // A pass confirms the expected result;
     // Failure signals a behavior regression.

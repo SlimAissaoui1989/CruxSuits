@@ -21,6 +21,7 @@ Keep the highest-priority ready items near the top. The address locality picker 
 | Feature | Status | Depends on | Next action |
 | --- | --- | --- | --- |
 | [Coordinate geographic record deletion across services](#coordinate-geographic-record-deletion-across-services) | Idea | Identify every service that stores these IDs and agree how each service updates its references | Inventory consumers and define their cleanup rules |
+| [Configure durable consumers for integration events](#configure-durable-consumers-for-integration-events) | Idea | Define each integration event's expected consumers and queue ownership | Design event-to-consumer configuration and topology provisioning |
 | [Customize Persons permissions per client account](#customize-persons-permissions-per-client-account) | Blocked | Identities role table and account permissions | Confirm who manages each account's rules and how Persons receives decisions |
 | Address locality picker | Blocked | A merged locality lookup API that can filter by country | Verify the API contract and link its PR |
 | [Issue user-context service tokens](#issue-user-context-service-tokens) | Idea | Identity microservice development begins | Design authenticated service-to-service token exchange |
@@ -69,6 +70,24 @@ Keep the highest-priority ready items near the top. The address locality picker 
 - [ ] Token lifetime and authorization policy are explicitly decided before implementation.
 - [ ] The design does not permit arbitrary privilege escalation or allow a service to assert an unverified user identity.
 - [ ] Review authenticated request sending in `CatalogCache.GetFromEndpointAsync` as part of designing the Identity flow.
+
+## Configure durable consumers for integration events
+
+- **Status** — Idea
+- **User outcome** — Each integration event reaches every configured service consumer, including consumers that were offline when the event was published.
+- **Why it matters** — Durable per-consumer queues let services resume event handling after downtime while keeping expected delivery destinations explicit.
+- **Depends on** — Define expected consumers for each integration event, including events such as `LanguageDeleted`, and agree how consumer identities map to service deployments.
+- **First deliverable** — Design configuration and idempotent provisioning for one durable queue per service and event, bound before publication.
+- **Owner or issue link** —
+
+### Acceptance criteria
+
+- [ ] Each integration event has an explicit configurable set of expected consumers.
+- [ ] Each configured service and event pair has one stable, durable, non-exclusive, non-auto-delete queue bound to that event before publication.
+- [ ] Queue and binding provisioning is idempotent. If required topology cannot be established, the event remains pending for retry.
+- [ ] Messages remain persistent so an offline consumer can resume processing after it reconnects.
+- [ ] Publisher confirms indicate broker acceptance only; they are not treated as proof that every consumer processed the event.
+- [ ] Application-level consumer receipts and completion tracking are handled as a separate future feature.
 
 ## Feature template
 

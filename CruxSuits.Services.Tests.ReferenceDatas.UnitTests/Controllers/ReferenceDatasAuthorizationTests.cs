@@ -20,6 +20,7 @@ public sealed class ReferenceDatasAuthorizationTests
             (typeof(AdministrativeAreaNamesController), nameof(AdministrativeAreaNamesController.GetNameValue)),
             (typeof(CountriesController), nameof(CountriesController.Exists)),
             (typeof(CountryNamesController), nameof(CountryNamesController.GetNameValue)),
+            (typeof(CountryNamesController), nameof(CountryNamesController.GetCatalog)),
             (typeof(LocalitiesController), nameof(LocalitiesController.Exists)),
             (typeof(LocalityNamesController), nameof(LocalityNamesController.GetNameValue))
         };

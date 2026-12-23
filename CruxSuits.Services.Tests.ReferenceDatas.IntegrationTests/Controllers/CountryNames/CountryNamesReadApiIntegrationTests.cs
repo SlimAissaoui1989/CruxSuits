@@ -27,26 +27,29 @@ public sealed class CountryNamesReadApiIntegrationTests
         Assert.NotNull(names);
         Assert.Equal(3, names.Length);
         Assert.Contains(names, name =>
-            name.LanguageId == "en"
-            && name.LanguageName == "English (English)"
+            name.CountryId == "US"
+            && name.LanguageId == "en"
+            && name.LanguageName == "English"
             && name.Name == "United States"
             && name.Nationality == "American");
         Assert.Contains(names, name =>
-            name.LanguageId == "fr"
-            && name.LanguageName == "French (Français)"
+            name.CountryId == "US"
+            && name.LanguageId == "fr"
+            && name.LanguageName == "Français"
             && name.Name == "États-Unis"
             && name.Nationality == "Américain");
         Assert.Contains(names, name =>
-            name.LanguageId == "ar"
-            && name.LanguageName == "Arabic (العربية)"
+            name.CountryId == "US"
+            && name.LanguageId == "ar"
+            && name.LanguageName == "العربية"
             && name.Name == "الولايات المتحدة"
             && name.Nationality == "أمريكي");
     }
 
     [Theory]
-    [InlineData("en", "English (English)", "United States", "American")]
-    [InlineData("fr", "French (Français)", "États-Unis", "Américain")]
-    [InlineData("ar", "Arabic (العربية)", "الولايات المتحدة", "أمريكي")]
+    [InlineData("en", "English", "United States", "American")]
+    [InlineData("fr", "Français", "États-Unis", "Américain")]
+    [InlineData("ar", "العربية", "الولايات المتحدة", "أمريكي")]
     public async Task GetByLanguage_ReturnsSeededTranslation(
         string languageId,
         string languageName,
@@ -58,6 +61,7 @@ public sealed class CountryNamesReadApiIntegrationTests
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var translation = await response.Content.ReadFromJsonAsync<CountryNameResponse>(TestContext.Current.CancellationToken);
         Assert.NotNull(translation);
+        Assert.Equal("US", translation.CountryId);
         Assert.Equal(languageId, translation.LanguageId);
         Assert.Equal(languageName, translation.LanguageName);
         Assert.Equal(name, translation.Name);
@@ -89,5 +93,20 @@ public sealed class CountryNamesReadApiIntegrationTests
         using var response = await _fixture.Client.GetAsync("/api/v1/Countries/QJ/names/fr", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetCatalog_ReturnsTranslationsForAllCountries()
+    {
+        using var response = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var names = await response.Content.ReadFromJsonAsync<CountryNameResponse[]>(TestContext.Current.CancellationToken);
+        Assert.NotNull(names);
+        Assert.Equal(6, names.Length);
+        Assert.Contains(names, name => name.CountryId == "US" && name.LanguageId == "en"
+            && name.LanguageName == "English" && name.Name == "United States" && name.Nationality == "American");
+        Assert.Contains(names, name => name.CountryId == "TN" && name.LanguageId == "fr"
+            && name.LanguageName == "Français" && name.Name == "Tunisie" && name.Nationality == "Tunisien");
     }
 }

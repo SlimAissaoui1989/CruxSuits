@@ -1,5 +1,8 @@
 using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -22,6 +25,8 @@ public sealed partial class CountryNamesSteps
 
         Assert.True(await context.CountryNames.AnyAsync(name =>
             name.CountryId == countryId && name.LanguageId == languageId));
+        using var catalog = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        catalog.EnsureSuccessStatusCode();
     }
 
     [Given("country \"(.*)\" has no translation in language \"(.*)\"")]
@@ -54,5 +59,8 @@ public sealed partial class CountryNamesSteps
             $"/api/v1/Countries/{_deletionCountryId}/names/{_deletionLanguageId}", TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        using var catalogResponse = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        var catalog = await catalogResponse.Content.ReadFromJsonAsync<List<CountryNameResponse>>(JsonSerializerOptions.Web);
+        Assert.DoesNotContain(catalog!, name => name.CountryId == _deletionCountryId && name.LanguageId == _deletionLanguageId);
     }
 }

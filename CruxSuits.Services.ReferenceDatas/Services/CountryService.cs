@@ -9,12 +9,13 @@ using CruxSuits.Services.ReferenceDatas.Domain;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
-public sealed class CountryService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, IAdministrativeAreaService administrativeAreaService) : ICountryService
+public sealed class CountryService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, IAdministrativeAreaService administrativeAreaService, ICountryNameService countryNameService) : ICountryService
 {
     private readonly IReferenceDataUnitOfWork _unitOfWork = unitOfWork;
     private readonly IMapper _mapper = mapper;
 
     private readonly IAdministrativeAreaService _administrativeAreaService = administrativeAreaService;
+    private readonly ICountryNameService _countryNameService = countryNameService;
 
     public async Task<List<CountryResponse>> GetAllAsync(string languageId, CancellationToken cancellationToken = default)
     {
@@ -57,7 +58,10 @@ public sealed class CountryService(IReferenceDataUnitOfWork unitOfWork, IMapper 
     public async Task RemoveAsync(string id, CancellationToken cancellationToken = default)
     {
         var country = await _unitOfWork.Country.GetByIdOrDefaultAsync(id, cancellationToken) ?? throw new CxException(CxHttpStatusCode.NotFound);
+
         await _administrativeAreaService.RemoveByCountryIdAsync(country.Id, cancellationToken);
+        await _countryNameService.RemoveByCountryIdAsync(country.Id, cancellationToken);
+
         await _unitOfWork.Country.RemoveAsync(country, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }

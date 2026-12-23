@@ -9,4 +9,6 @@ public interface ICurrencyNameService
     Task<CurrencyNameResponse> CreateAsync(string currencyId, CurrencyNameRequest request, CancellationToken cancellationToken = default);
     Task<CurrencyNameResponse> UpdateAsync(string currencyId, string languageId, CurrencyNameUpdateRequest request, CancellationToken cancellationToken = default);
     Task RemoveAsync(string currencyId, string languageId, CancellationToken cancellationToken = default);
+    Task RemoveByCurrencyIdAsync(string currencyId, CancellationToken cancellationToken = default);
+    Task RemoveByLanguageIdAsync(string languageId, CancellationToken cancellationToken = default);
 }

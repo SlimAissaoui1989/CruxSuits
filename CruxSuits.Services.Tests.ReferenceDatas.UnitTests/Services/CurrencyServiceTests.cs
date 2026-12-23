@@ -17,12 +17,13 @@ public sealed class CurrencyServiceTests
     private readonly Mock<IReferenceDataUnitOfWork> _unitOfWork = new();
     private readonly Mock<ICurrencyRepository> _currencyRepository = new();
     private readonly Mock<IMapper> _mapper = new();
+    private readonly Mock<ICurrencyNameService> _currencyNameService = new();
     private readonly CurrencyService _service;
 
     public CurrencyServiceTests()
     {
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Currency).Returns(_currencyRepository.Object);
-        _service = new CurrencyService(_unitOfWork.Object, _mapper.Object);
+        _service = new CurrencyService(_unitOfWork.Object, _mapper.Object, _currencyNameService.Object);
     }
 
     #region CreateAsync
@@ -159,6 +160,9 @@ public sealed class CurrencyServiceTests
             .ReturnsAsync(currency);
 
         var sequence = new MockSequence();
+        _currencyNameService.InSequence(sequence)
+            .Setup(service => service.RemoveByCurrencyIdAsync(currencyId, cancellation.Token))
+            .Returns(Task.CompletedTask);
         _currencyRepository.InSequence(sequence)
             .Setup(repository => repository.RemoveAsync(currency, cancellation.Token))
             .Returns(Task.CompletedTask);
@@ -168,6 +172,7 @@ public sealed class CurrencyServiceTests
 
         await _service.RemoveAsync(currencyId, cancellation.Token);
 
+        _currencyNameService.Verify(service => service.RemoveByCurrencyIdAsync(currencyId, cancellation.Token), Times.Once);
         _currencyRepository.Verify(repository => repository.GetByIdOrDefaultAsync(currencyId, cancellation.Token), Times.Once);
         _currencyRepository.Verify(repository => repository.RemoveAsync(currency, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);

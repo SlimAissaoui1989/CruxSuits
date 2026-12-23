@@ -9,12 +9,14 @@ using CruxSuits.Services.Shared.ServiceDefaults;
 using Microsoft.EntityFrameworkCore;
 using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.CountryName;
 using CruxSuits.Services.Shared.Messaging;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCruxSuitsServiceDefaults(serviceScope: "persons.api");
 builder.Services.AddCruxSuitsCatalogCache(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
+builder.Services.AddSingleton<ICountryNameCatalogCache, CountryNameCatalogCache>();
 builder.Services.AddScoped<ILanguageRequestResolver, LanguageRequestResolver>();
 builder.Services.AddCruxSuitsRabbitMqConsumer(builder.Configuration, "persons", LanguageCatalogChanged.ExchangeName,
     async (provider, cancellationToken) =>
@@ -67,6 +69,13 @@ builder.Services.AddHttpClient<IReferenceDatasClient, ReferenceDatasClient>()
         UseCookies = false
     });
 builder.Services.AddHttpClient(LanguageCatalogCache.EndpointClientName, (services, client) =>
+    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
+builder.Services.AddHttpClient(CountryNameCatalogCache.EndpointClientName, (services, client) =>
     client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {

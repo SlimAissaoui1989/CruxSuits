@@ -4,9 +4,11 @@ Feature: Country deletion
 
   Scenario: Delete a country
     Given the test-only country "QX" exists
+    And country "QX" has a test translation
     When the client deletes country "QX"
     Then the country API response status is 204
     And the deleted country can no longer be retrieved
+    And country "QX" has no translations while "US" retains its translations
 
   @shared_db
   Scenario: Return not found when deleting an unknown country

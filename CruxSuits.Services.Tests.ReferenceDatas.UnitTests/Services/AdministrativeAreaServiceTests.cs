@@ -17,6 +17,7 @@ public sealed class AdministrativeAreaServiceTests
     private readonly Mock<ICountryRepository> _countries = new();
     private readonly Mock<IMapper> _mapper = new();
     private readonly Mock<ILocalityService> _localityService = new();
+    private readonly Mock<IAdministrativeAreaNameService> _administrativeAreaNameService = new();
     private readonly AdministrativeAreaService _service;
 
     #region ExistsAsync
@@ -57,7 +58,7 @@ public sealed class AdministrativeAreaServiceTests
         _areas.Setup(areas => areas.BuildId("TN", "SF")).Returns("TN-SF");
         _countries.Setup(countries => countries.GetByIdOrDefaultAsync("TN", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new Country { Id = "TN" });
-        _service = new AdministrativeAreaService(_work.Object, _mapper.Object, _localityService.Object);
+        _service = new AdministrativeAreaService(_work.Object, _mapper.Object, _localityService.Object, _administrativeAreaNameService.Object);
     }
 
     // Contract check: verifies listing selects only areas belonging to the country;

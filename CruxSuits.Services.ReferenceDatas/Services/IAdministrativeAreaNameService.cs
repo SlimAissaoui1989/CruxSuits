@@ -9,4 +9,6 @@ public interface IAdministrativeAreaNameService
     Task<AdministrativeAreaNameResponse> CreateAsync(string countryId, string areaCode, AdministrativeAreaNameRequest request, CancellationToken cancellationToken = default);
     Task<AdministrativeAreaNameResponse> UpdateAsync(string countryId, string areaCode, string languageId, AdministrativeAreaNameUpdateRequest request, CancellationToken cancellationToken = default);
     Task RemoveAsync(string countryId, string areaCode, string languageId, CancellationToken cancellationToken = default);
+    Task RemoveByAdministrativeAreaIdAsync(string administrativeAreaId, CancellationToken cancellationToken = default);
+    Task RemoveByLanguageIdAsync(string languageId, CancellationToken cancellationToken = default);
 }

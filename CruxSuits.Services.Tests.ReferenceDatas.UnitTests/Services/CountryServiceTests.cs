@@ -17,6 +17,7 @@ public sealed class CountryServiceTests
     private readonly Mock<ICountryRepository> _countryRepository = new();
     private readonly Mock<ICurrencyRepository> _currencyRepository = new();
     private readonly Mock<IAdministrativeAreaService> _administrativeAreaService = new();
+    private readonly Mock<ICountryNameService> _countryNameService = new();
     private readonly Mock<IMapper> _mapper = new();
     private readonly CountryService _service;
 
@@ -24,7 +25,7 @@ public sealed class CountryServiceTests
     {
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Country).Returns(_countryRepository.Object);
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Currency).Returns(_currencyRepository.Object);
-        _service = new CountryService(_unitOfWork.Object, _mapper.Object, _administrativeAreaService.Object);
+        _service = new CountryService(_unitOfWork.Object, _mapper.Object, _administrativeAreaService.Object, _countryNameService.Object);
     }
 
     // Contract check: verifies removal delegates descendant deletion before saving;
@@ -39,6 +40,8 @@ public sealed class CountryServiceTests
         _countryRepository.Setup(repository => repository.GetByIdOrDefaultAsync("TN", cancellation.Token)).ReturnsAsync(country);
         _administrativeAreaService.Setup(service => service.RemoveByCountryIdAsync("TN", cancellation.Token))
             .Callback(() => operations.Add("areas")).Returns(Task.CompletedTask);
+        _countryNameService.Setup(service => service.RemoveByCountryIdAsync("TN", cancellation.Token))
+            .Callback(() => operations.Add("names")).Returns(Task.CompletedTask);
         _countryRepository.Setup(repository => repository.RemoveAsync(country, cancellation.Token))
             .Callback(() => operations.Add("country")).Returns(Task.CompletedTask);
         _unitOfWork.Setup(work => work.SaveChangesAsync(cancellation.Token))
@@ -46,7 +49,7 @@ public sealed class CountryServiceTests
 
         await _service.RemoveAsync("TN", cancellation.Token);
 
-        Assert.Equal(new[] { "areas", "country", "commit" }, operations);
+        Assert.Equal(new[] { "areas", "names", "country", "commit" }, operations);
         _unitOfWork.Verify(work => work.SaveChangesAsync(cancellation.Token), Times.Once);
     }
 

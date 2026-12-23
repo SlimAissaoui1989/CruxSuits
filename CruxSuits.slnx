@@ -29,5 +29,26 @@
   <Folder Name="/Services/Tests/Shared/">
     <Project Path="CruxSuits.Services.Tests.Shared.UnitTests/CruxSuits.Services.Tests.Shared.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path=".gitignore" />
+    <File Path="ADR_RABBITMQ_MESSAGING.md" />
+    <File Path="CODE_OF_CONDUCT.md" />
+    <File Path="compose.files-integration.yaml" />
+    <File Path="compose.rabbitmq.yaml" />
+    <File Path="compose.redis.yaml" />
+    <File Path="CONTRIBUTING.md" />
+    <File Path="FEATURE_BACKLOG.md" />
+    <File Path="files.docker.runsettings" />
+    <File Path="files.local.runsettings" />
+    <File Path="global.json" />
+    <File Path="LICENSE" />
+    <File Path="PERSON_AND_ORGANISATION.md" />
+    <File Path="README.md" />
+    <File Path="REDIS_LANGUAGE_CACHE_HANDOFF.md" />
+    <File Path="SECURITY.md" />
+    <File Path="Test-All.ps1" />
+    <File Path="Test-project.ps1" />
+  </Folder>
   <Project Path="CruxSuits.Shared/CruxSuits.Shared.csproj" Id="472ae956-22e2-4592-abbb-29c8af019bc7" />
 </Solution>

@@ -113,6 +113,36 @@ public sealed partial class CountryNamesSteps
             Assert.Contains(expectedName, returnedNames);
     }
 
+    [Then("each country name contains its country and native language name")]
+    public async Task ThenEachCountryNameContainsCountryAndNativeLanguageName()
+    {
+        Assert.Equal("US", _names!.Select(name => name.CountryId).Distinct().Single());
+        Assert.Equal(new[] { "English", "Français", "العربية" },
+            _names.Select(name => name.LanguageName).OrderBy(name => name, StringComparer.Ordinal).ToArray());
+    }
+
+    [Then("the service country name catalog contains all countries")]
+    public async Task ThenServiceCountryNameCatalogContainsAllCountries()
+    {
+        using var response = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var catalog = await response.Content.ReadFromJsonAsync<List<CountryNameResponse>>(JsonSerializerOptions.Web);
+        Assert.NotNull(catalog);
+        Assert.Equal(6, catalog.Count);
+        Assert.Equal(3, catalog.Count(name => name.CountryId == "US"));
+        Assert.Equal(3, catalog.Count(name => name.CountryId == "TN"));
+    }
+
+    [Then("the country name response contains country \"(.*)\", language \"(.*)\" and native language name \"(.*)\"")]
+    public async Task ThenCountryNameResponseContainsCountryAndNativeLanguageName(string countryId, string languageId, string nativeName)
+    {
+        var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var countryName = JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web);
+        Assert.Equal(countryId, countryName!.CountryId);
+        Assert.Equal(languageId, countryName.LanguageId);
+        Assert.Equal(nativeName, countryName.LanguageName);
+    }
+
     [Then("the response contains the expected name \"(.*)\" and nationality \"(.*)\"")]
     public async Task ThenResponseContainsExpectedCountryName(string expectedName, string expectedNationality)
     {

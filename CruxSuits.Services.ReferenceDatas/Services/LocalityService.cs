@@ -11,11 +11,13 @@ public sealed class LocalityService : ILocalityService
 {
     private readonly IReferenceDataUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
+    private readonly ILocalityNameService _localityNameService;
 
-    public LocalityService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper)
+    public LocalityService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, ILocalityNameService localityNameService)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _localityNameService = localityNameService;
     }
 
     public Task<List<LocalitySuggestionResponse>> AutocompleteAsync(
@@ -82,7 +84,7 @@ public sealed class LocalityService : ILocalityService
         var locality = await repository.GetByIdOrDefaultAsync(id, cancellationToken)
             ?? throw new CxException(CxHttpStatusCode.NotFound);
 
-        await RemoveAsync(locality, cancellationToken);
+        await StageRemovalAsync(locality, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -93,11 +95,14 @@ public sealed class LocalityService : ILocalityService
             cancellationToken);
 
         foreach (var locality in localities)
-            await RemoveAsync(locality, cancellationToken);
+            await StageRemovalAsync(locality, cancellationToken);
     }
 
-    private Task RemoveAsync(Locality locality, CancellationToken cancellationToken) =>
-        _unitOfWork.Locality.RemoveAsync(locality, cancellationToken);
+    private async Task StageRemovalAsync(Locality locality, CancellationToken cancellationToken)
+    {
+        await _localityNameService.RemoveByLocalityIdAsync(locality.Id, cancellationToken);
+        await _unitOfWork.Locality.RemoveAsync(locality, cancellationToken);
+    }
 
     private async Task<string> GetExistingAdministrativeAreaIdAsync(string countryId, string areaCode, CancellationToken cancellationToken)
     {

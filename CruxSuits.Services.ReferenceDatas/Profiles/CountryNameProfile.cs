@@ -14,6 +14,6 @@ public sealed class CountryNameProfile : Profile
         CreateMap<CountryName, CountryNameResponse>()
             .ForMember(
                 destination => destination.LanguageName,
-                options => options.MapFrom(source => $"{source.Language!.EnglishName} ({source.Language!.NativeName})"));
+                options => options.MapFrom(source => source.Language!.NativeName));
     }
 }

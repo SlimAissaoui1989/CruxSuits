@@ -9,6 +9,7 @@ namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers.C
 public sealed class CountryNamesAuthorizationApiIntegrationTests(ReferenceDataServiceIntegrationFixture fixture)
 {
     private const string GetAllUrl = "/api/v1/Countries/TN/names";
+    private const string GetCatalogUrl = "/api/v1/CountryNames";
     private const string GetByLanguageUrl = "/api/v1/Countries/TN/names/en";
     private const string GetNameValueUrl = "/api/v1/Countries/TN/names/fr/value";
     private const string CreateUrl = "/api/v1/Countries/TN/names";
@@ -17,6 +18,7 @@ public sealed class CountryNamesAuthorizationApiIntegrationTests(ReferenceDataSe
 
     [Theory]
     [InlineData("GET", GetAllUrl)]
+    [InlineData("GET", GetCatalogUrl)]
     [InlineData("GET", GetByLanguageUrl)]
     [InlineData("GET", GetNameValueUrl)]
     [InlineData("POST", CreateUrl)]
@@ -42,6 +44,20 @@ public sealed class CountryNamesAuthorizationApiIntegrationTests(ReferenceDataSe
     {
         using var response = await ReferenceDatasAuthorizationRequestHelper.SendAsync(fixture.Client, "GET", GetNameValueUrl, TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task UserRequest_ToCatalogEndpoint_ReturnsForbidden()
+    {
+        using var response = await ReferenceDatasAuthorizationRequestHelper.SendAsync(fixture.Client, "GET", GetCatalogUrl, TestAuthenticationMode.User);
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ServiceRequest_ToCatalogEndpoint_ReturnsOk()
+    {
+        using var response = await ReferenceDatasAuthorizationRequestHelper.SendAsync(fixture.Client, "GET", GetCatalogUrl, TestAuthenticationMode.Service);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]

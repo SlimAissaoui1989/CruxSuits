@@ -67,6 +67,11 @@ public sealed partial class LanguagesControllerSteps
             CreatedDate = DateTime.UtcNow,
             IsDeleted = false
         });
+        context.AddRange(
+            new CountryName { CountryId = "US", LanguageId = languageId, Name = "Test country", Nationality = "Test national" },
+            new AdministrativeAreaName { AdministrativeAreaId = "TN-TU", LanguageId = languageId, Name = "Test area" },
+            new LocalityName { LocalityId = "TN-TU-BRD", LanguageId = languageId, Name = "Test locality" },
+            new CurrencyName { CurrencyId = "USD", LanguageId = languageId, Name = "Test currency" });
         await context.SaveChangesAsync();
     }
 }

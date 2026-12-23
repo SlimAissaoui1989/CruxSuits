@@ -88,14 +88,32 @@ public sealed class LocalityNameService : ILocalityNameService
         CancellationToken cancellationToken = default)
     {
         var localityId = await GetExistingLocalityIdAsync(countryId, areaCode, localityCode, cancellationToken);
-        var localityName = await _unitOfWork.LocalityName.GetFirstOrDefaultAsync(
-            MatchesTranslation(localityId, languageId),
-            cancellationToken);
-        if (localityName is null)
-            throw new CxException(CxHttpStatusCode.NotFound);
 
-        await _unitOfWork.LocalityName.RemoveAsync(localityName, cancellationToken);
+        var localityName = await _unitOfWork.LocalityName.GetFirstOrDefaultAsync(
+            MatchesTranslation(localityId, languageId), cancellationToken)
+            ?? throw new CxException(CxHttpStatusCode.NotFound);
+
+        await StageRemovalAsync(localityName, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task StageRemovalAsync(LocalityName localityName, CancellationToken cancellationToken)
+    {
+        await _unitOfWork.LocalityName.RemoveAsync(localityName, cancellationToken);
+    }
+
+    public async Task RemoveByLocalityIdAsync(string localityId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.LocalityName.GetAllAsync(name => name.LocalityId == localityId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
+    }
+
+    public async Task RemoveByLanguageIdAsync(string languageId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.LocalityName.GetAllAsync(name => name.LanguageId == languageId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
     }
 
     private static Expression<Func<LocalityName, bool>> MatchesTranslation(string localityId, string languageId) =>

@@ -12,12 +12,14 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
     private readonly IReferenceDataUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILocalityService _localityService;
+    private readonly IAdministrativeAreaNameService _administrativeAreaNameService;
 
-    public AdministrativeAreaService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, ILocalityService localityService)
+    public AdministrativeAreaService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, ILocalityService localityService, IAdministrativeAreaNameService administrativeAreaNameService)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _localityService = localityService;
+        _administrativeAreaNameService = administrativeAreaNameService;
     }
 
     public async Task<List<AdministrativeAreaResponse>> GetAllAsync(
@@ -68,7 +70,7 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
         var area = await repository.GetByIdOrDefaultAsync(id, cancellationToken)
             ?? throw new CxException(CxHttpStatusCode.NotFound);
 
-        await RemoveAsync(area, cancellationToken);
+        await StageRemovalAsync(area, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
     }
 
@@ -78,12 +80,14 @@ public sealed class AdministrativeAreaService : IAdministrativeAreaService
             area => area.CountryId == countryId && !area.IsDeleted,
             cancellationToken);
         foreach (var area in areas)
-            await RemoveAsync(area, cancellationToken);
+            await StageRemovalAsync(area, cancellationToken);
     }
 
-    private async Task RemoveAsync(AdministrativeArea area, CancellationToken cancellationToken)
+    private async Task StageRemovalAsync(AdministrativeArea area, CancellationToken cancellationToken)
     {
         await _localityService.RemoveByAdministrativeAreaIdAsync(area.Id, cancellationToken);
+        await _administrativeAreaNameService.RemoveByAdministrativeAreaIdAsync(area.Id, cancellationToken);
+
         await _unitOfWork.AdministrativeArea.RemoveAsync(area, cancellationToken);
     }
 

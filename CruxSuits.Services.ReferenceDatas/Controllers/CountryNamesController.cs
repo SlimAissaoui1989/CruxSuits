@@ -27,6 +27,12 @@ public sealed class CountryNamesController : CxControllerBase
     public async Task<IActionResult> GetAll(string countryId, CancellationToken cancellationToken) =>
         Ok(await _countryNameService.GetAllAsync(countryId, cancellationToken));
 
+    [HttpGet("/api/v1/CountryNames")]
+    [Authorize(Policy = "ServiceToService")]
+    [ProducesResponseType(typeof(List<CountryNameResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetCatalog(CancellationToken cancellationToken) =>
+        Ok(await _countryNameService.GetAllAsync(cancellationToken));
+
     [HttpGet("{languageId}")]
     [ProducesResponseType(typeof(CountryNameResponse), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

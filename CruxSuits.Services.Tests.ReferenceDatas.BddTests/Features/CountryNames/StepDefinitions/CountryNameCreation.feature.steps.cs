@@ -28,6 +28,8 @@ public sealed partial class CountryNamesSteps
         await context.CountryNames.IgnoreQueryFilters()
             .Where(name => name.CountryId == countryId && name.LanguageId == languageId)
             .ExecuteDeleteAsync();
+        using var catalog = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        catalog.EnsureSuccessStatusCode();
     }
 
     [Given("country \"(.*)\" already has a translation in language \"(.*)\"")]
@@ -96,6 +98,9 @@ public sealed partial class CountryNamesSteps
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         Assert.NotNull(await context.CountryNames.SingleOrDefaultAsync(name =>
             name.CountryId == countryId && name.LanguageId == languageId));
+        using var catalogResponse = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        var catalog = await catalogResponse.Content.ReadFromJsonAsync<List<CountryNameResponse>>(JsonSerializerOptions.Web);
+        Assert.Contains(catalog!, name => name.CountryId == countryId && name.LanguageId == languageId);
     }
 
     [Then("the stored name is \"(.*)\"")]

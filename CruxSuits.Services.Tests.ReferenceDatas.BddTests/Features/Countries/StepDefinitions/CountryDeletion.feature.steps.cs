@@ -18,7 +18,8 @@ public sealed partial class CountriesControllerSteps
         var areaId = $"{countryId}-QA";
         context.AddRange(
             new AdministrativeArea { Id = areaId, CountryId = countryId, Code = "QA" },
-            new Locality { Id = $"{areaId}-QAA", AdministrativeAreaId = areaId, Code = "QAA" });
+            new Locality { Id = $"{areaId}-QAA", AdministrativeAreaId = areaId, Code = "QAA" },
+            new CountryName { CountryId = countryId, LanguageId = "en", Name = "Testland", Nationality = "Testlander" });
         await context.SaveChangesAsync();
     }
 
@@ -43,6 +44,9 @@ public sealed partial class CountriesControllerSteps
             Assert.Equal(country.DeletedUserId, item.DeletedUserId);
             Assert.Equal(country.DeletedUserName, item.DeletedUserName);
         });
+        Assert.Empty(await context.CountryNames.Where(name => name.CountryId == countryId).ToListAsync());
+        Assert.Empty(await context.AdministrativeAreaNames.Where(name => areaIds.Contains(name.AdministrativeAreaId)).ToListAsync());
+        Assert.Empty(await context.LocalityNames.Where(name => localities.Select(item => item.Id).Contains(name.LocalityId)).ToListAsync());
     }
 
     [Then("country \"([^\"]*)\" and its area and locality remain active")]
@@ -54,6 +58,7 @@ public sealed partial class CountriesControllerSteps
         Assert.True(await context.Countries.AnyAsync(item => item.Id == countryId));
         Assert.True(await context.AdministrativeAreas.AnyAsync(item => item.Id == areaId));
         Assert.True(await context.Localities.AnyAsync(item => item.Id == $"{areaId}-QAA"));
+        Assert.True(await context.CountryNames.AnyAsync(name => name.CountryId == countryId && name.LanguageId == "en"));
     }
 
     [Given("the test-only country \"(.*)\" exists")]
@@ -74,6 +79,15 @@ public sealed partial class CountriesControllerSteps
         await context.SaveChangesAsync();
     }
 
+    [Given("country \"([^\"]*)\" has a test translation")]
+    public async Task GivenCountryHasTestTranslation(string countryId)
+    {
+        await using var scope = _fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        context.CountryNames.Add(new CountryName { CountryId = countryId, LanguageId = "en", Name = "Testland", Nationality = "Testlander" });
+        await context.SaveChangesAsync();
+    }
+
     [When("the client deletes country \"(.*)\"")]
     public async Task WhenClientDeletesCountry(string countryId)
     {
@@ -86,5 +100,14 @@ public sealed partial class CountriesControllerSteps
     {
         using var detailsResponse = await _fixture.Client.GetAsync($"/api/v1/Countries/{_deletedCountryId}", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, detailsResponse.StatusCode);
+    }
+
+    [Then("country \"([^\"]*)\" has no translations while \"([^\"]*)\" retains its translations")]
+    public async Task ThenCountryNamesWereRemoved(string deletedCountryId, string retainedCountryId)
+    {
+        await using var scope = _fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        Assert.Empty(await context.CountryNames.Where(name => name.CountryId == deletedCountryId).ToListAsync());
+        Assert.True(await context.CountryNames.AnyAsync(name => name.CountryId == retainedCountryId));
     }
 }

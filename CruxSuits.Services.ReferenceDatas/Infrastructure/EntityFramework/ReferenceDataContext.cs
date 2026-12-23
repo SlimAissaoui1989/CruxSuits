@@ -79,5 +79,6 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework
         public DbSet<Currency> Currencies { get; set; } = null!;
         public DbSet<CurrencyName> CurrencyNames { get; set; } = null!;
         public DbSet<Language> Languages { get; set; } = null!;
+        public DbSet<OutboxMessage> OutboxMessages { get; set; } = null!;
     }
 }

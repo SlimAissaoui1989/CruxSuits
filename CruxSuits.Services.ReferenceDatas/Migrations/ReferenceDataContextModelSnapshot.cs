@@ -22,6 +22,28 @@ namespace CruxSuits.Services.ReferenceDatas.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities.OutboxMessage", b =>
+                {
+                    b.Property<string>("ExchangeName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTimeOffset>("OccurredAtUtc")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Payload")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("OutboxMessages");
+                });
+
             modelBuilder.Entity("CruxIT.Library.DataToolkit.EntityFramework.Entities.Trace", b =>
                 {
                     b.Property<long>("Id")

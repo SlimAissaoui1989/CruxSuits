@@ -87,13 +87,30 @@ public sealed class CurrencyNameService : ICurrencyNameService
         CancellationToken cancellationToken = default)
     {
         var currencyName = await _unitOfWork.CurrencyName.GetFirstOrDefaultAsync(
-            MatchesTranslation(currencyId, languageId),
-            cancellationToken);
-        if (currencyName is null)
-            throw new CxException(CxHttpStatusCode.NotFound);
+            MatchesTranslation(currencyId, languageId), cancellationToken)
+            ?? throw new CxException(CxHttpStatusCode.NotFound);
 
-        await _unitOfWork.CurrencyName.RemoveAsync(currencyName, cancellationToken);
+        await StageRemovalAsync(currencyName, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task StageRemovalAsync(CurrencyName currencyName, CancellationToken cancellationToken)
+    {            
+        await _unitOfWork.CurrencyName.RemoveAsync(currencyName, cancellationToken);
+    }
+
+    public async Task RemoveByCurrencyIdAsync(string currencyId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.CurrencyName.GetAllAsync(name => name.CurrencyId == currencyId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
+    }
+
+    public async Task RemoveByLanguageIdAsync(string languageId, CancellationToken cancellationToken = default)
+    {
+        var names = await _unitOfWork.CurrencyName.GetAllAsync(name => name.LanguageId == languageId, cancellationToken);
+        foreach (var name in names)
+            await StageRemovalAsync(name, cancellationToken);
     }
 
     private static Expression<Func<CurrencyName, bool>> MatchesTranslation(string currencyId, string languageId) =>

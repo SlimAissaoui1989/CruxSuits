@@ -12,6 +12,7 @@ using CruxSuits.Tests.Shared;
 using Xunit;
 using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using CruxSuits.Services.Shared.Messaging.Events;
 
 namespace CruxSuits.Services.ReferenceDatas.Tests.IntegrationTests.Controllers.Languages;
 
@@ -155,6 +156,16 @@ public sealed class LanguagesIsolatedWriteApiIntegrationTests : IAsyncLifetime
     public async Task Remove_ReturnsNoContentAndSoftDeletesLanguage()
     {
         await EnsureLanguageAsync("QZ", "Test language", "Test", isRightToLeft: false);
+        await using (var setupScope = _fixture.Factory.Services.CreateAsyncScope())
+        {
+            var setup = setupScope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+            setup.AddRange(
+                new CountryName { CountryId = "US", LanguageId = "QZ", Name = "Testland", Nationality = "Testlander" },
+                new AdministrativeAreaName { AdministrativeAreaId = "TN-TU", LanguageId = "QZ", Name = "Test area" },
+                new LocalityName { LocalityId = "TN-TU-BRD", LanguageId = "QZ", Name = "Test locality" },
+                new CurrencyName { CurrencyId = "USD", LanguageId = "QZ", Name = "Test currency" });
+            await setup.SaveChangesAsync(TestContext.Current.CancellationToken);
+        }
 
         using var response = await _fixture.Client.DeleteAsync("/api/v1/Languages/QZ", TestAuthenticationMode.User);
 
@@ -166,6 +177,16 @@ public sealed class LanguagesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
         var deletedLanguage = await context.Languages.IgnoreQueryFilters().SingleAsync(language => language.Id == "QZ", TestContext.Current.CancellationToken);
         Assert.True(deletedLanguage.IsDeleted);
+        Assert.False(await context.CountryNames.AnyAsync(name => name.LanguageId == "QZ", TestContext.Current.CancellationToken));
+        Assert.False(await context.AdministrativeAreaNames.AnyAsync(name => name.LanguageId == "QZ", TestContext.Current.CancellationToken));
+        Assert.False(await context.LocalityNames.AnyAsync(name => name.LanguageId == "QZ", TestContext.Current.CancellationToken));
+        Assert.False(await context.CurrencyNames.AnyAsync(name => name.LanguageId == "QZ", TestContext.Current.CancellationToken));
+
+        var outboxMessage = await context.OutboxMessages.SingleAsync(
+            message => message.ExchangeName == LanguageDeleted.ExchangeName,
+            TestContext.Current.CancellationToken);
+        Assert.Contains("QZ", outboxMessage.Payload, StringComparison.Ordinal);
+        Assert.NotEqual(default, outboxMessage.OccurredAtUtc);
     }
 
     private async Task EnsureLanguageAsync(string id, string englishName, string nativeName, bool isRightToLeft)

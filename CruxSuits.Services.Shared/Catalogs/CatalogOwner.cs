@@ -24,7 +24,7 @@ public abstract class CatalogOwner<T>(IMemoryCache memory,
         => DistributedCache.SetAsync(Key, JsonSerializer.SerializeToUtf8Bytes(snapshot.ToArray()),
             new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = redisTtl }, cancellationToken);
 
-    public async Task RefreshAsync(IEnumerable<T> snapshot,
+    public virtual async Task RefreshAsync(IEnumerable<T> snapshot,
         CancellationToken cancellationToken = default)
     {
         var materialized = snapshot.ToArray();

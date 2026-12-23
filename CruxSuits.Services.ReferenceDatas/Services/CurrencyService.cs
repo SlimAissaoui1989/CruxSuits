@@ -13,16 +13,13 @@ public sealed class CurrencyService : ICurrencyService
 {
     private readonly IReferenceDataUnitOfWork _unitOfWork;
     private readonly IMapper? _mapper;
+    private readonly ICurrencyNameService _currencyNameService;
 
-    public CurrencyService(IReferenceDataUnitOfWork unitOfWork)
-    {
-        _unitOfWork = unitOfWork;
-    }
-
-    public CurrencyService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper)
+    public CurrencyService(IReferenceDataUnitOfWork unitOfWork, IMapper mapper, ICurrencyNameService currencyNameService)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
+        _currencyNameService = currencyNameService;
     }
 
     public Task<List<CurrencyResponse>> GetAllAsync(string languageId, CancellationToken cancellationToken = default) =>
@@ -87,6 +84,8 @@ public sealed class CurrencyService : ICurrencyService
         var currency = await _unitOfWork.Currency.GetByIdOrDefaultAsync(id, cancellationToken);
         if (currency is null)
             throw new CxException(CxHttpStatusCode.NotFound);
+
+        await _currencyNameService.RemoveByCurrencyIdAsync(currency.Id, cancellationToken);
 
         await _unitOfWork.Currency.RemoveAsync(currency, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);

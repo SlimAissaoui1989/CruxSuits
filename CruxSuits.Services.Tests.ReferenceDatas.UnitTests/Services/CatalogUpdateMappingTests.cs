@@ -1,6 +1,7 @@
 using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Profiles;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Currency;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -14,6 +15,7 @@ public sealed class CatalogUpdateMappingTests
     {
         config.AddProfile<CurrencyProfile>();
         config.AddProfile<LanguageProfile>();
+        config.AddProfile<CountryNameProfile>();
     }, NullLoggerFactory.Instance).CreateMapper();
 
     [Fact]
@@ -45,5 +47,22 @@ public sealed class CatalogUpdateMappingTests
         Assert.Equal("en", language.Id);
         Assert.Equal("After", language.EnglishName);
         Assert.False(language.IsRightToLeft);
+    }
+
+    [Fact]
+    public void Country_name_mapping_includes_country_id_and_native_language_name()
+    {
+        var countryName = new CountryName
+        {
+            CountryId = "TN",
+            Name = "Tunisie",
+            Nationality = "Tunisienne",
+            Language = new Language { Id = "fr", EnglishName = "French", NativeName = "Français" }
+        };
+
+        var response = Mapper.Map<CountryNameResponse>(countryName);
+
+        Assert.Equal("TN", response.CountryId);
+        Assert.Equal("Français", response.LanguageName);
     }
 }

@@ -4,10 +4,13 @@ using CruxSuits.Services.ReferenceDatas.Infrastructure.EntityFramework.Entities;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern;
 using CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern.Repositories;
 using CruxSuits.Services.ReferenceDatas.Cache.Language;
+using CruxSuits.Services.ReferenceDatas.Cache.CountryName;
 using CruxSuits.Services.ReferenceDatas.Services;
 using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using Moq;
 using Xunit;
+using CruxSuits.Services.Shared.Messaging.Events;
+using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 
 namespace CruxSuits.Services.Tests.UnitTests.Services;
 
@@ -15,14 +18,23 @@ public sealed class LanguageServiceTests
 {
     private readonly Mock<IReferenceDataUnitOfWork> _unitOfWork = new();
     private readonly Mock<ILanguageRepository> _languageRepository = new();
+    private readonly Mock<IOutboxMessageRepository> _outboxMessageRepository = new();
     private readonly Mock<IMapper> _mapper = new();
     private readonly Mock<ILanguageCatalogOwner> _languageCatalogProvider = new();
+    private readonly Mock<ICountryNameCatalogOwner> _countryNameCatalogOwner = new();
+    private readonly Mock<ICountryNameService> _countryNameService = new();
+    private readonly Mock<IAdministrativeAreaNameService> _administrativeAreaNameService = new();
+    private readonly Mock<ILocalityNameService> _localityNameService = new();
+    private readonly Mock<ICurrencyNameService> _currencyNameService = new();
     private readonly LanguageService _service;
 
     public LanguageServiceTests()
     {
         _unitOfWork.SetupGet(unitOfWork => unitOfWork.Language).Returns(_languageRepository.Object);
-        _service = new LanguageService(_unitOfWork.Object, _mapper.Object, _languageCatalogProvider.Object);
+        _unitOfWork.SetupGet(unitOfWork => unitOfWork.OutboxMessage).Returns(_outboxMessageRepository.Object);
+        _service = new LanguageService(_unitOfWork.Object, _mapper.Object, _languageCatalogProvider.Object,
+            _countryNameCatalogOwner.Object, _countryNameService.Object, _administrativeAreaNameService.Object,
+            _localityNameService.Object, _currencyNameService.Object);
     }
 
     #region GetAllAsync
@@ -102,14 +114,14 @@ public sealed class LanguageServiceTests
         _unitOfWork.Setup(work => work.SaveChangesAsync(cancellationToken))
             .Callback(() => saved = true)
             .ReturnsAsync(1);
-        _languageCatalogProvider.Setup(provider => provider.GetFromDataSourceAsync(cancellationToken))
+        _languageCatalogProvider.Setup(provider => provider.GetFromDataSourceAsync(CancellationToken.None))
             .Returns(() =>
             {
                 Assert.True(saved, "The database save must happen before loading the catalog.");
                 return Task.FromResult<IEnumerable<LanguageResponse>>(snapshot);
             });
         _languageCatalogProvider.Setup(provider => provider.RefreshAsync(
-                It.Is<IEnumerable<LanguageResponse>>(languages => ReferenceEquals(languages, snapshot)), cancellationToken))
+                It.Is<IEnumerable<LanguageResponse>>(languages => ReferenceEquals(languages, snapshot)), CancellationToken.None))
             .Callback<IEnumerable<LanguageResponse>, CancellationToken>((languages, _) =>
                 Assert.True(saved, "The database save must happen before refreshing the catalog."))
             .Returns(Task.CompletedTask);
@@ -197,7 +209,7 @@ public sealed class LanguageServiceTests
         Assert.Same(response, result);
         _languageRepository.Verify(repository => repository.AddAsync(language, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), CancellationToken.None), Times.Once);
     }
 
     // Failure case: verifies CreateAsync throws conflict and does not persist a duplicate language;
@@ -272,7 +284,7 @@ public sealed class LanguageServiceTests
         Assert.Equal(languageId, language.Id);
         _languageRepository.Verify(repository => repository.UpdateAsync(language, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), CancellationToken.None), Times.Once);
     }
 
     // Failure case: verifies UpdateAsync throws not found without updating when the language is missing;
@@ -317,13 +329,36 @@ public sealed class LanguageServiceTests
             .Setup(repository => repository.GetByIdOrDefaultAsync(languageId, cancellation.Token))
             .ReturnsAsync(language);
         _languageRepository.Setup(repository => repository.RemoveAsync(language, cancellation.Token)).Returns(Task.CompletedTask);
-        ExpectRefreshAfterSave(cancellation.Token);
+        _countryNameService.Setup(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token)).Returns(Task.CompletedTask);
+        _administrativeAreaNameService.Setup(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token)).Returns(Task.CompletedTask);
+        _localityNameService.Setup(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token)).Returns(Task.CompletedTask);
+        _currencyNameService.Setup(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token)).Returns(Task.CompletedTask);
+        var outboxRepository = new Mock<IOutboxMessageRepository>();
+        _unitOfWork.SetupGet(work => work.OutboxMessage).Returns(outboxRepository.Object);
+        outboxRepository.Setup(repository => repository.EnqueueAsync(
+                It.IsAny<Guid>(), LanguageDeleted.ExchangeName, It.IsAny<LanguageDeleted>(),
+                It.IsAny<DateTimeOffset>(), cancellation.Token))
+            .ReturnsAsync(new OutboxMessage());
+        _unitOfWork.Setup(work => work.SaveChangesAsync(cancellation.Token)).ReturnsAsync(1);
+        _languageCatalogProvider.Setup(provider => provider.GetFromDataSourceAsync(CancellationToken.None))
+            .ReturnsAsync(Array.Empty<LanguageResponse>());
+        _languageCatalogProvider.Setup(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), CancellationToken.None))
+            .Returns(Task.CompletedTask);
+        _countryNameCatalogOwner.Setup(provider => provider.GetFromDataSourceAsync(CancellationToken.None))
+            .ReturnsAsync(Array.Empty<CountryNameResponse>());
+        _countryNameCatalogOwner.Setup(provider => provider.RefreshAsync(It.IsAny<IEnumerable<CountryNameResponse>>(), CancellationToken.None))
+            .Returns(Task.CompletedTask);
 
         await _service.RemoveAsync(languageId, cancellation.Token);
 
         _languageRepository.Verify(repository => repository.RemoveAsync(language, cancellation.Token), Times.Once);
+        _countryNameService.Verify(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token), Times.Once);
+        _administrativeAreaNameService.Verify(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token), Times.Once);
+        _localityNameService.Verify(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token), Times.Once);
+        _currencyNameService.Verify(service => service.RemoveByLanguageIdAsync(languageId, cancellation.Token), Times.Once);
         _unitOfWork.Verify(unitOfWork => unitOfWork.SaveChangesAsync(cancellation.Token), Times.Once);
-        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), cancellation.Token), Times.Once);
+        _languageCatalogProvider.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<LanguageResponse>>(), CancellationToken.None), Times.Once);
+        _countryNameCatalogOwner.Verify(provider => provider.RefreshAsync(It.IsAny<IEnumerable<CountryNameResponse>>(), CancellationToken.None), Times.Once);
     }
 
     // Failure case: verifies RemoveAsync throws not found and does not save when the language is missing;

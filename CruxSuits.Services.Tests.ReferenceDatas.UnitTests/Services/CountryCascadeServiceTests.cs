@@ -64,9 +64,9 @@ public sealed class CountryCascadeServiceTests
         await context.SaveChangesAsync(TestContext.Current.CancellationToken);
 
         var mapper = Mock.Of<IMapper>();
-        var localityService = new LocalityService(work.Object, mapper);
-        var areaService = new AdministrativeAreaService(work.Object, mapper, localityService);
-        var countryService = new CountryService(work.Object, mapper, areaService);
+        var localityService = new LocalityService(work.Object, mapper, Mock.Of<ILocalityNameService>());
+        var areaService = new AdministrativeAreaService(work.Object, mapper, localityService, Mock.Of<IAdministrativeAreaNameService>());
+        var countryService = new CountryService(work.Object, mapper, areaService, Mock.Of<ICountryNameService>());
         await countryService.RemoveAsync(country.Id, TestContext.Current.CancellationToken);
         context.ChangeTracker.Clear();
 

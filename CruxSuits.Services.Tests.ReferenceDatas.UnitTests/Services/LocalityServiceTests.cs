@@ -17,6 +17,7 @@ public sealed class LocalityServiceTests
     private readonly Mock<ILocalityRepository> _areas = new();
     private readonly Mock<IAdministrativeAreaRepository> _administrativeAreas = new();
     private readonly Mock<IMapper> _mapper = new();
+    private readonly Mock<ILocalityNameService> _localityNameService = new();
     private readonly LocalityService _service;
 
     #region ExistsAsync
@@ -59,7 +60,7 @@ public sealed class LocalityServiceTests
         _administrativeAreas.Setup(areas => areas.BuildId("TN", "ZZ")).Returns("TN-ZZ");
         _administrativeAreas.Setup(areas => areas.GetByIdOrDefaultAsync("TN-TU", It.IsAny<CancellationToken>()))
             .ReturnsAsync(new AdministrativeArea { Id = "TN-TU" });
-        _service = new LocalityService(_work.Object, _mapper.Object);
+        _service = new LocalityService(_work.Object, _mapper.Object, _localityNameService.Object);
     }
 
     // Contract check: verifies autocomplete trims the query before sending it to the repository;

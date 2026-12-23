@@ -15,5 +15,6 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
         ILanguageRepository Language { get; }
         ILocalityRepository Locality { get; }
         ILocalityNameRepository LocalityName { get; }
+        IOutboxMessageRepository OutboxMessage { get; }
     }
 }

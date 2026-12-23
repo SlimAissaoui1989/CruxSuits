@@ -31,6 +31,8 @@ public sealed partial class CountryNamesSteps
         translation.Name = row["Name"];
         translation.Nationality = row["Nationality"];
         await context.SaveChangesAsync();
+        using var catalog = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        catalog.EnsureSuccessStatusCode();
     }
 
     [When("the client updates the translation with:")]
@@ -66,6 +68,10 @@ public sealed partial class CountryNamesSteps
         var name = JsonSerializer.Deserialize<CountryNameResponse>(responseBody, JsonSerializerOptions.Web);
         Assert.Equal(_expectedUpdatedName, name!.Name);
         Assert.Equal(_expectedUpdatedNationality, name.Nationality);
+        using var catalogResponse = await _fixture.Client.GetAsync("/api/v1/CountryNames", TestAuthenticationMode.Service);
+        var catalog = await catalogResponse.Content.ReadFromJsonAsync<List<CountryNameResponse>>(JsonSerializerOptions.Web);
+        Assert.Contains(catalog!, item => item.CountryId == _updateCountryId && item.LanguageId == _updateLanguageId
+            && item.Name == _expectedUpdatedName && item.Nationality == _expectedUpdatedNationality);
     }
 
     [Then("the country and language remain unchanged")]

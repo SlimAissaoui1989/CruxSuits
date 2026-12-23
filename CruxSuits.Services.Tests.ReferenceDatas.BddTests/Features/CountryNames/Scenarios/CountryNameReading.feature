@@ -14,6 +14,8 @@ Feature: Country name reading
     Then the response status is 200
     And the response contains 3 country names
     And each country name contains its language, name and nationality
+    And each country name contains its country and native language name
+    And the service country name catalog contains all countries
 
   @shared_db
   Scenario: Return not found when the country does not exist
@@ -33,12 +35,13 @@ Feature: Country name reading
     When the client requests the name for country "US" and language "<language>"
     Then the response status is 200
     And the response contains the expected name "<name>" and nationality "<nationality>"
+    And the country name response contains country "US", language "<language>" and native language name "<nativeName>"
 
     Examples:
-      | language | name              | nationality |
-      | en       | United States     | American    |
-      | fr       | États-Unis        | Américain   |
-      | ar       | الولايات المتحدة | أمريكي      |
+      | language | name              | nationality | nativeName |
+      | en       | United States     | American    | English    |
+      | fr       | États-Unis        | Américain   | Français   |
+      | ar       | الولايات المتحدة | أمريكي      | العربية    |
   Scenario: Return not found when a translation does not exist
     Given country "US" has no translation in language "fr"
     When the client requests the name for country "US" and language "fr"

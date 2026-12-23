@@ -61,6 +61,12 @@ public sealed class CountryNamesIsolatedWriteApiIntegrationTests : IAsyncLifetim
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         using var getResponse = await _fixture.Client.GetAsync("/api/v1/Countries/US/names/en", TestAuthenticationMode.User);
         Assert.Equal(HttpStatusCode.NotFound, getResponse.StatusCode);
+
+        await using var scope = _fixture.Factory.Services.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<ReferenceDataContext>();
+        Assert.False(await context.CountryNames.AnyAsync(
+            name => name.CountryId == "US" && name.LanguageId == "en",
+            TestContext.Current.CancellationToken));
     }
 
     [Fact]

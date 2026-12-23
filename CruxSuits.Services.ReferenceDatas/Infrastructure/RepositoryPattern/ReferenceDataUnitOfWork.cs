@@ -18,6 +18,7 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
         private ILanguageRepository? _language;
         private ILocalityRepository? _locality;
         private ILocalityNameRepository? _localityName;
+        private IOutboxMessageRepository? _outboxMessage;
 
         public ReferenceDataUnitOfWork(ReferenceDataContext context, IMapper mapper, IServiceProvider serviceProvider)
             : base(context, mapper)
@@ -51,6 +52,9 @@ namespace CruxSuits.Services.ReferenceDatas.Infrastructure.RepositoryPattern
 
         public ILocalityNameRepository LocalityName =>
             _localityName ??= _serviceProvider.GetRequiredService<ILocalityNameRepository>();
+
+        public IOutboxMessageRepository OutboxMessage =>
+            _outboxMessage ??= _serviceProvider.GetRequiredService<IOutboxMessageRepository>();
 
     }
 }

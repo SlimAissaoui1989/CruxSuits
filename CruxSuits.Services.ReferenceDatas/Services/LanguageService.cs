@@ -6,6 +6,8 @@ using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
 using AutoMapper;
 using CruxSuits.Services.ReferenceDatas.Domain;
 using CruxSuits.Services.ReferenceDatas.Cache.Language;
+using CruxSuits.Services.ReferenceDatas.Cache.CountryName;
+using CruxSuits.Services.Shared.Messaging.Events;
 
 namespace CruxSuits.Services.ReferenceDatas.Services;
 
@@ -14,15 +16,30 @@ public sealed class LanguageService : ILanguageService
     private readonly IReferenceDataUnitOfWork _unitOfWork;
     private readonly IMapper _mapper;
     private readonly ILanguageCatalogOwner _languageCatalogOwner;
+    private readonly ICountryNameCatalogOwner _countryNameCatalogOwner;
+    private readonly ICountryNameService _countryNameService;
+    private readonly IAdministrativeAreaNameService _administrativeAreaNameService;
+    private readonly ILocalityNameService _localityNameService;
+    private readonly ICurrencyNameService _currencyNameService;
 
     public LanguageService(
         IReferenceDataUnitOfWork unitOfWork,
         IMapper mapper,
-        ILanguageCatalogOwner languageCatalogOwner)
+        ILanguageCatalogOwner languageCatalogOwner,
+        ICountryNameCatalogOwner countryNameCatalogOwner,
+        ICountryNameService countryNameService,
+        IAdministrativeAreaNameService administrativeAreaNameService,
+        ILocalityNameService localityNameService,
+        ICurrencyNameService currencyNameService)
     {
         _unitOfWork = unitOfWork;
         _mapper = mapper;
         _languageCatalogOwner = languageCatalogOwner;
+        _countryNameCatalogOwner = countryNameCatalogOwner;
+        _countryNameService = countryNameService;
+        _administrativeAreaNameService = administrativeAreaNameService;
+        _localityNameService = localityNameService;
+        _currencyNameService = currencyNameService;
     }
 
     public async Task<List<LanguageResponse>> GetAllAsync(CancellationToken cancellationToken = default)
@@ -52,8 +69,9 @@ public sealed class LanguageService : ILanguageService
         var language = _mapper.Map<Language>(request);
         var createdLanguage = await _unitOfWork.Language.AddAsync(language, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        var snapshot = await _languageCatalogOwner.GetFromDataSourceAsync(cancellationToken);
-        await _languageCatalogOwner.RefreshAsync(snapshot, cancellationToken);
+
+        await RefreshLanguageCatalog();
+
         return _mapper.Map<LanguageResponse>(createdLanguage);
     }
 
@@ -72,8 +90,9 @@ public sealed class LanguageService : ILanguageService
         _mapper.Map(request, language);
         var updatedLanguage = await _unitOfWork.Language.UpdateAsync(language, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        var snapshot = await _languageCatalogOwner.GetFromDataSourceAsync(cancellationToken);
-        await _languageCatalogOwner.RefreshAsync(snapshot, cancellationToken);
+
+        await RefreshLanguageCatalog();
+
         return _mapper.Map<LanguageResponse>(updatedLanguage);
     }
 
@@ -83,9 +102,44 @@ public sealed class LanguageService : ILanguageService
         if (language is null)
             throw new CxException(CxHttpStatusCode.NotFound);
 
+        await _countryNameService.RemoveByLanguageIdAsync(language.Id, cancellationToken);
+        await _administrativeAreaNameService.RemoveByLanguageIdAsync(language.Id, cancellationToken);
+        await _localityNameService.RemoveByLanguageIdAsync(language.Id, cancellationToken);
+        await _currencyNameService.RemoveByLanguageIdAsync(language.Id, cancellationToken);
+
         await _unitOfWork.Language.RemoveAsync(language, cancellationToken);
+        await EnqueueLanguageDeletedAsync(language.Id, cancellationToken);
         await _unitOfWork.SaveChangesAsync(cancellationToken);
-        var snapshot = await _languageCatalogOwner.GetFromDataSourceAsync(cancellationToken);
-        await _languageCatalogOwner.RefreshAsync(snapshot, cancellationToken);
+
+        await RefreshAfterRemoving();
+    }
+
+    private async Task RefreshAfterRemoving()
+    {
+        await RefreshLanguageCatalog();
+        await RefreshCountryNameCatalog();
+    }
+
+    private async Task RefreshLanguageCatalog()
+    {
+        var snapshot = await _languageCatalogOwner.GetFromDataSourceAsync(CancellationToken.None);
+        await _languageCatalogOwner.RefreshAsync(snapshot, CancellationToken.None);
+    }
+
+    private async Task RefreshCountryNameCatalog()
+    {
+        var snapshot = await _countryNameCatalogOwner.GetFromDataSourceAsync(CancellationToken.None);
+        await _countryNameCatalogOwner.RefreshAsync(snapshot, CancellationToken.None);
+    }
+
+    private Task EnqueueLanguageDeletedAsync(string languageId, CancellationToken cancellationToken)
+    {
+        var notification = new LanguageDeleted(Guid.NewGuid(), languageId, DateTimeOffset.UtcNow);
+        return _unitOfWork.OutboxMessage.EnqueueAsync(
+            notification.EventId,
+            LanguageDeleted.ExchangeName,
+            notification,
+            notification.DeletedAtUtc,
+            cancellationToken);
     }
 }

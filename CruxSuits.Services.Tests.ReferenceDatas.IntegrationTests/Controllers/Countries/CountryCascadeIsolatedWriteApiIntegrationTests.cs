@@ -34,6 +34,9 @@ public sealed class CountryCascadeIsolatedWriteApiIntegrationTests : IAsyncLifet
                 new Country { Id = countryId, Alpha3Code = "QKZ", NumericCode = "993", CurrencyId = "USD" },
                 new AdministrativeArea { Id = areaId, CountryId = countryId, Code = "SF" },
                 new Locality { Id = activeLocalityId, AdministrativeAreaId = areaId, Code = "SFX" },
+                new CountryName { CountryId = countryId, LanguageId = "en", Name = "Testland", Nationality = "Testlander" },
+                new AdministrativeAreaName { AdministrativeAreaId = areaId, LanguageId = "en", Name = "Test area" },
+                new LocalityName { LocalityId = activeLocalityId, LanguageId = "en", Name = "Test locality" },
                 new Locality
                 {
                     Id = deletedLocalityId, AdministrativeAreaId = areaId, Code = "BRD", IsDeleted = true,
@@ -73,5 +76,8 @@ public sealed class CountryCascadeIsolatedWriteApiIntegrationTests : IAsyncLifet
         Assert.False(await context.AdministrativeAreas.AnyAsync(item => item.Id == areaId, TestContext.Current.CancellationToken));
         Assert.False(await context.Localities.AnyAsync(item => item.Id == activeLocalityId, TestContext.Current.CancellationToken));
         Assert.False(await context.Localities.AnyAsync(item => item.Id == deletedLocalityId, TestContext.Current.CancellationToken));
+        Assert.False(await context.CountryNames.AnyAsync(item => item.CountryId == countryId, TestContext.Current.CancellationToken));
+        Assert.False(await context.AdministrativeAreaNames.AnyAsync(item => item.AdministrativeAreaId == areaId, TestContext.Current.CancellationToken));
+        Assert.False(await context.LocalityNames.AnyAsync(item => item.LocalityId == activeLocalityId, TestContext.Current.CancellationToken));
     }
 }
