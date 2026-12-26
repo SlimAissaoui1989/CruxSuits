@@ -15,7 +15,15 @@ using CruxSuits.Services.Shared.Messaging;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCruxSuitsServiceDefaults(serviceScope: "persons.api");
 builder.Services.AddCruxSuitsCatalogCache(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
 builder.Services.AddSingleton<ICountryNameCatalogCache, CountryNameCatalogCache>();
+builder.Services.AddSingleton<IIdentityClient, IdentityClient>();
+builder.Services.AddHttpClient(IdentityClient.TokenClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
 builder.Services.AddScoped<ILanguageRequestResolver, LanguageRequestResolver>();
 builder.Services.AddCruxSuitsRabbitMqConsumer(builder.Configuration, "persons", LanguageCatalogChanged.ExchangeName,
     async (provider, cancellationToken) =>
@@ -55,27 +63,34 @@ builder.Services.AddScoped<INaturalPersonIdentityTypeNameRepository, NaturalPers
 builder.Services.AddScoped<IPhoneRepository, PhoneRepository>();
 builder.Services.AddScoped<IPhoneTypeRepository, PhoneTypeRepository>();
 builder.Services.AddScoped<IPhoneTypeNameRepository, PhoneTypeNameRepository>();
+
 builder.Services.AddScoped<IPersonUnitOfWork, PersonUnitOfWork>();
+
 builder.Services.AddScoped<INaturalPersonService, NaturalPersonService>();
 builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IAddressTypeService, AddressTypeService>();
+builder.Services.AddScoped<IAddressTypeNameService, AddressTypeNameService>();
+
 builder.Services.AddHttpContextAccessor();
+
 builder.Services.AddHttpClient<IReferenceDatasClient, ReferenceDatasClient>()
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
         UseCookies = false
     });
+
 builder.Services.AddHttpClient(LanguageCatalogCache.EndpointClientName, (services, client) =>
-    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
+    client.BaseAddress = services.GetRequiredService<IConfiguration>().GetBaseAddress("ReferenceDatas:BaseUrl"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
         UseCookies = false
     });
+
 builder.Services.AddHttpClient(CountryNameCatalogCache.EndpointClientName, (services, client) =>
-    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
+    client.BaseAddress = services.GetRequiredService<IConfiguration>().GetBaseAddress("ReferenceDatas:BaseUrl"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
@@ -88,6 +103,7 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<OrganisationProfile>();
     cfg.AddProfile<AddressProfile>();
     cfg.AddProfile<AddressTypeProfile>();
+    cfg.AddProfile<AddressTypeNameProfile>();
 });
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi

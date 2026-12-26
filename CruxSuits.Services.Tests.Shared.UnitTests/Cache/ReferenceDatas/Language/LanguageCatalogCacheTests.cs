@@ -9,6 +9,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Internal;
 using Microsoft.Extensions.Logging.Abstractions;
 using CruxSuits.Services.Shared.Catalogs;
+using CruxSuits.Services.Shared.ServiceClients;
 using Moq;
 using Xunit;
 
@@ -224,9 +225,11 @@ public sealed class LanguageCatalogCacheTests
         var factory = new Mock<IHttpClientFactory>();
         factory.Setup(value => value.CreateClient(LanguageCatalogCache.EndpointClientName))
             .Returns(() => new HttpClient(handler, disposeHandler: false));
+        factory.Setup(value => value.CreateClient(IdentityClient.TokenClientName))
+            .Returns(() => new HttpClient(handler, disposeHandler: false));
         var configuration = CreateConfiguration();
         return new LanguageCatalogCache(memoryCache, distributedCache, factory.Object,
-            NullLogger<LanguageCatalogCache>.Instance, configuration);
+            NullLogger<LanguageCatalogCache>.Instance, configuration, new IdentityClient(factory.Object, configuration));
     }
     private sealed class LanguageEndpointHandler(HttpStatusCode status = HttpStatusCode.OK, Action? cancelRequest = null) : HttpMessageHandler
     {
@@ -265,7 +268,7 @@ public sealed class LanguageCatalogCacheTests
     {
         var client = new HttpClient(new FailIfCalledHandler());
         var cache = new CatalogConsumer<LanguageResponse>(memoryCache, distributedCache, CacheKey,
-            localCacheTtl ?? TimeSpan.FromMinutes(2), NullLogger.Instance, client, CreateConfiguration(), "reference-data.api")
+            localCacheTtl ?? TimeSpan.FromMinutes(2), NullLogger.Instance, client, Mock.Of<IIdentityClient>(), "reference-data.api")
         {
             Endpoint = new Uri("https://reference.test/api/v1/Languages")
         };

@@ -108,12 +108,12 @@ namespace CruxSuits.Services.Files.Controllers
 
         [HttpPut("{id:guid}")]
         [Authorize(Policy = "ServiceToService")]
-        [ProducesResponseType(typeof(UploadFileResponse), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(UploadFileResponse), StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Update(Guid id, [FromBody] UpdateFileRequest request, CancellationToken cancellationToken)
         {
-            var response = await _uploadedFileService.UpdateAsync(id, request, cancellationToken);
-            return Ok(response);
+            await _uploadedFileService.UpdateAsync(id, request, cancellationToken);
+            return NoContent();
         }
 
         [HttpDelete("{id:guid}")]

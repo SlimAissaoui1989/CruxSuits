@@ -83,15 +83,22 @@ builder.Services.AddSingleton<ICountryNameCatalogOwner>(provider => provider.Get
 builder.Services.AddSingleton<ICatalogCache<CountryNameResponse>>(provider => provider.GetRequiredService<CountryNameCatalogOwner>());
 builder.Services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
 builder.Services.AddSingleton<ICountryNameCatalogCache, CountryNameCatalogCache>();
+builder.Services.AddSingleton<IIdentityClient, IdentityClient>();
+builder.Services.AddHttpClient(IdentityClient.TokenClientName)
+    .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+    {
+        AllowAutoRedirect = false,
+        UseCookies = false
+    });
 builder.Services.AddHttpClient(LanguageCatalogCache.EndpointClientName, (services, client) =>
-    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
+    client.BaseAddress = services.GetRequiredService<IConfiguration>().GetBaseAddress("ReferenceDatas:BaseUrl"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,
         UseCookies = false
     });
 builder.Services.AddHttpClient(CountryNameCatalogCache.EndpointClientName, (services, client) =>
-    client.BaseAddress = ReferenceDatasClient.GetBaseAddress(services.GetRequiredService<IConfiguration>()))
+    client.BaseAddress = services.GetRequiredService<IConfiguration>().GetBaseAddress("ReferenceDatas:BaseUrl"))
     .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
     {
         AllowAutoRedirect = false,

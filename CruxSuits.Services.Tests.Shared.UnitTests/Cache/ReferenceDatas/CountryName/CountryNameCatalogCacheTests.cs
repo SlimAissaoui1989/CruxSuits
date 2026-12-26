@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using CruxSuits.Services.Shared.Cache.ReferenceDatas.CountryName;
+using CruxSuits.Services.Shared.ServiceClients;
 using CruxSuits.Shared.DTOs.ReferenceDatas.CountryName;
 using Microsoft.Extensions.Caching.Distributed;
 using Microsoft.Extensions.Caching.Memory;
@@ -88,8 +89,11 @@ public sealed class CountryNameCatalogCacheTests
         var factory = new Mock<IHttpClientFactory>(MockBehavior.Strict);
         factory.Setup(value => value.CreateClient(CountryNameCatalogCache.EndpointClientName))
             .Returns(() => new HttpClient(handler, disposeHandler: false));
+        factory.Setup(value => value.CreateClient(IdentityClient.TokenClientName))
+            .Returns(() => new HttpClient(handler, disposeHandler: false));
+        var configuration = CreateConfiguration();
         return new CountryNameCatalogCache(memory, redis, factory.Object,
-            NullLogger<CountryNameCatalogCache>.Instance, CreateConfiguration());
+            NullLogger<CountryNameCatalogCache>.Instance, configuration, new IdentityClient(factory.Object, configuration));
     }
 
     private static IConfiguration CreateConfiguration() => new ConfigurationBuilder()

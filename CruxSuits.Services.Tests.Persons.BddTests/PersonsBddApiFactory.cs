@@ -16,6 +16,13 @@ namespace CruxSuits.Services.Persons.Tests.BddTests;
 
 internal sealed class PersonsBddApiFactory() : TestApiFactory<PersonContext>(null, "persons", "bdd")
 {
+    private readonly IReadOnlyList<LanguageResponse> _languageResponses = new[]
+    {
+        new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" },
+        new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
+        new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" }
+    };
+
     protected override void ConfigureAuthentication(TestAuthenticationOptions options)
     {
         options.UserName = "persons-bdd-test";
@@ -34,12 +41,7 @@ internal sealed class PersonsBddApiFactory() : TestApiFactory<PersonContext>(nul
 
             var languageCatalog = new Mock<ILanguageCatalogCache>();
             languageCatalog.Setup(cache => cache.GetAsync(It.IsAny<CancellationToken>()))
-                .ReturnsAsync(new[]
-                {
-                    new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" },
-                    new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
-                    new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" }
-                });
+                .ReturnsAsync(_languageResponses);
             services.RemoveAll<ILanguageCatalogCache>();
             services.AddSingleton(languageCatalog.Object);
         });
@@ -52,9 +54,12 @@ internal sealed class PersonsBddApiFactory() : TestApiFactory<PersonContext>(nul
         await services.GetRequiredService<PersonContext>().Database.MigrateAsync(cancellationToken);
     }
 
-    private static Mock<IReferenceDatasClient> CreateReferenceDatasClientMock()
+    private Mock<IReferenceDatasClient> CreateReferenceDatasClientMock()
     {
         var client = new Mock<IReferenceDatasClient>();
+        client.Setup(value => value.GetLanguagesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(_languageResponses);
+
         client.Setup(value => value.CountryExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync((string countryId, CancellationToken _) => countryId == "TN");
         client.Setup(value => value.LocalityExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))

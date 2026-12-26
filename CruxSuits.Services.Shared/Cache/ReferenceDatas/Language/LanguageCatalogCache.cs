@@ -14,11 +14,11 @@ public sealed class LanguageCatalogCache : CatalogConsumer<LanguageResponse>, IL
 
     public LanguageCatalogCache(IMemoryCache memoryCache, IDistributedCache distributedCache,
         IHttpClientFactory httpClientFactory, ILogger<LanguageCatalogCache> logger,
-        IConfiguration configuration)
+        IConfiguration configuration, IIdentityClient identityClient)
         : base(memoryCache, distributedCache, LanguageCatalogCacheOptions.RedisLanguageKey, LanguageCatalogCacheOptions.LocalCacheTtl,
-            logger, httpClientFactory.CreateClient(EndpointClientName), configuration, "reference-data.api")
+            logger, httpClientFactory.CreateClient(EndpointClientName), identityClient, "reference-data.api")
     {
-        var baseUri = ReferenceDatasClient.GetBaseAddress(configuration);
+        var baseUri = configuration.GetBaseAddress("ReferenceDatas:BaseUrl");
         Endpoint = new Uri(baseUri, LanguageCatalogCacheOptions.Endpoint);
     }
 }

@@ -27,6 +27,18 @@ public sealed class AddressTypeServiceTests
 
     #region GetAllAsync
 
+    [Fact]
+    public async Task GetAllAsync_WhenOwnerTypeIsUnsupported_ThrowsBadRequestWithoutQuerying()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        var exception = await Assert.ThrowsAsync<CxException>(() => _service.GetAllAsync("Companies", "fr", token));
+
+        Assert.Equal(CxHttpStatusCode.BadRequest, exception.StatusCode);
+        _repository.Verify(repository => repository.GetAllLocalizedAsync<AddressTypeResponse>(
+            It.IsAny<Expression<Func<AddressType, bool>>?>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never);
+    }
+
     // Success case: verifies owner filtering includes shared types and excludes deleted types.
     [Theory]
     [InlineData(null, new[] { 1, 2, 3 })]

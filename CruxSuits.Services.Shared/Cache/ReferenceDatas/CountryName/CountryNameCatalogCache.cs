@@ -14,12 +14,12 @@ public sealed class CountryNameCatalogCache : CatalogConsumer<CountryNameRespons
 
     public CountryNameCatalogCache(IMemoryCache memoryCache, IDistributedCache distributedCache,
         IHttpClientFactory httpClientFactory, ILogger<CountryNameCatalogCache> logger,
-        IConfiguration configuration)
+        IConfiguration configuration, IIdentityClient identityClient)
         : base(memoryCache, distributedCache, CountryNameCatalogCacheOptions.RedisCountryNameKey,
             CountryNameCatalogCacheOptions.LocalCacheTtl, logger,
-            httpClientFactory.CreateClient(EndpointClientName), configuration, "reference-data.api")
+            httpClientFactory.CreateClient(EndpointClientName), identityClient, "reference-data.api")
     {
-        var baseUri = ReferenceDatasClient.GetBaseAddress(configuration);
+        var baseUri = configuration.GetBaseAddress("ReferenceDatas:BaseUrl");
         Endpoint = new Uri(baseUri, CountryNameCatalogCacheOptions.Endpoint);
     }
 }

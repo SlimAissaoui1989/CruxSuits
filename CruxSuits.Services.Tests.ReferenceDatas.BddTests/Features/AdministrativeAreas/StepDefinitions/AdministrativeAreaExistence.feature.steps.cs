@@ -17,10 +17,13 @@ public sealed partial class AdministrativeAreaSteps
             TestAuthenticationMode.Service);
     }
 
-    [Then("the administrative area existence result is (true|false)")]
+    [Then("^the administrative area existence result is (true|false)$")]
     public async Task ThenAdministrativeAreaExistenceResultIs(bool expected)
     {
         var responseBody = await _response!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        Assert.True(bool.TryParse(responseBody, out var actual),
+            $"Expected a boolean response, but received '{responseBody}'.");
+        Assert.True(expected == actual, responseBody);
         Assert.Equal(expected, JsonSerializer.Deserialize<bool>(responseBody, JsonSerializerOptions.Web));
     }
 }

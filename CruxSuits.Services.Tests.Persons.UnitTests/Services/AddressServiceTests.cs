@@ -62,6 +62,30 @@ public sealed class AddressServiceTests
             _ownerId, CancellationToken.None), Times.Once);
     }
 
+    [Theory]
+    [InlineData("Le Bardo")]
+    [InlineData(null)]
+    public async Task GetAllAsync_ReusesLocalityLookupForMatchingIds(string? localityName)
+    {
+        SetupOwner("Persons");
+        var addresses = new List<AddressResponse>
+        {
+            new() { Id = 1, LocalityId = LocalityId },
+            new() { Id = 2, LocalityId = LocalityId.ToLowerInvariant() }
+        };
+        _addresses.Setup(repository => repository.GetAllForOwnerAsync<AddressResponse>(_ownerId, CancellationToken.None))
+            .ReturnsAsync(addresses);
+        _referenceDatas.Setup(client => client.GetLocalityNameAsync(LocalityId, "fr", CancellationToken.None))
+            .ReturnsAsync(localityName);
+
+        var result = await _service.GetAllAsync("Persons", _ownerId, "fr", CancellationToken.None);
+
+        Assert.Equal(2, result.Count);
+        Assert.All(result, address => Assert.Equal(localityName, address.LocalityName));
+        _referenceDatas.Verify(client => client.GetLocalityNameAsync(
+            It.IsAny<string>(), "fr", CancellationToken.None), Times.Once);
+    }
+
     #endregion
 
     #region GetByIdAsync

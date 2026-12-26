@@ -1,4 +1,7 @@
 using CruxSuits.Services.Shared.ServiceClients;
+using CruxSuits.Services.Shared.Cache.ReferenceDatas.Language;
+using CruxSuits.Shared.DTOs.ReferenceDatas.Language;
+using Moq;
 using Microsoft.Extensions.Configuration;
 using System.Net;
 using Xunit;
@@ -8,6 +11,90 @@ namespace CruxSuits.Services.Shared.Tests.UnitTests.ServiceClients;
 public sealed class ReferenceDatasClientTests
 {
     #region Lookups
+
+    [Fact]
+    public async Task GetLanguagesAsync_WhenCatalogIsProvided_ReturnsCachedLanguagesWithoutHttp()
+    {
+        var languages = new[] { new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" } };
+        var catalog = new Mock<ILanguageCatalogCache>(MockBehavior.Strict);
+        var token = TestContext.Current.CancellationToken;
+        catalog.Setup(value => value.GetAsync(token)).ReturnsAsync(languages);
+        using var handler = new LookupHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, handler, languageCatalog: catalog.Object);
+
+        var result = await client.GetLanguagesAsync(token);
+
+        Assert.Same(languages, result);
+        Assert.Equal("en", Assert.Single(result!).Id);
+        Assert.Equal(0, handler.RequestCount);
+        catalog.Verify(value => value.GetAsync(token), Times.Once);
+        catalog.VerifyNoOtherCalls();
+    }
+
+    [Fact]
+    public async Task GetLanguagesAsync_WhenCatalogReturnsEnumerable_MaterializesIt()
+    {
+        static IEnumerable<LanguageResponse> Languages()
+        {
+            yield return new LanguageResponse { Id = "fr" };
+        }
+
+        var catalog = new Mock<ILanguageCatalogCache>(MockBehavior.Strict);
+        catalog.Setup(value => value.GetAsync(It.IsAny<CancellationToken>())).ReturnsAsync(Languages());
+        using var handler = new LookupHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, handler, languageCatalog: catalog.Object);
+
+        var result = await client.GetLanguagesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("fr", Assert.Single(result!).Id);
+        Assert.Equal(0, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task GetLanguagesAsync_WhenCatalogCancels_PropagatesCancellation()
+    {
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var catalog = new Mock<ILanguageCatalogCache>(MockBehavior.Strict);
+        catalog.Setup(value => value.GetAsync(cancellation.Token))
+            .Returns(Task.FromCanceled<IEnumerable<LanguageResponse>>(cancellation.Token));
+        using var handler = new LookupHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, handler, languageCatalog: catalog.Object);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetLanguagesAsync(cancellation.Token));
+        Assert.Equal(0, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task GetLanguagesAsync_WhenCatalogFails_PropagatesFailure()
+    {
+        var failure = new InvalidOperationException("Catalog unavailable");
+        var catalog = new Mock<ILanguageCatalogCache>(MockBehavior.Strict);
+        catalog.Setup(value => value.GetAsync(It.IsAny<CancellationToken>())).ThrowsAsync(failure);
+        using var handler = new LookupHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, handler, languageCatalog: catalog.Object);
+
+        Assert.Same(failure, await Assert.ThrowsAsync<InvalidOperationException>(
+            () => client.GetLanguagesAsync(TestContext.Current.CancellationToken)));
+        Assert.Equal(0, handler.RequestCount);
+    }
+
+    [Fact]
+    public async Task GetLanguagesAsync_WithoutCatalog_ReturnsEmptyWithoutHttp()
+    {
+        using var handler = new LookupHandler(HttpStatusCode.OK);
+        using var httpClient = new HttpClient(handler);
+        var client = CreateClient(httpClient, handler);
+
+        var result = await client.GetLanguagesAsync(TestContext.Current.CancellationToken);
+
+        Assert.Empty(result!);
+        Assert.Equal(0, handler.RequestCount);
+    }
 
     // Contract check: verifies the country request uses the configured URL and a scoped service token.
     [Theory]
@@ -23,7 +110,7 @@ public sealed class ReferenceDatasClientTests
             Assert.Equal("service-token", request.Headers.Authorization?.Parameter);
         });
         using var httpClient = new HttpClient(handler);
-        var client = CreateClient(httpClient);
+        var client = CreateClient(httpClient, handler);
 
         Assert.Equal(expected, await client.CountryExistsAsync("TN", CancellationToken.None));
         Assert.Equal(2, handler.RequestCount);
@@ -43,7 +130,7 @@ public sealed class ReferenceDatasClientTests
             Assert.Equal("Bearer service-token", request.Headers.Authorization?.ToString());
         });
         using var httpClient = new HttpClient(handler);
-        var client = CreateClient(httpClient);
+        var client = CreateClient(httpClient, handler);
 
         Assert.Equal(expected, await client.LocalityExistsAsync("TN-QXB-ABCD", CancellationToken.None));
         Assert.Equal(2, handler.RequestCount);
@@ -61,7 +148,7 @@ public sealed class ReferenceDatasClientTests
     {
         using var handler = new LookupHandler(status);
         using var httpClient = new HttpClient(handler);
-        var client = CreateClient(httpClient);
+        var client = CreateClient(httpClient, handler);
 
         var exception = await Assert.ThrowsAsync<HttpRequestException>(
             () => client.CountryExistsAsync("TN", CancellationToken.None));
@@ -79,7 +166,7 @@ public sealed class ReferenceDatasClientTests
     {
         using var handler = new LookupHandler(HttpStatusCode.OK);
         using var httpClient = new HttpClient(handler);
-        var client = CreateClient(httpClient, baseUrl);
+        var client = CreateClient(httpClient, handler, baseUrl);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.CountryExistsAsync("TN", CancellationToken.None));
         Assert.Equal(0, handler.RequestCount);
@@ -93,7 +180,7 @@ public sealed class ReferenceDatasClientTests
     {
         using var handler = new LookupHandler(HttpStatusCode.OK);
         using var httpClient = new HttpClient(handler);
-        var client = CreateClient(httpClient, clientId: clientId, clientSecret: clientSecret);
+        var client = CreateClient(httpClient, handler, clientId: clientId, clientSecret: clientSecret);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => client.CountryExistsAsync("TN", CancellationToken.None));
         Assert.Equal(0, handler.RequestCount);
@@ -103,10 +190,12 @@ public sealed class ReferenceDatasClientTests
 
     private static ReferenceDatasClient CreateClient(
         HttpClient httpClient,
+        HttpMessageHandler handler,
         string? baseUrl = "https://reference.test/gateway",
         string? clientId = "persons-service",
         string? clientSecret = "test-secret",
-        string? tokenEndpoint = "https://identity.test/identity/connect/token")
+        string? tokenEndpoint = "https://identity.test/identity/connect/token",
+        ILanguageCatalogCache? languageCatalog = null)
     {
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?>
@@ -117,7 +206,10 @@ public sealed class ReferenceDatasClientTests
                 ["ServiceClient:ClientSecret"] = clientSecret
             })
             .Build();
-        return new ReferenceDatasClient(httpClient, configuration);
+        var factory = new Mock<IHttpClientFactory>(MockBehavior.Strict);
+        factory.Setup(value => value.CreateClient(IdentityClient.TokenClientName))
+            .Returns(() => new HttpClient(handler, disposeHandler: false));
+        return new ReferenceDatasClient(httpClient, configuration, languageCatalog!, new IdentityClient(factory.Object, configuration));
     }
 
     private sealed class LookupHandler(HttpStatusCode status, Action<HttpRequestMessage>? inspect = null) : HttpMessageHandler

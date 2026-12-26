@@ -57,7 +57,7 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         using var response = await FilesApiTestHelpers.SendAsync(
             _fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, content);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
         Assert.Equal("After update", updatedFile.Description);
         Assert.False(updatedFile.IsPublic);
@@ -76,7 +76,7 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         using var response = await FilesApiTestHelpers.SendAsync(
             _fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, content);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
         Assert.False(updatedFile.IsSavedInDatabase);
         Assert.Null(updatedFile.Content);
@@ -179,7 +179,7 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
 
             using var updateResponse = await updateTask;
             using var deleteResponse = await deleteTask;
-            Assert.Equal(HttpStatusCode.OK, updateResponse.StatusCode);
+            Assert.Equal(HttpStatusCode.NoContent, updateResponse.StatusCode);
             Assert.Equal(HttpStatusCode.NoContent, deleteResponse.StatusCode);
             Assert.False(await FileExistsInDatabaseAsync(fixture, fileId));
             Assert.False(File.Exists(writer.LastDestinationPath));
@@ -204,7 +204,7 @@ public sealed class FilesIsolatedWriteApiIntegrationTests : IAsyncLifetime
         using var response = await FilesApiTestHelpers.SendAsync(
             _fixture.Client, HttpMethod.Put, $"{FilesApiTestHelpers.FilesUrl}/{fileId}", TestAuthenticationMode.Service, content);
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         var updatedFile = await GetFileAsync(fileId);
         Assert.True(updatedFile.IsSavedInDatabase);
         Assert.Null(updatedFile.AbsolutePath);

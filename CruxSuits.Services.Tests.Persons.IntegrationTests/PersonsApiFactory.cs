@@ -64,6 +64,13 @@ internal sealed class PersonsApiFactory() : TestApiFactory<PersonContext>(null, 
     private static void AddMockedReferenceDatasClient(IServiceCollection services)
     {
         Mock<IReferenceDatasClient> referenceDatasClient = new();
+        referenceDatasClient.Setup(value => value.GetLanguagesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync((CancellationToken _) =>
+            [
+                new LanguageResponse { Id = "ar", EnglishName = "Arabic", NativeName = "العربية", IsRightToLeft = true },
+                new LanguageResponse { Id = "fr", EnglishName = "French", NativeName = "Français" },
+                new LanguageResponse { Id = "en", EnglishName = "English", NativeName = "English" }
+            ]);
         referenceDatasClient.Setup(client => client.CountryExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync(true);
         referenceDatasClient.Setup(client => client.LocalityExistsAsync(It.IsAny<string>(), It.IsAny<CancellationToken>()))

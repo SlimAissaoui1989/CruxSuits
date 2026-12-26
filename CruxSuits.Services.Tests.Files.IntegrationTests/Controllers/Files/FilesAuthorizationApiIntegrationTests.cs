@@ -43,7 +43,7 @@ public sealed class FilesAuthorizationApiIntegrationTests(FilesServiceIntegratio
 
     [Theory]
     [InlineData("POST", UploadUrl, HttpStatusCode.Created)]
-    [InlineData("PUT", UpdateUrl, HttpStatusCode.OK)]
+    [InlineData("PUT", UpdateUrl, HttpStatusCode.NoContent)]
     [InlineData("DELETE", RemoveUrl, HttpStatusCode.NoContent)]
     [InlineData("GET", PrivateDownloadUrl, HttpStatusCode.OK)]
     [InlineData("GET", PrivatePreviewUrl, HttpStatusCode.OK)]

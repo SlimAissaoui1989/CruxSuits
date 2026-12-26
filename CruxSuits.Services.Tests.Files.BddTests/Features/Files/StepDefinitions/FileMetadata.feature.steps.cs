@@ -62,16 +62,6 @@ public sealed partial class FilesControllerSteps
     [Then("the update response status is (\\d+)")]
     public void ThenUpdateResponseStatusIs(int statusCode) => AssertStatus(statusCode);
 
-    [Then("the new metadata is stored")]
-    public async Task ThenNewMetadataIsStored()
-    {
-        var updatedFile = await _response!.Content.ReadFromJsonAsync<UploadFileResponse>(
-            TestContext.Current.CancellationToken);
-        Assert.NotNull(updatedFile);
-        Assert.Equal(_description, updatedFile.Description);
-        Assert.Equal(_isPublic, updatedFile.IsPublic);
-    }
-
     [Then("the original content remains downloadable")]
     public async Task ThenOriginalContentRemainsDownloadable()
     {

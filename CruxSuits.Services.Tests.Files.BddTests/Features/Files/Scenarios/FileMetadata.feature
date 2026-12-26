@@ -5,20 +5,19 @@ Feature: File metadata
   Scenario: Update allowed metadata and preserve the uploaded content
     Given a public database-stored file with description "Before update" exists
     When an authorized service changes the description to "After update" and makes it private
-    Then the update response status is 200
-    And the new metadata is stored
+    Then the update response status is 204
     And the original content remains downloadable
 
   Scenario: Move a database-stored file to disk after update
     Given a database-stored file exists
     When an authorized service changes its storage to disk
-    Then the update response status is 200
+    Then the update response status is 204
     And the original content remains downloadable
 
   Scenario: Move a disk-stored file into the database after update
     Given a disk-stored file exists
     When an authorized service changes its storage to the database
-    Then the update response status is 200
+    Then the update response status is 204
     And the original content remains downloadable
 
   Scenario: Reject attempts to change uploaded content
