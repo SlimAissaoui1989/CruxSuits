@@ -15,7 +15,6 @@ using CruxSuits.Services.Shared.Messaging;
 var builder = WebApplication.CreateBuilder(args);
 builder.AddCruxSuitsServiceDefaults(serviceScope: "persons.api");
 builder.Services.AddCruxSuitsCatalogCache(builder.Configuration, builder.Environment);
-builder.Services.AddSingleton<ILanguageCatalogCache, LanguageCatalogCache>();
 builder.Services.AddSingleton<ICountryNameCatalogCache, CountryNameCatalogCache>();
 builder.Services.AddScoped<ILanguageRequestResolver, LanguageRequestResolver>();
 builder.Services.AddCruxSuitsRabbitMqConsumer(builder.Configuration, "persons", LanguageCatalogChanged.ExchangeName,
