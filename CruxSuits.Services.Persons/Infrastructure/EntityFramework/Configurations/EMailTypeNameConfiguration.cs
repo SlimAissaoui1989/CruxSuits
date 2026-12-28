@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<EMailTypeName> builder)
         {
-            builder.ToTable("EMailTypeNames");
-
             builder.HasIndex(name => new { name.EMailTypeId, name.LanguageId })
                 .IsUnique();
 

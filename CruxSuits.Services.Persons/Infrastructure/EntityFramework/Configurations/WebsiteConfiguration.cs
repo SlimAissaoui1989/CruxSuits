@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<Website> builder)
         {
-            builder.ToTable("Websites");
-
             builder.Property(website => website.Url).IsRequired();
 
             builder.HasOne(website => website.PersonBase)

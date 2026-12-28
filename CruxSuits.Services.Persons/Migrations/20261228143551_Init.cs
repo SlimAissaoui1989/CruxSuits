@@ -539,6 +539,42 @@ namespace CruxSuits.Services.Persons.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "BankAccounts",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "int", nullable: false)
+                        .Annotation("SqlServer:Identity", "1, 1"),
+                    Iban = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
+                    BankName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
+                    CountryId = table.Column<int>(type: "int", nullable: false),
+                    PersonBaseId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
+                    BankAccountTypeId = table.Column<int>(type: "int", nullable: true),
+                    Files = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    CreatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
+                    LastUpdatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
+                    LastUpdatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
+                    LastUpdatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_BankAccounts", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_BankAccounts_BankAccountTypes_BankAccountTypeId",
+                        column: x => x.BankAccountTypeId,
+                        principalTable: "BankAccountTypes",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                    table.ForeignKey(
+                        name: "FK_BankAccounts_PersonBase_PersonBaseId",
+                        column: x => x.PersonBaseId,
+                        principalTable: "PersonBase",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Restrict);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "EMails",
                 columns: table => new
                 {
@@ -567,42 +603,6 @@ namespace CruxSuits.Services.Persons.Migrations
                         onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_EMails_PersonBase_PersonBaseId",
-                        column: x => x.PersonBaseId,
-                        principalTable: "PersonBase",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                });
-
-            migrationBuilder.CreateTable(
-                name: "IBANs",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    Number = table.Column<string>(type: "nvarchar(20)", maxLength: 20, nullable: false),
-                    BankName = table.Column<string>(type: "nvarchar(50)", maxLength: 50, nullable: false),
-                    CountryId = table.Column<int>(type: "int", nullable: false),
-                    PersonBaseId = table.Column<Guid>(type: "uniqueidentifier", nullable: false),
-                    BankAccountTypeId = table.Column<int>(type: "int", nullable: true),
-                    Files = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    CreatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    CreatedDate = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    LastUpdatedUserId = table.Column<Guid>(type: "uniqueidentifier", nullable: true),
-                    LastUpdatedUserName = table.Column<string>(type: "nvarchar(max)", nullable: true),
-                    LastUpdatedDate = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_IBANs", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_IBANs_BankAccountTypes_BankAccountTypeId",
-                        column: x => x.BankAccountTypeId,
-                        principalTable: "BankAccountTypes",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Restrict);
-                    table.ForeignKey(
-                        name: "FK_IBANs_PersonBase_PersonBaseId",
                         column: x => x.PersonBaseId,
                         principalTable: "PersonBase",
                         principalColumn: "Id",
@@ -1060,6 +1060,22 @@ namespace CruxSuits.Services.Persons.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_BankAccounts_BankAccountTypeId",
+                table: "BankAccounts",
+                column: "BankAccountTypeId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_BankAccounts_Iban",
+                table: "BankAccounts",
+                column: "Iban",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_BankAccounts_PersonBaseId",
+                table: "BankAccounts",
+                column: "PersonBaseId");
+
+            migrationBuilder.CreateIndex(
                 name: "IX_BankAccountTypeNames_BankAccountTypeId_LanguageId",
                 table: "BankAccountTypeNames",
                 columns: new[] { "BankAccountTypeId", "LanguageId" },
@@ -1092,16 +1108,6 @@ namespace CruxSuits.Services.Persons.Migrations
                 table: "GenderNames",
                 columns: new[] { "GenderId", "LanguageId" },
                 unique: true);
-
-            migrationBuilder.CreateIndex(
-                name: "IX_IBANs_BankAccountTypeId",
-                table: "IBANs",
-                column: "BankAccountTypeId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_IBANs_PersonBaseId",
-                table: "IBANs",
-                column: "PersonBaseId");
 
             migrationBuilder.CreateIndex(
                 name: "IX_NaturalPersonIdentities_FullNumber",
@@ -1223,6 +1229,9 @@ namespace CruxSuits.Services.Persons.Migrations
                 name: "AddressTypeNames");
 
             migrationBuilder.DropTable(
+                name: "BankAccounts");
+
+            migrationBuilder.DropTable(
                 name: "BankAccountTypeNames");
 
             migrationBuilder.DropTable(
@@ -1233,9 +1242,6 @@ namespace CruxSuits.Services.Persons.Migrations
 
             migrationBuilder.DropTable(
                 name: "GenderNames");
-
-            migrationBuilder.DropTable(
-                name: "IBANs");
 
             migrationBuilder.DropTable(
                 name: "NaturalPersonIdentities");
@@ -1271,10 +1277,10 @@ namespace CruxSuits.Services.Persons.Migrations
                 name: "AddressTypes");
 
             migrationBuilder.DropTable(
-                name: "EMailTypes");
+                name: "BankAccountTypes");
 
             migrationBuilder.DropTable(
-                name: "BankAccountTypes");
+                name: "EMailTypes");
 
             migrationBuilder.DropTable(
                 name: "NaturalPersonIdentityTypes");

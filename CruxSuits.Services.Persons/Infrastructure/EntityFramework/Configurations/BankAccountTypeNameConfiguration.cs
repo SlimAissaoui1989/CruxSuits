@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<BankAccountTypeName> builder)
         {
-            builder.ToTable("BankAccountTypeNames");
-
             builder.HasIndex(name => new { name.BankAccountTypeId, name.LanguageId })
                 .IsUnique();
 

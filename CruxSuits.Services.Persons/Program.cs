@@ -71,6 +71,7 @@ builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IAddressTypeService, AddressTypeService>();
 builder.Services.AddScoped<IBankAccountTypeService, BankAccountTypeService>();
+builder.Services.AddScoped<IBankAccountService, BankAccountService>();
 builder.Services.AddScoped<IBankAccountTypeNameService, BankAccountTypeNameService>();
 builder.Services.AddScoped<IAddressTypeNameService, AddressTypeNameService>();
 
@@ -106,6 +107,7 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<AddressProfile>();
     cfg.AddProfile<AddressTypeProfile>();
     cfg.AddProfile<BankAccountTypeProfile>();
+    cfg.AddProfile<BankAccountProfile>();
     cfg.AddProfile<AddressTypeNameProfile>();
 });
 

@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<AddressTypeName> builder)
         {
-            builder.ToTable("AddressTypeNames");
-
             builder.HasIndex(name => new { name.AddressTypeId, name.LanguageId })
                 .IsUnique();
 

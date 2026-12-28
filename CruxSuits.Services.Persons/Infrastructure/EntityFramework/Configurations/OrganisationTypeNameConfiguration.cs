@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<OrganisationTypeName> builder)
         {
-            builder.ToTable("OrganisationTypeNames");
-
             builder.HasIndex(name => new { name.OrganisationTypeId, name.LanguageId })
                 .IsUnique();
 

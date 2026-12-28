@@ -41,6 +41,10 @@ public sealed class PersonsIntegrationFixture : TestApiFixture<PersonContext>, I
     public int OrganisationBankAccountTypeId { get; private set; }
     public int SharedBankAccountTypeId { get; private set; }
     public int DeletedBankAccountTypeId { get; private set; }
+    public int NaturalPersonBankAccountId { get; private set; }
+    public int SecondNaturalPersonBankAccountId { get; private set; }
+    public int OrganisationBankAccountId { get; private set; }
+    public int SecondOrganisationBankAccountId { get; private set; }
 
     protected override string GetDefaultLanguageId() => "en";
 
@@ -94,6 +98,17 @@ public sealed class PersonsIntegrationFixture : TestApiFixture<PersonContext>, I
         OrganisationBankAccountTypeId = organisationBankType.Id;
         SharedBankAccountTypeId = sharedBankType.Id;
         DeletedBankAccountTypeId = deletedBankType.Id;
+
+        var naturalAccount = new BankAccount { PersonBaseId = SeededNaturalPersonId, BankAccountTypeId = naturalBankType.Id, Iban = "TEST-NAT-0001", BankName = "Personal Bank", CountryId = 1 };
+        var secondNaturalAccount = new BankAccount { PersonBaseId = SeededNaturalPersonId, BankAccountTypeId = sharedBankType.Id, Iban = "TEST-NAT-0002", BankName = "Shared Bank", CountryId = 2 };
+        var organisationAccount = new BankAccount { PersonBaseId = SeededOrganisationId, BankAccountTypeId = organisationBankType.Id, Iban = "TEST-ORG-0001", BankName = "Business Bank", CountryId = 1 };
+        var secondOrganisationAccount = new BankAccount { PersonBaseId = SeededOrganisationId, BankAccountTypeId = sharedBankType.Id, Iban = "TEST-ORG-0002", BankName = "Shared Bank", CountryId = 2 };
+        context.AddRange(naturalAccount, secondNaturalAccount, organisationAccount, secondOrganisationAccount);
+        await context.SaveChangesAsync(cancellationToken);
+        NaturalPersonBankAccountId = naturalAccount.Id;
+        SecondNaturalPersonBankAccountId = secondNaturalAccount.Id;
+        OrganisationBankAccountId = organisationAccount.Id;
+        SecondOrganisationBankAccountId = secondOrganisationAccount.Id;
 
         var naturalPersonAddressType = new AddressType { IsNaturalPersonAddressType = true, CreatedDate = DateTime.UtcNow };
         var organisationAddressType = new AddressType { IsOrganisationAddressType = true, CreatedDate = DateTime.UtcNow };

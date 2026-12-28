@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<OrganisationType> builder)
         {
-            builder.ToTable("OrganisationTypes");
-
             DateTime defaultDate = Shared.SharedValues.DefaultCreatedDate;
 
             builder.HasData(

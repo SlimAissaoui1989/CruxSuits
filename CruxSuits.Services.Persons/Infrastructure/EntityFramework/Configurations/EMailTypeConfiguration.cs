@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<EMailType> builder)
         {
-            builder.ToTable("EMailTypes");
-
             DateTime defaultDate = Shared.SharedValues.DefaultCreatedDate;
 
             builder.HasData(

@@ -8,8 +8,6 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<BankAccountType> builder)
         {
-            builder.ToTable("BankAccountTypes");
-
             DateTime defaultDate = Shared.SharedValues.DefaultCreatedDate;
 
             builder.HasData(

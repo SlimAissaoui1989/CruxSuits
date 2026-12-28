@@ -9,10 +9,7 @@ namespace CruxSuits.Services.Persons.Infrastructure.EntityFramework.Configuratio
     {
         public void Configure(EntityTypeBuilder<BankAccount> builder)
         {
-            builder.ToTable("IBANs");
-
-            builder.Property(x => x.Iban)
-                .HasColumnName("Number");
+            builder.HasIndex(i => i.Iban).IsUnique();
 
             builder.HasOne(account => account.BankAccountType)
                 .WithMany()

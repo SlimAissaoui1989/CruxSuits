@@ -204,7 +204,7 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AddressTypes", (string)null);
+                    b.ToTable("AddressTypes");
 
                     b.HasData(
                         new
@@ -301,7 +301,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("AddressTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("AddressTypeNames", (string)null);
+                    b.ToTable("AddressTypeNames");
 
                     b.HasData(
                         new
@@ -484,8 +484,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.Property<string>("Iban")
                         .IsRequired()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasColumnName("Number");
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("LastUpdatedDate")
                         .HasColumnType("datetime2");
@@ -503,9 +502,12 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasIndex("BankAccountTypeId");
 
+                    b.HasIndex("Iban")
+                        .IsUnique();
+
                     b.HasIndex("PersonBaseId");
 
-                    b.ToTable("IBANs", (string)null);
+                    b.ToTable("BankAccounts");
                 });
 
             modelBuilder.Entity("CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities.BankAccountType", b =>
@@ -554,7 +556,7 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("BankAccountTypes", (string)null);
+                    b.ToTable("BankAccountTypes");
 
                     b.HasData(
                         new
@@ -635,7 +637,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("BankAccountTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("BankAccountTypeNames", (string)null);
+                    b.ToTable("BankAccountTypeNames");
 
                     b.HasData(
                         new
@@ -848,7 +850,7 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EMailTypes", (string)null);
+                    b.ToTable("EMailTypes");
 
                     b.HasData(
                         new
@@ -929,7 +931,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("EMailTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("EMailTypeNames", (string)null);
+                    b.ToTable("EMailTypeNames");
 
                     b.HasData(
                         new
@@ -1097,7 +1099,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("GenderId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("GenderNames", (string)null);
+                    b.ToTable("GenderNames");
 
                     b.HasData(
                         new
@@ -1411,7 +1413,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("NaturalPersonIdentityTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("NaturalPersonIdentityTypeNames", (string)null);
+                    b.ToTable("NaturalPersonIdentityTypeNames");
 
                     b.HasData(
                         new
@@ -1766,7 +1768,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("OrganisationLegalIdentityTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("OrganisationLegalIdentityTypeNames", (string)null);
+                    b.ToTable("OrganisationLegalIdentityTypeNames");
 
                     b.HasData(
                         new
@@ -1931,7 +1933,7 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("OrganisationTypes", (string)null);
+                    b.ToTable("OrganisationTypes");
 
                     b.HasData(
                         new
@@ -1980,7 +1982,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("OrganisationTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("OrganisationTypeNames", (string)null);
+                    b.ToTable("OrganisationTypeNames");
 
                     b.HasData(
                         new
@@ -2302,7 +2304,7 @@ namespace CruxSuits.Services.Persons.Migrations
                     b.HasIndex("PhoneTypeId", "LanguageId")
                         .IsUnique();
 
-                    b.ToTable("PhoneTypeNames", (string)null);
+                    b.ToTable("PhoneTypeNames");
 
                     b.HasData(
                         new
@@ -2445,7 +2447,7 @@ namespace CruxSuits.Services.Persons.Migrations
 
                     b.HasIndex("PersonBaseId");
 
-                    b.ToTable("Websites", (string)null);
+                    b.ToTable("Websites");
                 });
 
             modelBuilder.Entity("CruxSuits.Services.Persons.Infrastructure.EntityFramework.Entities.NaturalPerson", b =>
