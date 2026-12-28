@@ -46,7 +46,7 @@ public sealed class OrganisationsIsolatedWriteApiIntegrationTests : IAsyncLifeti
         var organisationId = await CreateOrganisationAsync("Northwind Group", "Northwind");
         using var response = await _fixture.Client.PutAsync(
             $"/api/v1/Organisations/{organisationId}",
-            new UpdateOrganisationRequest
+            new OrganisationRequest
             {
                 DisplayName = "Northwind International",
                 AlternateName = "Northwind Global",

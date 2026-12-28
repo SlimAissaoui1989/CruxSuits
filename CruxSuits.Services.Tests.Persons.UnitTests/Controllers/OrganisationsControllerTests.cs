@@ -155,7 +155,7 @@ public sealed class OrganisationsControllerTests
     public async Task Update_ReturnsNoContentAfterCallingService()
     {
         var id = Guid.NewGuid();
-        var request = new UpdateOrganisationRequest { DisplayName = "Northwind International", AlternateName = "Northwind", OrganisationTypeId = 1 };
+        var request = new OrganisationRequest { DisplayName = "Northwind International", AlternateName = "Northwind", OrganisationTypeId = 1 };
         var service = new Mock<IOrganisationService>();
         service.Setup(value => value.UpdateAsync(id, request, CancellationToken.None))
             .ReturnsAsync(new OrganisationResponse { Id = id, DisplayName = request.DisplayName });
@@ -172,7 +172,7 @@ public sealed class OrganisationsControllerTests
     public async Task Update_WhenRequestIsInvalid_PropagatesBadRequest()
     {
         var id = Guid.NewGuid();
-        var request = new UpdateOrganisationRequest { DisplayName = string.Empty, OrganisationTypeId = 1 };
+        var request = new OrganisationRequest { DisplayName = string.Empty, OrganisationTypeId = 1 };
         var exception = new CxException(CxHttpStatusCode.BadRequest);
         var service = new Mock<IOrganisationService>();
         service.Setup(value => value.UpdateAsync(id, request, CancellationToken.None)).ThrowsAsync(exception);
@@ -188,7 +188,7 @@ public sealed class OrganisationsControllerTests
     public async Task Update_WhenOrganisationIsMissing_PropagatesNotFound()
     {
         var id = Guid.NewGuid();
-        var request = new UpdateOrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 };
+        var request = new OrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 };
         var exception = new CxException(CxHttpStatusCode.NotFound);
         var service = new Mock<IOrganisationService>();
         service.Setup(value => value.UpdateAsync(id, request, CancellationToken.None)).ThrowsAsync(exception);

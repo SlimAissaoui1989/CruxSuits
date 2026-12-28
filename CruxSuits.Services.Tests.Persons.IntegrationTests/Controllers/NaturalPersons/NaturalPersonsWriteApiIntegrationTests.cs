@@ -25,7 +25,7 @@ public sealed class NaturalPersonsWriteApiIntegrationTests(PersonsIntegrationFix
     {
         using var response = await fixture.Client.PutAsync(
             $"/api/v1/NaturalPersons/{PersonsIntegrationFixture.SeededNaturalPersonId}",
-            new UpdateNaturalPersonRequest { FirstName = "A1ice", LastName = "Martin" },
+            new NaturalPersonRequest { FirstName = "A1ice", LastName = "Martin" },
             TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -36,7 +36,7 @@ public sealed class NaturalPersonsWriteApiIntegrationTests(PersonsIntegrationFix
     {
         using var response = await fixture.Client.PutAsync(
             $"/api/v1/NaturalPersons/{Guid.NewGuid()}",
-            new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin" },
+            new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin" },
             TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

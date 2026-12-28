@@ -171,7 +171,7 @@ public sealed class AddressTypeServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var entity = new AddressType { Id = AddressTypeId, IsNaturalPersonAddressType = true };
-        var request = new UpdateAddressTypeRequest { IsNaturalPersonAddressType = naturalPerson, IsOrganisationAddressType = organisation };
+        var request = new AddressTypeRequest { IsNaturalPersonAddressType = naturalPerson, IsOrganisationAddressType = organisation };
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(AddressTypeId, cancellationToken)).ReturnsAsync(entity);
         _mapper.Setup(mapper => mapper.Map(request, entity)).Callback(() =>
         {
@@ -194,7 +194,7 @@ public sealed class AddressTypeServiceTests
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var entity = new AddressType { Id = AddressTypeId, IsNaturalPersonAddressType = true };
-        var request = new UpdateAddressTypeRequest();
+        var request = new AddressTypeRequest();
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(AddressTypeId, cancellationToken)).ReturnsAsync(entity);
 
         var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(AddressTypeId, request, cancellationToken));
@@ -211,7 +211,7 @@ public sealed class AddressTypeServiceTests
     public async Task UpdateAsync_WhenMissing_ThrowsNotFoundWithoutSaving()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var request = new UpdateAddressTypeRequest { IsNaturalPersonAddressType = true };
+        var request = new AddressTypeRequest { IsNaturalPersonAddressType = true };
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(AddressTypeId, cancellationToken))
             .ReturnsAsync((AddressType?)null);
 

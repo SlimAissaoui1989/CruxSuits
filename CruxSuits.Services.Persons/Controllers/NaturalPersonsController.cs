@@ -48,7 +48,7 @@ namespace CruxSuits.Services.Persons.Controllers
         [ProducesResponseType(StatusCodes.Status204NoContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> Update(Guid id, [FromBody] UpdateNaturalPersonRequest request, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update(Guid id, [FromBody] NaturalPersonRequest request, CancellationToken cancellationToken)
         {
             await _naturalPersonService.UpdateAsync(id, request, cancellationToken);
             return NoContent();

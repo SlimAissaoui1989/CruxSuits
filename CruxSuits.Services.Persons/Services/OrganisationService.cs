@@ -38,7 +38,7 @@ public sealed class OrganisationService : IOrganisationService
     }
 
     public async Task<OrganisationResponse> UpdateAsync(
-        Guid id, UpdateOrganisationRequest request, CancellationToken cancellationToken = default)
+        Guid id, OrganisationRequest request, CancellationToken cancellationToken = default)
     {
         var existingOrganisation = await _unitOfWork.Organisation.GetByIdOrDefaultAsync(id, cancellationToken);
         if (existingOrganisation is null)

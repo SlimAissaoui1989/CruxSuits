@@ -186,7 +186,7 @@ public sealed class NaturalPersonsControllerTests
     {
         var personId = Guid.NewGuid();
         using var cancellation = new CancellationTokenSource();
-        var request = new UpdateNaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" };
+        var request = new NaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" };
         var personService = new Mock<INaturalPersonService>();
         personService.Setup(service => service.UpdateAsync(personId, request, cancellation.Token))
             .ReturnsAsync(new NaturalPersonResponse { Id = personId });

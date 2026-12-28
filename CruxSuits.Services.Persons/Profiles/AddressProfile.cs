@@ -13,7 +13,6 @@ public sealed class AddressProfile : Profile
             .ForMember(address => address.PersonBaseId, options => options.Ignore())
             .ForMember(address => address.PersonBase, options => options.Ignore())
             .ForMember(address => address.AddressType, options => options.Ignore());
-        CreateMap<UpdateAddressRequest, Address>(MemberList.Source).IncludeBase<AddressRequest, Address>();
         CreateMap<Address, AddressResponse>()
             .ForMember(response => response.LocalityName, options => options.Ignore());
     }

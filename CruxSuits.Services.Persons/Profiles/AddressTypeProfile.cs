@@ -10,8 +10,7 @@ public sealed class AddressTypeProfile : Profile
     {
         string requestedLanguageId = null!;
 
-        CreateMap<AddressTypeRequest, AddressType>(MemberList.Source);
-        CreateMap<UpdateAddressTypeRequest, AddressType>(MemberList.Source)
+        CreateMap<AddressTypeRequest, AddressType>(MemberList.Source)
             .ForMember(type => type.Id, options => options.Ignore());
         CreateMap<AddressType, AddressTypeResponse>()
             .ForMember(response => response.Name, options => options.MapFrom(source =>

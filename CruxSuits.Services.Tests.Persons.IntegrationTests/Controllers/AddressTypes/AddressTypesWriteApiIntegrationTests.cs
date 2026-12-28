@@ -21,7 +21,7 @@ public sealed class AddressTypesWriteApiIntegrationTests(PersonsIntegrationFixtu
     public async Task Update_ReturnsBadRequestWhenNeitherOwnerTypeIsAllowed()
     {
         using var response = await fixture.Client.PutAsync($"{AddressTypesUrl}/{fixture.NaturalPersonAddressTypeId}",
-            new UpdateAddressTypeRequest(), TestAuthenticationMode.User);
+            new AddressTypeRequest(), TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -30,7 +30,7 @@ public sealed class AddressTypesWriteApiIntegrationTests(PersonsIntegrationFixtu
     public async Task Update_ReturnsNotFoundForUnknownType()
     {
         using var response = await fixture.Client.PutAsync($"{AddressTypesUrl}/{int.MaxValue}",
-            new UpdateAddressTypeRequest { IsNaturalPersonAddressType = true }, TestAuthenticationMode.User);
+            new AddressTypeRequest { IsNaturalPersonAddressType = true }, TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -39,7 +39,7 @@ public sealed class AddressTypesWriteApiIntegrationTests(PersonsIntegrationFixtu
     public async Task Update_ReturnsNotFoundForDeletedType()
     {
         using var response = await fixture.Client.PutAsync($"{AddressTypesUrl}/{fixture.DeletedAddressTypeId}",
-            new UpdateAddressTypeRequest { IsOrganisationAddressType = true }, TestAuthenticationMode.User);
+            new AddressTypeRequest { IsOrganisationAddressType = true }, TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }

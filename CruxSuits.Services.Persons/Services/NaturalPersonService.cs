@@ -42,7 +42,7 @@ public sealed class NaturalPersonService(IPersonUnitOfWork unitOfWork, IMapper m
         return _mapper.Map<NaturalPersonResponse>(createdPerson);
     }
 
-    public async Task<NaturalPersonResponse> UpdateAsync(Guid id, UpdateNaturalPersonRequest request, CancellationToken cancellationToken = default)
+    public async Task<NaturalPersonResponse> UpdateAsync(Guid id, NaturalPersonRequest request, CancellationToken cancellationToken = default)
     {
         var existingPerson = await _unitOfWork.NaturalPerson.GetByIdOrDefaultAsync(id, cancellationToken)
             ?? throw new CxException(CxHttpStatusCode.NotFound);

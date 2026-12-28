@@ -121,7 +121,7 @@ public sealed class AddressTypesControllerTests
     public async Task Update_ReturnsNoContent()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var request = new UpdateAddressTypeRequest { IsOrganisationAddressType = true };
+        var request = new AddressTypeRequest { IsOrganisationAddressType = true };
         var service = new Mock<IAddressTypeService>();
         service.Setup(value => value.UpdateAsync(AddressTypeId, request, cancellationToken)).Returns(Task.CompletedTask);
         var controller = CreateController(service.Object);
@@ -139,7 +139,7 @@ public sealed class AddressTypesControllerTests
     public async Task Update_WhenServiceRejectsRequest_PropagatesException(CxHttpStatusCode status)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var request = new UpdateAddressTypeRequest();
+        var request = new AddressTypeRequest();
         var expected = new CxException(status);
         var service = new Mock<IAddressTypeService>();
         service.Setup(value => value.UpdateAsync(AddressTypeId, request, cancellationToken)).ThrowsAsync(expected);

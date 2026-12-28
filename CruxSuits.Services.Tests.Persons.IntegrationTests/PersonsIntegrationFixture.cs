@@ -37,6 +37,10 @@ public sealed class PersonsIntegrationFixture : TestApiFixture<PersonContext>, I
     public int OrganisationAddressTypeId { get; private set; }
     public int SharedAddressTypeId { get; private set; }
     public int DeletedAddressTypeId { get; private set; }
+    public int NaturalPersonBankAccountTypeId { get; private set; }
+    public int OrganisationBankAccountTypeId { get; private set; }
+    public int SharedBankAccountTypeId { get; private set; }
+    public int DeletedBankAccountTypeId { get; private set; }
 
     protected override string GetDefaultLanguageId() => "en";
 
@@ -73,6 +77,23 @@ public sealed class PersonsIntegrationFixture : TestApiFixture<PersonContext>, I
 
         if (!_seedAddressTypes)
             return;
+
+        var naturalBankType = new BankAccountType { IsNaturalPersonBankAccountType = true, CreatedDate = DateTime.UtcNow };
+        var organisationBankType = new BankAccountType { IsOrganisationBankAccountType = true, CreatedDate = DateTime.UtcNow };
+        var sharedBankType = new BankAccountType { IsNaturalPersonBankAccountType = true, IsOrganisationBankAccountType = true, CreatedDate = DateTime.UtcNow };
+        var deletedBankType = new BankAccountType { IsNaturalPersonBankAccountType = true, IsDeleted = true, CreatedDate = DateTime.UtcNow };
+        context.AddRange(naturalBankType, organisationBankType, sharedBankType, deletedBankType);
+        await context.SaveChangesAsync(cancellationToken);
+        context.AddRange(
+            new BankAccountTypeName { BankAccountTypeId = naturalBankType.Id, LanguageId = "en", Name = "Personal account" },
+            new BankAccountTypeName { BankAccountTypeId = naturalBankType.Id, LanguageId = "fr", Name = "Compte personnel" },
+            new BankAccountTypeName { BankAccountTypeId = naturalBankType.Id, LanguageId = "ar", Name = "حساب شخصي" },
+            new BankAccountTypeName { BankAccountTypeId = organisationBankType.Id, LanguageId = "en", Name = "Business account" },
+            new BankAccountTypeName { BankAccountTypeId = sharedBankType.Id, LanguageId = "en", Name = "Shared account" });
+        NaturalPersonBankAccountTypeId = naturalBankType.Id;
+        OrganisationBankAccountTypeId = organisationBankType.Id;
+        SharedBankAccountTypeId = sharedBankType.Id;
+        DeletedBankAccountTypeId = deletedBankType.Id;
 
         var naturalPersonAddressType = new AddressType { IsNaturalPersonAddressType = true, CreatedDate = DateTime.UtcNow };
         var organisationAddressType = new AddressType { IsOrganisationAddressType = true, CreatedDate = DateTime.UtcNow };

@@ -27,7 +27,7 @@ public sealed class NaturalPersonRequestValidationTests
         object[] requests =
         [
             new NaturalPersonRequest { FirstName = name, LastName = name },
-            new UpdateNaturalPersonRequest { FirstName = name, LastName = name }
+            new NaturalPersonRequest { FirstName = name, LastName = name }
         ];
 
         Assert.All(requests, request =>

@@ -39,7 +39,7 @@ public sealed class AddressService(IPersonUnitOfWork unitOfWork, IMapper mapper,
         return response with { Id = created.Id };
     }
 
-    public async Task UpdateAsync(string personBaseType, Guid personBaseId, int addressId, UpdateAddressRequest request, CancellationToken cancellationToken)
+    public async Task UpdateAsync(string personBaseType, Guid personBaseId, int addressId, AddressRequest request, CancellationToken cancellationToken)
     {
         var owner = await GetOwnerAsync(personBaseType, personBaseId, cancellationToken);
         var address = await GetOwnedAddressAsync(owner.Id, addressId, cancellationToken);

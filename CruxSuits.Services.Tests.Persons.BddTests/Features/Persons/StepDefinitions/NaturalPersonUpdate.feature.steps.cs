@@ -20,6 +20,6 @@ public sealed partial class NaturalPersonSteps
     private async Task UpdatePersonAsync(Guid id, string firstName, string lastName) =>
         _response = await Client.PutAsync(
             NaturalPersonUrl(id),
-            new UpdateNaturalPersonRequest { FirstName = firstName, LastName = lastName },
+            new NaturalPersonRequest { FirstName = firstName, LastName = lastName },
             TestAuthenticationMode.User);
 }

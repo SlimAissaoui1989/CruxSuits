@@ -29,7 +29,7 @@ internal static class AddressTestData
         Note = "Integration test"
     };
 
-    internal static UpdateAddressRequest UpdateRequest(PersonsIntegrationFixture fixture, bool organisation) => new()
+    internal static AddressRequest UpdateRequest(PersonsIntegrationFixture fixture, bool organisation) => new()
     {
         AddressString = "48 Market Street",
         PostalCode = "2000",

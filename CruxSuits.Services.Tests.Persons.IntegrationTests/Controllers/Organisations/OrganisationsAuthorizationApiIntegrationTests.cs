@@ -65,7 +65,7 @@ public sealed class OrganisationsAuthorizationApiIntegrationTests
             AlternateName = "Test",
             OrganisationTypeId = 1
         }, mode),
-        "PUT" => client.PutAsync(url, new UpdateOrganisationRequest
+        "PUT" => client.PutAsync(url, new OrganisationRequest
         {
             DisplayName = "Updated organisation",
             AlternateName = "Updated",

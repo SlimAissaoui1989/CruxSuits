@@ -19,7 +19,7 @@ public sealed class PersonsMappingTests
         var ownerId = Guid.NewGuid();
         var owner = new NaturalPerson { Id = ownerId };
         var address = new Address { Id = 12, PersonBaseId = ownerId, PersonBase = owner, Note = "Old note" };
-        var request = new UpdateAddressRequest
+        var request = new AddressRequest
         {
             AddressString = "24 Main Street",
             PostalCode = "1000",
@@ -62,7 +62,7 @@ public sealed class PersonsMappingTests
         var id = Guid.NewGuid();
         var person = new NaturalPerson { Id = id, NationalityId = "TN", BirthLocalityId = "TN-TU-BRD", BirthDate = new DateOnly(1990, 1, 1) };
 
-        mapper.Map(new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin" }, person);
+        mapper.Map(new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin" }, person);
 
         Assert.Equal(id, person.Id);
         Assert.Equal("Alice", person.FirstName);
@@ -79,7 +79,7 @@ public sealed class PersonsMappingTests
         var id = Guid.NewGuid();
         var organisation = new Organisation { Id = id, AlternateName = "Old" };
 
-        mapper.Map(new UpdateOrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 }, organisation);
+        mapper.Map(new OrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 }, organisation);
 
         Assert.Equal(id, organisation.Id);
         Assert.Equal("Northwind", organisation.DisplayName);

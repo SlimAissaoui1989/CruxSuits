@@ -8,8 +8,7 @@ public sealed class OrganisationProfile : Profile
 {
     public OrganisationProfile()
     {
-        CreateMap<OrganisationRequest, Organisation>(MemberList.Source);
-        CreateMap<UpdateOrganisationRequest, Organisation>(MemberList.Source)
+        CreateMap<OrganisationRequest, Organisation>(MemberList.Source)
             .ForMember(destination => destination.Id, options => options.Ignore());
         CreateMap<Organisation, OrganisationResponse>();
     }

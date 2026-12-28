@@ -39,7 +39,7 @@ public sealed class AddressTypeService(IPersonUnitOfWork unitOfWork, IMapper map
         return mapper.Map<AddressTypeResponse>(created);
     }
 
-    public async Task UpdateAsync(int id, UpdateAddressTypeRequest request, CancellationToken cancellationToken = default)
+    public async Task UpdateAsync(int id, AddressTypeRequest request, CancellationToken cancellationToken = default)
     {
         var type = await GetExistingTypeAsync(id, cancellationToken);
         ValidateAvailability(request);

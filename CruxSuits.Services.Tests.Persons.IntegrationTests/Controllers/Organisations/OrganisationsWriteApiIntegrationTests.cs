@@ -23,7 +23,7 @@ public sealed class OrganisationsWriteApiIntegrationTests(PersonsIntegrationFixt
     {
         using var response = await fixture.Client.PutAsync(
             $"/api/v1/Organisations/{PersonsIntegrationFixture.SeededOrganisationId}",
-            new UpdateOrganisationRequest { DisplayName = string.Empty, AlternateName = "Northwind", OrganisationTypeId = 1 },
+            new OrganisationRequest { DisplayName = string.Empty, AlternateName = "Northwind", OrganisationTypeId = 1 },
             TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -34,7 +34,7 @@ public sealed class OrganisationsWriteApiIntegrationTests(PersonsIntegrationFixt
     {
         using var response = await fixture.Client.PutAsync(
             $"/api/v1/Organisations/{Guid.NewGuid()}",
-            new UpdateOrganisationRequest { DisplayName = "Northwind Group", OrganisationTypeId = 1 },
+            new OrganisationRequest { DisplayName = "Northwind Group", OrganisationTypeId = 1 },
             TestAuthenticationMode.User);
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);

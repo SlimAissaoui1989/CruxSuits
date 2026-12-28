@@ -111,7 +111,7 @@ public sealed class NaturalPersonServiceTests
     public async Task UpdateAsync_UpdatesExistingPersonAndSaves()
     {
         using var cancellation = new CancellationTokenSource();
-        var request = new UpdateNaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" };
+        var request = new NaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" };
         var entity = new NaturalPerson { Id = _id, FirstName = "Alice", LastName = "Martin" };
         var response = new NaturalPersonResponse { Id = _id, FirstName = request.FirstName, LastName = request.LastName };
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, cancellation.Token)).ReturnsAsync(entity);
@@ -143,7 +143,7 @@ public sealed class NaturalPersonServiceTests
             .ReturnsAsync((NaturalPerson?)null);
 
         var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(
-            _id, new UpdateNaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" }, cancellation.Token));
+            _id, new NaturalPersonRequest { FirstName = "Emma", LastName = "Bernard" }, cancellation.Token));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
         _repository.Verify(repository => repository.UpdateAsync(It.IsAny<NaturalPerson>(), cancellation.Token), Times.Never);
@@ -166,7 +166,7 @@ public sealed class NaturalPersonServiceTests
             BirthDate = originalBirthDate,
             NationalityId = "TN"
         };
-        var request = new UpdateNaturalPersonRequest
+        var request = new NaturalPersonRequest
         {
             FirstName = "Changed",
             LastName = "Name",
@@ -196,7 +196,7 @@ public sealed class NaturalPersonServiceTests
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         var person = new NaturalPerson { Id = _id, FirstName = "Alice", LastName = "Martin", BirthDate = today };
         var createRequest = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin" };
-        var updateRequest = new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin", BirthDate = today };
+        var updateRequest = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", BirthDate = today };
         _mapper.Setup(mapper => mapper.Map<NaturalPerson>(createRequest)).Returns(person);
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, CancellationToken.None)).ReturnsAsync(person);
 
@@ -221,7 +221,7 @@ public sealed class NaturalPersonServiceTests
         using var cancellation = new CancellationTokenSource();
         var person = new NaturalPerson { Id = _id, FirstName = "Alice", LastName = "Martin" };
         var request = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
-        var updateRequest = new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
+        var updateRequest = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
         _mapper.Setup(mapper => mapper.Map<NaturalPerson>(request)).Returns(person);
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, cancellation.Token)).ReturnsAsync(person);
         _referenceDatasClient.Setup(client => client.CountryExistsAsync("TN", cancellation.Token)).ReturnsAsync(countryExists);
@@ -249,7 +249,7 @@ public sealed class NaturalPersonServiceTests
         using var cancellation = new CancellationTokenSource();
         var person = new NaturalPerson { Id = _id, FirstName = "Alice", LastName = "Martin" };
         var request = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
-        var updateRequest = new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
+        var updateRequest = new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", NationalityId = "TN", BirthLocalityId = "TN-TU-BRD" };
         _mapper.Setup(mapper => mapper.Map<NaturalPerson>(request)).Returns(person);
         _repository.Setup(repository => repository.GetByIdOrDefaultAsync(_id, cancellation.Token)).ReturnsAsync(person);
         _repository.Setup(repository => repository.AddAsync(person, cancellation.Token)).ReturnsAsync(person);

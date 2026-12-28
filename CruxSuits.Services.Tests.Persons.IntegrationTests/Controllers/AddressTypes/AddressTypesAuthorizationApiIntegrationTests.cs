@@ -57,7 +57,7 @@ public sealed class AddressTypesAuthorizationApiIntegrationTests
         {
             "GET" => fixture.Client.GetAsync(url, mode),
             "POST" => fixture.Client.PostAsync(url, new AddressTypeRequest { IsNaturalPersonAddressType = true }, mode),
-            "PUT" => fixture.Client.PutAsync(url, new UpdateAddressTypeRequest { IsOrganisationAddressType = true }, mode),
+            "PUT" => fixture.Client.PutAsync(url, new AddressTypeRequest { IsOrganisationAddressType = true }, mode),
             "DELETE" => fixture.Client.DeleteAsync(url, mode),
             _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Unsupported HTTP method.")
         };

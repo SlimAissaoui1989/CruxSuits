@@ -44,7 +44,7 @@ public sealed class NaturalPersonsIsolatedWriteApiIntegrationTests : IAsyncLifet
         var personId = await CreateNaturalPersonAsync("Alice", "Martin");
         using var response = await _fixture.Client.PutAsync(
             $"/api/v1/NaturalPersons/{personId}",
-            new UpdateNaturalPersonRequest
+            new NaturalPersonRequest
             {
                 FirstName = "Élodie",
                 LastName = "De Martin",

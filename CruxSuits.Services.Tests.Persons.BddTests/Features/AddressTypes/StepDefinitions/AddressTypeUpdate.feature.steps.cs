@@ -8,7 +8,7 @@ public sealed partial class AddressTypeSteps
 {
     [When(@"^the client updates the address type with natural person availability (true|false) and organisation availability (true|false)$")]
     public async Task WhenClientUpdatesAddressType(bool naturalPerson, bool organisation) =>
-        _response = await Client.PutAsync(AddressTypeUrl(_addressTypeId), new UpdateAddressTypeRequest
+        _response = await Client.PutAsync(AddressTypeUrl(_addressTypeId), new AddressTypeRequest
         {
             IsNaturalPersonAddressType = naturalPerson,
             IsOrganisationAddressType = organisation

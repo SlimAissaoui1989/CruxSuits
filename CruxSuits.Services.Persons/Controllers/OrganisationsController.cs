@@ -48,7 +48,7 @@ public sealed class OrganisationsController : CxControllerBase
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(Guid id, [FromBody] UpdateOrganisationRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(Guid id, [FromBody] OrganisationRequest request, CancellationToken cancellationToken)
     {
         await _organisationService.UpdateAsync(id, request, cancellationToken);
         return NoContent();

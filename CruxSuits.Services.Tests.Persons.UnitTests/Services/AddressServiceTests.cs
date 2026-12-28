@@ -180,7 +180,7 @@ public sealed class AddressServiceTests
     {
         var entity = SetupAddress(SetupOwner("Persons"));
         SetupAddressType("Persons", allowed: true);
-        var request = new UpdateAddressRequest { AddressString = "24 Main Street", AddressTypeId = 4, LocalityId = LocalityId };
+        var request = new AddressRequest { AddressString = "24 Main Street", AddressTypeId = 4, LocalityId = LocalityId };
         _addresses.Setup(repository => repository.UpdateAsync(entity, CancellationToken.None)).ReturnsAsync(entity);
 
         await _service.UpdateAsync("Persons", _ownerId, AddressId, request, CancellationToken.None);
@@ -224,7 +224,7 @@ public sealed class AddressServiceTests
 
         var exception = await Assert.ThrowsAsync<CxException>(() => update
             ? _service.UpdateAsync("Persons", _ownerId, AddressId,
-                new UpdateAddressRequest { AddressTypeId = 4, LocalityId = unknownLocality }, CancellationToken.None)
+                new AddressRequest { AddressTypeId = 4, LocalityId = unknownLocality }, CancellationToken.None)
             : _service.CreateAsync("Persons", _ownerId,
                 new AddressRequest { AddressTypeId = 4, LocalityId = unknownLocality }, "fr", CancellationToken.None));
 
@@ -320,7 +320,7 @@ public sealed class AddressServiceTests
         "GetAll" => _service.GetAllAsync(ownerType, _ownerId, "fr", CancellationToken.None),
         "GetById" => _service.GetByIdAsync(ownerType, _ownerId, AddressId, "fr", CancellationToken.None),
         "Create" => _service.CreateAsync(ownerType, _ownerId, new AddressRequest { AddressTypeId = 4 }, "fr", CancellationToken.None),
-        "Update" => _service.UpdateAsync(ownerType, _ownerId, AddressId, new UpdateAddressRequest { AddressTypeId = 4 }, CancellationToken.None),
+        "Update" => _service.UpdateAsync(ownerType, _ownerId, AddressId, new AddressRequest { AddressTypeId = 4 }, CancellationToken.None),
         "Remove" => _service.RemoveAsync(ownerType, _ownerId, AddressId, CancellationToken.None),
         _ => throw new ArgumentOutOfRangeException(nameof(operation))
     };

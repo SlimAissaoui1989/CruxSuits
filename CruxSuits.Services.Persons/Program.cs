@@ -70,6 +70,7 @@ builder.Services.AddScoped<INaturalPersonService, NaturalPersonService>();
 builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IAddressTypeService, AddressTypeService>();
+builder.Services.AddScoped<IBankAccountTypeService, BankAccountTypeService>();
 builder.Services.AddScoped<IAddressTypeNameService, AddressTypeNameService>();
 
 builder.Services.AddHttpContextAccessor();
@@ -103,6 +104,7 @@ builder.Services.AddAutoMapper(cfg =>
     cfg.AddProfile<OrganisationProfile>();
     cfg.AddProfile<AddressProfile>();
     cfg.AddProfile<AddressTypeProfile>();
+    cfg.AddProfile<BankAccountTypeProfile>();
     cfg.AddProfile<AddressTypeNameProfile>();
 });
 

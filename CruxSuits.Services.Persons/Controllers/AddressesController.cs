@@ -50,7 +50,7 @@ public sealed class AddressesController(
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Update(string personBaseType, Guid personBaseId, int addressId, [FromBody] UpdateAddressRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Update(string personBaseType, Guid personBaseId, int addressId, [FromBody] AddressRequest request, CancellationToken cancellationToken)
     {
         await service.UpdateAsync(personBaseType, personBaseId, addressId, request, cancellationToken);
         return NoContent();

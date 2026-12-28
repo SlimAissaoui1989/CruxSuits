@@ -150,7 +150,7 @@ public sealed class AddressesControllerTests
     {
         var ownerId = Guid.NewGuid();
         const int addressId = 12;
-        var request = new UpdateAddressRequest();
+        var request = new AddressRequest();
         var service = new Mock<IAddressService>();
         service.Setup(value => value.UpdateAsync(ownerType, ownerId, addressId, request, CancellationToken.None)).Returns(Task.CompletedTask);
         var controller = CreateController(service.Object);
@@ -168,7 +168,7 @@ public sealed class AddressesControllerTests
         const string ownerType = "Persons";
         var ownerId = Guid.NewGuid();
         const int addressId = 12;
-        var request = new UpdateAddressRequest();
+        var request = new AddressRequest();
         var expected = new CxException(CxHttpStatusCode.NotFound);
         var service = new Mock<IAddressService>();
         service.Setup(value => value.UpdateAsync(ownerType, ownerId, addressId, request, CancellationToken.None)).ThrowsAsync(expected);

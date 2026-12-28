@@ -15,7 +15,7 @@ public sealed class PersonsRequestValidationTests
         object[] invalid =
         [
             new NaturalPersonRequest { FirstName = new string('a', 101), LastName = " ", BirthLocalityId = new string('a', 12), NationalityId = "TUN" },
-            new UpdateNaturalPersonRequest { FirstName = "", LastName = new string('a', 101), BirthLocalityId = new string('a', 12), NationalityId = "TUN" }
+            new NaturalPersonRequest { FirstName = "", LastName = new string('a', 101), BirthLocalityId = new string('a', 12), NationalityId = "TUN" }
         ];
 
         foreach (var request in invalid)
@@ -25,7 +25,7 @@ public sealed class PersonsRequestValidationTests
         }
 
         AssertValid(new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin", BirthLocalityId = "TN-TU-BRD", NationalityId = "TN" });
-        AssertValid(new UpdateNaturalPersonRequest { FirstName = "Alice", LastName = "Martin" });
+        AssertValid(new NaturalPersonRequest { FirstName = "Alice", LastName = "Martin" });
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public sealed class PersonsRequestValidationTests
         AddressRequest[] invalid =
         [
             new AddressRequest { AddressString = " ", PostalCode = "", LocalityId = null!, AddressTypeId = 0, Note = new string('a', 256) },
-            new UpdateAddressRequest { AddressString = new string('a', 251), PostalCode = new string('a', 11), LocalityId = new string('a', 12), AddressTypeId = -1, Note = new string('a', 256) }
+            new AddressRequest { AddressString = new string('a', 251), PostalCode = new string('a', 11), LocalityId = new string('a', 12), AddressTypeId = -1, Note = new string('a', 256) }
         ];
 
         foreach (var request in invalid)
@@ -46,7 +46,7 @@ public sealed class PersonsRequestValidationTests
         AddressRequest[] valid =
         [
             new AddressRequest { AddressString = new string('a', 250), PostalCode = new string('1', 10), LocalityId = new string('a', 11), AddressTypeId = 1, Note = new string('a', 255) },
-            new UpdateAddressRequest { AddressString = "12 Main Street", PostalCode = "1000", LocalityId = "TN-TU-BRD", AddressTypeId = 1 }
+            new AddressRequest { AddressString = "12 Main Street", PostalCode = "1000", LocalityId = "TN-TU-BRD", AddressTypeId = 1 }
         ];
         Assert.All(valid, AssertValid);
     }
@@ -57,7 +57,7 @@ public sealed class PersonsRequestValidationTests
         object[] invalid =
         [
             new OrganisationRequest { DisplayName = " ", AlternateName = new string('a', 101), OrganisationTypeId = 0 },
-            new UpdateOrganisationRequest { DisplayName = new string('a', 251), AlternateName = new string('a', 101), OrganisationTypeId = -1 }
+            new OrganisationRequest { DisplayName = new string('a', 251), AlternateName = new string('a', 101), OrganisationTypeId = -1 }
         ];
 
         foreach (var request in invalid)
@@ -67,7 +67,7 @@ public sealed class PersonsRequestValidationTests
         }
 
         AssertValid(new OrganisationRequest { DisplayName = new string('a', 250), AlternateName = new string('a', 100), OrganisationTypeId = 1 });
-        AssertValid(new UpdateOrganisationRequest { DisplayName = "Organisation", OrganisationTypeId = 1 });
+        AssertValid(new OrganisationRequest { DisplayName = "Organisation", OrganisationTypeId = 1 });
     }
 
     [Fact]

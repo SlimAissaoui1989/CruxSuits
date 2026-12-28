@@ -32,7 +32,7 @@ public sealed partial class OrganisationSteps
     private async Task UpdateOrganisationAsync(Guid id, string displayName) =>
         _response = await Client.PutAsync(
             OrganisationUrl(id),
-            new UpdateOrganisationRequest
+            new OrganisationRequest
             {
                 DisplayName = displayName,
                 AlternateName = "Northwind",

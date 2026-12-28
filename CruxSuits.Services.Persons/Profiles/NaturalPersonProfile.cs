@@ -8,9 +8,7 @@ namespace CruxSuits.Services.Persons.Profiles
     {
         public NaturalPersonProfile()
         {
-            CreateMap<NaturalPersonRequest, NaturalPerson>(MemberList.Source);
-
-            CreateMap<UpdateNaturalPersonRequest, NaturalPerson>(MemberList.Source)
+            CreateMap<NaturalPersonRequest, NaturalPerson>(MemberList.Source)
                 .ForMember(destination => destination.Id, options => options.Ignore());
 
             CreateMap<NaturalPerson, NaturalPersonResponse>();

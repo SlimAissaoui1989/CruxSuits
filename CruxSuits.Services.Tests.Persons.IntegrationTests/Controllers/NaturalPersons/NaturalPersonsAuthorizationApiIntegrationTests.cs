@@ -60,7 +60,7 @@ public sealed class NaturalPersonsAuthorizationApiIntegrationTests
     {
         "GET" => client.GetAsync(url, mode),
         "POST" => client.PostAsync(url, new NaturalPersonRequest { FirstName = "Test", LastName = "Person" }, mode),
-        "PUT" => client.PutAsync(url, new UpdateNaturalPersonRequest { FirstName = "Updated", LastName = "Person" }, mode),
+        "PUT" => client.PutAsync(url, new NaturalPersonRequest { FirstName = "Updated", LastName = "Person" }, mode),
         "DELETE" => client.DeleteAsync(url, mode),
         _ => throw new ArgumentOutOfRangeException(nameof(method), method, "Unsupported HTTP method.")
     };

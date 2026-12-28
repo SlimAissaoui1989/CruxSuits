@@ -55,7 +55,7 @@ public sealed class AddressTypesIsolatedWriteApiIntegrationTests : IAsyncLifetim
     public async Task Update_ReturnsNoContentAndPersistsOwnerAvailability(bool naturalPerson, bool organisation)
     {
         var url = $"{AddressTypesUrl}/{_fixture.SharedAddressTypeId}";
-        var request = new UpdateAddressTypeRequest
+        var request = new AddressTypeRequest
         {
             IsNaturalPersonAddressType = naturalPerson,
             IsOrganisationAddressType = organisation

@@ -99,7 +99,7 @@ public sealed class OrganisationServiceTests
     {
         using var cancellation = new CancellationTokenSource();
         var entity = new Organisation { Id = _id, DisplayName = "Northwind Group", OrganisationTypeId = 1 };
-        var request = new UpdateOrganisationRequest { DisplayName = "Northwind International", AlternateName = "Northwind", OrganisationTypeId = 1 };
+        var request = new OrganisationRequest { DisplayName = "Northwind International", AlternateName = "Northwind", OrganisationTypeId = 1 };
         var response = new OrganisationResponse { Id = _id, DisplayName = request.DisplayName, AlternateName = request.AlternateName };
         _repository.Setup(value => value.GetByIdOrDefaultAsync(_id, cancellation.Token)).ReturnsAsync(entity);
         _mapper.Setup(value => value.Map(request, entity)).Callback(() =>
@@ -122,13 +122,13 @@ public sealed class OrganisationServiceTests
     public async Task UpdateAsync_WhenMissing_ThrowsNotFoundWithoutSaving()
     {
         using var cancellation = new CancellationTokenSource();
-        var request = new UpdateOrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 };
+        var request = new OrganisationRequest { DisplayName = "Northwind", OrganisationTypeId = 1 };
         _repository.Setup(value => value.GetByIdOrDefaultAsync(_id, cancellation.Token)).ReturnsAsync((Organisation?)null);
 
         var exception = await Assert.ThrowsAsync<CxException>(() => _service.UpdateAsync(_id, request, cancellation.Token));
 
         Assert.Equal(CxHttpStatusCode.NotFound, exception.StatusCode);
-        _mapper.Verify(value => value.Map(It.IsAny<UpdateOrganisationRequest>(), It.IsAny<Organisation>()), Times.Never);
+        _mapper.Verify(value => value.Map(It.IsAny<OrganisationRequest>(), It.IsAny<Organisation>()), Times.Never);
         _repository.Verify(value => value.UpdateAsync(It.IsAny<Organisation>(), cancellation.Token), Times.Never);
         _unitOfWork.Verify(value => value.SaveChangesAsync(cancellation.Token), Times.Never);
     }
