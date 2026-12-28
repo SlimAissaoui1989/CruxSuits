@@ -71,6 +71,7 @@ builder.Services.AddScoped<IOrganisationService, OrganisationService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IAddressTypeService, AddressTypeService>();
 builder.Services.AddScoped<IBankAccountTypeService, BankAccountTypeService>();
+builder.Services.AddScoped<IBankAccountTypeNameService, BankAccountTypeNameService>();
 builder.Services.AddScoped<IAddressTypeNameService, AddressTypeNameService>();
 
 builder.Services.AddHttpContextAccessor();
